@@ -14,6 +14,7 @@ import helium314.keyboard.latin.RichInputMethodSubtype
 import helium314.keyboard.latin.WordComposer
 import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue.KEYBOARD_LAYOUT_SET
 import helium314.keyboard.latin.utils.InputTypeUtils
+import helium314.keyboard.latin.utils.LayoutUtilsCustom
 import java.util.Locale
 import java.util.Objects
 
@@ -71,7 +72,11 @@ class KeyboardId(elementId: Int, params: KeyboardLayoutSet.Params) {
         get() = isAlphabetKeyboard(mElementId)
 
     val isHexagonal: Boolean
-        get() = isAlphabetKeyboard && mSubtype.mainLayoutName.contains("hex", ignoreCase = true)
+        get() = isAlphabetKeyboard && mSubtype.mainLayoutName.let { name ->
+            // custom layout names are "custom.<locale>.<base36 display name>.", so check the decoded display name
+            val readableName = if (LayoutUtilsCustom.isCustomLayout(name)) LayoutUtilsCustom.getDisplayName(name) else name
+            readableName.contains("hex", ignoreCase = true)
+        }
 
     fun navigateNext(): Boolean {
         return (mEditorInfo.imeOptions and EditorInfo.IME_FLAG_NAVIGATE_NEXT) != 0 ||

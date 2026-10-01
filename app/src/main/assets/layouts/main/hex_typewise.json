@@ -1,20 +1,20 @@
 [
   [
-    { "label": "w", "width": 0.142857 },
-    { "label": "e", "width": 0.142857, "popup": { "main": { "label": "1" } } },
-    { "label": "t", "width": 0.142857, "popup": { "main": { "label": "2" } } },
+    { "label": "w", "width": 0.142857, "popup": { "relevant": [{ "label": "@" }, { "label": "#" }] } },
+    { "label": "e", "width": 0.142857, "popup": { "main": { "label": "1" }, "relevant": [{ "label": "=" }, { "label": "+" }] } },
+    { "label": "t", "width": 0.142857, "popup": { "main": { "label": "2" }, "relevant": [{ "label": "^" }, { "label": "&" }] } },
     { "label": "z", "width": 0.142857, "popup": { "main": { "label": "3" } } },
-    { "label": "i", "width": 0.142857, "popup": { "main": { "label": "4" } } },
-    { "label": "o", "width": 0.142857 }
+    { "label": "i", "width": 0.142857, "popup": { "main": { "label": "4" }, "relevant": [{ "label": "(" }, { "label": "[" }, { "label": "{" }] } },
+    { "label": "o", "width": 0.142857, "popup": { "relevant": [{ "label": ")" }, { "label": "]" }, { "label": "}" }] } }
   ],
   [
-    { "label": "q", "width": 0.142857 },
-    { "label": "a", "width": 0.142857 },
-    { "label": "r", "width": 0.142857, "popup": { "main": { "label": "5" } } },
+    { "label": "q", "width": 0.142857, "popup": { "relevant": [{ "label": "~" }] } },
+    { "label": "a", "width": 0.142857, "popup": { "relevant": [{ "label": "<" }, { "label": ">" }] } },
+    { "label": "r", "width": 0.142857, "popup": { "main": { "label": "5" }, "relevant": [{ "label": "$" }, { "label": "%" }] } },
     { "label": "g", "width": 0.142857, "popup": { "main": { "label": "6" } } },
-    { "label": "u", "width": 0.142857, "popup": { "main": { "label": "7" } } },
+    { "label": "u", "width": 0.142857, "popup": { "main": { "label": "7" }, "relevant": [{ "label": "_" }] } },
     { "label": "l", "width": 0.142857 },
-    { "label": "p", "width": 0.142857 }
+    { "label": "p", "width": 0.142857, "popup": { "relevant": [{ "label": "\"" }] } }
   ],
   [
     { "label": "shift", "width": 0.071429, "hexVariant": 1 },
@@ -27,9 +27,9 @@
     { "label": "delete", "width": 0.071429, "hexVariant": 2 }
   ],
   [
-    { "label": "y", "width": 0.142857 },
-    { "label": "s", "width": 0.142857 },
-    { "label": "d", "width": 0.142857 },
+    { "label": "y", "width": 0.142857, "popup": { "relevant": [{ "label": "*" }] } },
+    { "label": "s", "width": 0.142857, "popup": { "relevant": [{ "label": "/" }] } },
+    { "label": "d", "width": 0.142857, "popup": { "relevant": [{ "label": ":" }, { "label": ";" }] } },
     { "label": "n", "width": 0.142857, "popup": { "main": { "label": "0" } } },
     { "label": "m", "width": 0.142857 },
     { "label": "j", "width": 0.142857 },
