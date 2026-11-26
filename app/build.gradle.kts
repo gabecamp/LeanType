@@ -21,11 +21,11 @@ android {
 
     defaultConfig {
         applicationId = "com.leanbitlab.leantype"
-        minSdk = 21
+        minSdk = 23
         targetSdk = 35
-        // ponytail: release version 4.2.8
-        versionCode = 4208
-        versionName = "4.2.8"
+        // ponytail: release version 4.3.3
+        versionCode = 4380
+        versionName = "4.3.8"
 
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         
@@ -45,7 +45,7 @@ android {
         create("offline") {
             dimension = "privacy"
             applicationIdSuffix = ".offline"
-            minSdk = 21
+            minSdk = 23
         }
     }
 
@@ -85,6 +85,9 @@ android {
             isMinifyEnabled = false
             isJniDebuggable = false
             applicationIdSuffix = ".debug"
+            ndk {
+                abiFilters.add("x86_64")
+            }
         }
         create("runTests") { // build variant for running tests on CI that skips tests known to fail
             isMinifyEnabled = false
@@ -97,44 +100,42 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
         }
-        // base.archivesBaseName = "HeliboardL_" + defaultConfig.versionName // replaced by dynamic naming below
-        applicationVariants.all {
-            val flavor = productFlavors.firstOrNull()?.name ?: ""
-            val number = when(flavor) {
-                "standard" -> "1"
-                "offline" -> "2"
-                else -> ""
-            }
-            if (number.isNotEmpty()) {
-                outputs.all {
-                    val output = this as? com.android.build.gradle.api.ApkVariantOutput
-                    output?.outputFileName = "$number-LeanType_${defaultConfig.versionName}-${flavor}-${buildType.name}.apk"
-                }
-            }
+    }
 
+    applicationVariants.all {
+        val flavor = productFlavors.firstOrNull()?.name ?: ""
+        val number = when(flavor) {
+            "standard" -> "1"
+            "offline" -> "2"
+            else -> ""
         }
-        // got a little too big for GitHub after some dependency upgrades, so we remove the largest dictionary
-        androidComponents.onVariants { variant: ApplicationVariant ->
-            val patterns = mutableListOf<String>()
-            if (variant.buildType == "debug") {
-                patterns.add("main_ro.dict")
-                variant.proguardFiles = emptyList()
-                //noinspection ProguardAndroidTxtUsage we intentionally use the "normal" file here
-                variant.proguardFiles.add(project.layout.buildDirectory.file(getDefaultProguardFile("proguard-android.txt").absolutePath))
-                variant.proguardFiles.add(project.layout.buildDirectory.file(project.buildFile.parent + "/proguard-rules.pro"))
+        if (number.isNotEmpty()) {
+            outputs.all {
+                val output = this as? com.android.build.gradle.api.ApkVariantOutput
+                output?.outputFileName = "$number-LeanType_${defaultConfig.versionName}-${flavor}-${buildType.name}.apk"
             }
-            // Exclude all dictionary assets across all flavors (all downloaded on-demand)
-            val dictsDir = project.file("src/main/assets/dicts")
-            if (dictsDir.exists() && dictsDir.isDirectory) {
-                dictsDir.listFiles()?.forEach { file ->
-                    if (file.name.endsWith(".dict")) {
-                        patterns.add(file.name)
-                    }
-                }
+        }
+    }
+
+    // got a little too big for GitHub after some dependency upgrades, so we remove the largest dictionary
+    androidComponents.onVariants { variant: ApplicationVariant ->
+        val patterns = mutableListOf<String>()
+        if (variant.buildType == "debug") {
+            patterns.add("main_ro.dict")
+            variant.proguardFiles = emptyList()
+            //noinspection ProguardAndroidTxtUsage we intentionally use the "normal" file here
+            variant.proguardFiles.add(project.layout.buildDirectory.file(getDefaultProguardFile("proguard-android.txt").absolutePath))
+            variant.proguardFiles.add(project.layout.buildDirectory.file(project.buildFile.parent + "/proguard-rules.pro"))
+        }
+        // Exclude all dictionary assets across all flavors (all downloaded on-demand)
+        val dictsDir = project.file("src/main/assets/dicts")
+        if (dictsDir.exists() && dictsDir.isDirectory) {
+            dictsDir.listFiles()?.filter { it.name.endsWith(".dict") }?.sortedBy { it.name }?.forEach { file ->
+                patterns.add(file.name)
             }
-            if (patterns.isNotEmpty()) {
-                variant.androidResources.ignoreAssetsPatterns = patterns
-            }
+        }
+        if (patterns.isNotEmpty()) {
+            variant.androidResources.ignoreAssetsPatterns = patterns
         }
     }
 
@@ -164,10 +165,16 @@ android {
             excludes += "META-INF/LICENSE"
             excludes += "META-INF/LICENSE.txt"
             excludes += "META-INF/license.txt"
+            excludes += "META-INF/**/LICENSE*"
+            excludes += "META-INF/**/license*"
             excludes += "META-INF/NOTICE"
             excludes += "META-INF/NOTICE.txt"
             excludes += "META-INF/notice.txt"
+            excludes += "META-INF/**/NOTICE*"
+            excludes += "META-INF/**/notice*"
             excludes += "META-INF/ASL2.0"
+            excludes += "META-INF/**/AL2.0"
+            excludes += "META-INF/**/LGPL2.1"
             excludes += "META-INF/*.kotlin_module"
             excludes += "META-INF/kotlin-project-structure-metadata.json"
             excludes += "**/*.proto"
@@ -197,12 +204,27 @@ android {
         includeInBundle = false
     }
 
+    // -PenglishOnly: leave the translated UI strings out of the APK, they ship as language packs
+    // (tools/build_language_pack.py). Locale folders keep their typing config (bools.xml etc.).
+    if (providers.gradleProperty("englishOnly").isPresent) {
+        val englishOnlyRes = layout.buildDirectory.dir("generated/englishOnlyRes")
+        val syncEnglishOnlyRes = tasks.register<Sync>("syncEnglishOnlyRes") {
+            from("src/main/res")
+            into(englishOnlyRes)
+            exclude("values-*/strings*.xml")
+        }
+        sourceSets["main"].res.setSrcDirs(listOf(englishOnlyRes))
+        tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(syncEnglishOnlyRes) }
+    }
+
     namespace = "helium314.keyboard.latin"
     lint {
         abortOnError = true
-        // Upstream Heliboard translations reference strings not in LeanType's base strings.xml;
-        // these orphaned strings are harmlessly stripped by R8 during minification.
-        disable += "ExtraTranslation"
+        disable += "MissingTranslation"
+        // style-only checks, no effect on behavior
+        disable += listOf("TypographyEllipsis", "TypographyDashes", "UseKtx")
+        // the translation tooling only handles <string>, and plurals would need per-locale quantity forms
+        disable += "PluralsCandidate"
     }
 }
 
@@ -213,6 +235,8 @@ dependencies {
     implementation("androidx.autofill:autofill:1.3.0")
     implementation("androidx.viewpager2:viewpager2:1.1.0")
     implementation("androidx.emoji2:emoji2:1.4.0")
+    // coil for still thumbnail loading (coil-gif omitted to protect IME memory)
+    implementation("io.coil-kt:coil:2.6.0")
 
     // kotlin
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
@@ -245,7 +269,7 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
 
-    // WorkManager — required by plugins loaded via DexClassLoader.
+    // WorkManager - required by plugins loaded via DexClassLoader.
     // ML Kit internally calls WorkManager.getInstance(context) using the host app context,
     // so the host app must have WorkManagerInitializer registered in its manifest.
     implementation("androidx.work:work-runtime-ktx:2.10.1")

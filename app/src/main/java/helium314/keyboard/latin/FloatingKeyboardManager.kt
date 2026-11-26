@@ -3,6 +3,8 @@ package helium314.keyboard.latin
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
@@ -41,10 +43,48 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         private const val FLOATING_WIDTH_FRACTION = 0.75f
         private const val BOTTOM_BAR_HEIGHT_DP = 28
         private const val CORNER_RADIUS_DP = 16f
+
+        fun isFloatingMode(context: Context? = null): Boolean {
+            if (ResourceUtils.getFloatingKeyboardWidth() > 0) return true
+            val latinIme = LatinIME.getInstance()
+            val fkm = latinIme?.floatingKeyboardManager
+            val ctx = context ?: fkm?.context ?: latinIme
+            val isLandscape = ctx?.resources?.configuration?.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val sv = Settings.getValues()
+            if (fkm != null) {
+                if (fkm.isFloating) {
+                    if (fkm.isAutoLandscapeFloating && !isLandscape) return false
+                    return true
+                }
+                if (sv.mFloatingKeyboardLandscape && isLandscape) return true
+                if (sv.mRememberFloatingKeyboard && fkm.wasFloatingLastTime()) return true
+            } else {
+                if (sv.mFloatingKeyboardLandscape && isLandscape) return true
+            }
+            return false
+        }
     }
 
     private val prefs: SharedPreferences by lazy {
         DeviceProtectedUtils.getSharedPreferences(context, PREFS_NAME)
+    }
+
+    private fun isLandscape(): Boolean {
+        val res = (latinIME.displayContext ?: context).resources
+        return res.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    }
+
+    private fun getOrientationKey(base: String, isLandscape: Boolean): String =
+        "${base}_${if (isLandscape) "landscape" else "portrait"}"
+
+    private fun getSavedInt(base: String, isLandscape: Boolean, fallback: Int): Int {
+        val key = getOrientationKey(base, isLandscape)
+        return if (prefs.contains(key)) prefs.getInt(key, fallback) else fallback
+    }
+
+    private fun getSavedFloat(base: String, isLandscape: Boolean, fallback: Float): Float {
+        val key = getOrientationKey(base, isLandscape)
+        return if (prefs.contains(key)) prefs.getFloat(key, fallback) else fallback
     }
 
     fun wasFloatingLastTime(): Boolean = prefs.getBoolean(PREF_IS_ACTIVE, false)
@@ -58,6 +98,22 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
 
     var isFloating = false
         private set
+
+    var isAutoLandscapeFloating = false
+        private set
+
+    fun isFloatingMode(res: Resources? = null): Boolean {
+        if (ResourceUtils.getFloatingKeyboardWidth() > 0) return true
+        val isLandscape = (res ?: context.resources).configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val sv = Settings.getValues()
+        if (isFloating) {
+            if (isAutoLandscapeFloating && !isLandscape) return false
+            return true
+        }
+        if (sv.mFloatingKeyboardLandscape && isLandscape) return true
+        if (sv.mRememberFloatingKeyboard && wasFloatingLastTime()) return true
+        return false
+    }
 
     @Volatile
     var isDragging = false
@@ -85,6 +141,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
     private var initialResizeScale = 1.0f
 
     private var wasFloatingBeforeExtract = false
+    private var wasAutoLandscapeBeforeExtract = false
     private val tempLocation = IntArray(2)
 
     private var bottomBar: FrameLayout? = null
@@ -105,26 +162,28 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         frame.getLocationInWindow(tempLocation)
         outRect.set(tempLocation[0], tempLocation[1], tempLocation[0] + frame.width, tempLocation[1] + frame.height)
         if (windowWidth > 0 && windowHeight > 0) {
-            outRect.intersect(0, 0, windowWidth, windowHeight)
+            if (!outRect.intersect(0, 0, windowWidth, windowHeight)) outRect.setEmpty()
         }
         return !outRect.isEmpty
     }
 
-    fun show() {
+    fun show(isAutoLandscape: Boolean = false) {
         val frame = getKeyboardFrame() ?: return
 
-        val dm = context.resources.displayMetrics
+        val dm = (latinIME.displayContext ?: context).resources.displayMetrics
         val density = dm.density
-        val minWidth = (dm.widthPixels * 0.40f).toInt()
+        val isLandscape = isLandscape()
+        val minWidth = (dm.widthPixels * (if (isLandscape) 0.25f else 0.40f)).toInt().coerceAtLeast((220 * density).toInt())
         val maxWidth = (dm.widthPixels * 0.95f).toInt()
-        val defaultWidth = (dm.widthPixels * FLOATING_WIDTH_FRACTION).toInt()
-        val savedWidth = prefs.getInt(PREF_WIDTH, -1)
+        val defaultWidth = (dm.widthPixels * (if (isLandscape) 0.50f else FLOATING_WIDTH_FRACTION)).toInt()
+        val savedWidth = getSavedInt(PREF_WIDTH, isLandscape, -1)
         val floatingWidth = (if (savedWidth != -1) savedWidth else defaultWidth).coerceIn(minWidth, maxWidth)
-        val savedScale = prefs.getFloat(PREF_SCALE, 1.0f).coerceIn(0.5f, 1.8f)
+        val savedScale = getSavedFloat(PREF_SCALE, isLandscape, 1.0f).coerceIn(0.4f, 2.5f)
 
         // Set floating state and geometry overrides FIRST before view hierarchy layout passes
         isFloating = true
-        if (Settings.getValues().mRememberFloatingKeyboard) {
+        isAutoLandscapeFloating = isAutoLandscape
+        if (!isAutoLandscape && Settings.getValues().mRememberFloatingKeyboard) {
             prefs.edit().putBoolean(PREF_IS_ACTIVE, true).apply()
         }
         ResourceUtils.setFloatingKeyboardWidth(floatingWidth)
@@ -163,8 +222,8 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         frame.layoutParams = lp
 
         // Calculate and clamp position
-        val savedX = prefs.getInt(PREF_X, -1)
-        val savedY = prefs.getInt(PREF_Y, -1)
+        val savedX = getSavedInt(PREF_X, isLandscape, -1)
+        val savedY = getSavedInt(PREF_Y, isLandscape, -1)
         val maxX = (dm.widthPixels - floatingWidth).coerceAtLeast(0)
         val maxY = (dm.heightPixels - (220 * density).toInt()).coerceAtLeast(0)
 
@@ -187,9 +246,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         frame.background = bgDrawable
         frame.clipToOutline = true
         frame.outlineProvider = ViewOutlineProvider.BACKGROUND
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            frame.elevation = 8f * density
-        }
+        frame.elevation = 8f * density
 
         KeyboardSwitcher.getInstance().reloadKeyboard()
 
@@ -222,6 +279,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         }
 
         isFloating = false
+        isAutoLandscapeFloating = false
         isDragging = false
         isResizing = false
 
@@ -249,9 +307,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
             frame.outlineProvider = null
             frame.clipToOutline = false
             Settings.getValues().mColors.setBackground(frame, ColorType.MAIN_BACKGROUND)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                frame.elevation = 0f
-            }
+            frame.elevation = 0f
             (latinIME.mInputView as? InputView)?.updateBottomPadding()
             latinIME.mInputView?.post { latinIME.mInputView?.requestApplyInsets() }
         }
@@ -265,7 +321,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         if (isFloating) {
             hide()
         } else {
-            show()
+            show(isAutoLandscape = false)
         }
     }
 
@@ -283,13 +339,18 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         }
     }
 
+    fun onOrientationChanged(isLandscape: Boolean) {
+        if (!isFloating) return
+        resetDragAndResizeState()
+        show(isAutoLandscape = isAutoLandscapeFloating)
+    }
+
     fun clampPositionToScreen() {
         val frame = getKeyboardFrame() ?: return
         if (!isFloating) return
-        val dm = context.resources.displayMetrics
-        val inputView = latinIME.mInputView
-        val availableWidth = inputView?.width?.takeIf { it > 0 } ?: dm.widthPixels
-        val availableHeight = inputView?.height?.takeIf { it > 0 } ?: dm.heightPixels
+        val dm = (latinIME.displayContext ?: context).resources.displayMetrics
+        val availableWidth = dm.widthPixels
+        val availableHeight = dm.heightPixels
 
         val maxX = (availableWidth - frame.width).coerceAtLeast(0)
         val maxY = (availableHeight - frame.height).coerceAtLeast(0)
@@ -297,9 +358,10 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         frame.translationX = frame.translationX.coerceIn(0f, maxX.toFloat())
         frame.translationY = frame.translationY.coerceIn(0f, maxY.toFloat())
 
+        val isLandscape = isLandscape()
         prefs.edit()
-            .putInt(PREF_X, frame.translationX.toInt())
-            .putInt(PREF_Y, frame.translationY.toInt())
+            .putInt(getOrientationKey(PREF_X, isLandscape), frame.translationX.toInt())
+            .putInt(getOrientationKey(PREF_Y, isLandscape), frame.translationY.toInt())
             .apply()
         latinIME.requestInsetsUpdate()
     }
@@ -308,6 +370,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         resetDragAndResizeState()
         if (isFloating) {
             wasFloatingBeforeExtract = true
+            wasAutoLandscapeBeforeExtract = isAutoLandscapeFloating
             hide(showDockedKeyboard = false)
         }
     }
@@ -315,15 +378,17 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
     fun onFinishExtractMode() {
         resetDragAndResizeState()
         if (wasFloatingBeforeExtract) {
+            val wasAuto = wasAutoLandscapeBeforeExtract
             wasFloatingBeforeExtract = false
-            show()
+            wasAutoLandscapeBeforeExtract = false
+            show(isAutoLandscape = wasAuto)
         }
     }
 
     fun onInputViewRecreated(newInputView: View) {
         if (!isFloating) return
         Log.i(TAG, "Input view recreated while floating, reapplying floating layout")
-        show()
+        show(isAutoLandscape = isAutoLandscapeFloating)
     }
 
     fun destroy() {
@@ -335,13 +400,12 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
                 frame.outlineProvider = null
                 frame.clipToOutline = false
                 Settings.getValues().mColors.setBackground(frame, ColorType.MAIN_BACKGROUND)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    frame.elevation = 0f
-                }
+                frame.elevation = 0f
             }
             ResourceUtils.setFloatingKeyboardWidth(0)
             ResourceUtils.setFloatingKeyboardScale(0.0f)
             isFloating = false
+            isAutoLandscapeFloating = false
         }
     }
 
@@ -443,13 +507,13 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
 
         resizeBtn.setOnTouchListener { _, event ->
             val frame = getKeyboardFrame() ?: return@setOnTouchListener false
-            val inputView = latinIME.mInputView
-            val screenWidth = inputView?.width?.takeIf { it > 0 } ?: dm.widthPixels
-            val screenHeight = inputView?.height?.takeIf { it > 0 } ?: dm.heightPixels
+            val screenWidth = dm.widthPixels
+            val screenHeight = dm.heightPixels
 
-            val minWidth = (screenWidth * 0.40f).toInt()
+            val isLandscape = isLandscape()
+            val minWidth = (screenWidth * (if (isLandscape) 0.25f else 0.40f)).toInt().coerceAtLeast((220 * density).toInt())
             val maxWidth = (screenWidth * 0.95f).toInt()
-            val maxHeight = (screenHeight * 0.75f).toInt()
+            val maxHeight = (screenHeight * 0.85f).toInt()
 
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -491,8 +555,8 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
                         val targetHeight = (initialResizeHeight + dy).coerceIn(minHeight, effectiveMaxHeight)
 
                         val heightRatio = targetHeight.toFloat() / initialResizeHeight
-                        val minAllowedScale = 0.5f
-                        val maxAllowedScale = 1.8f
+                        val minAllowedScale = 0.4f
+                        val maxAllowedScale = 2.5f
                         val minAllowedRatio = minAllowedScale / initialResizeScale
                         val maxAllowedRatio = maxAllowedScale / initialResizeScale
                         val clampedRatio = heightRatio.coerceIn(minAllowedRatio, maxAllowedRatio)
@@ -532,24 +596,34 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
 
                     val finalWidth = lastTargetWidth
                     val heightRatio = if (initialResizeHeight > 0) lastTargetHeight.toFloat() / initialResizeHeight else 1.0f
-                    val finalScale = (initialResizeScale * heightRatio).coerceIn(0.5f, 1.8f)
+                    val finalScale = (initialResizeScale * heightRatio).coerceIn(0.4f, 2.5f)
 
                     val lp = frame.layoutParams
                     lp.width = finalWidth
                     lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
                     frame.layoutParams = lp
 
+                    val isLandscape = isLandscape()
                     prefs.edit()
-                        .putInt(PREF_X, frame.translationX.toInt())
-                        .putInt(PREF_Y, frame.translationY.toInt())
-                        .putInt(PREF_WIDTH, finalWidth)
-                        .putFloat(PREF_SCALE, finalScale)
+                        .putInt(getOrientationKey(PREF_X, isLandscape), frame.translationX.toInt())
+                        .putInt(getOrientationKey(PREF_Y, isLandscape), frame.translationY.toInt())
+                        .putInt(getOrientationKey(PREF_WIDTH, isLandscape), finalWidth)
+                        .putFloat(getOrientationKey(PREF_SCALE, isLandscape), finalScale)
                         .apply()
 
                     ResourceUtils.setFloatingKeyboardWidth(finalWidth)
                     ResourceUtils.setFloatingKeyboardScale(finalScale)
                     KeyboardSwitcher.getInstance().reloadKeyboard()
                     latinIME.requestInsetsUpdate()
+
+                    frame.post {
+                        if (!isFloating) return@post
+                        frame.findViewById<View>(R.id.strip_container)?.requestLayout()
+                        (frame.findViewById<View>(R.id.keyboard_view_wrapper) as? View)?.requestLayout()
+                        frame.requestLayout()
+                        KeyboardSwitcher.getInstance().reloadKeyboard()
+                    }
+
                     val kb = KeyboardSwitcher.getInstance().mainKeyboardView?.keyboard
                     Log.i(TAG, "floating geometry resize: occupied=${kb?.mOccupiedHeight} base=${kb?.mBaseHeight} " +
                             "topPad=${kb?.mTopPadding} frameH=${frame.height} viewPadBottom=${latinIME.mInputView?.paddingBottom}")
@@ -563,9 +637,8 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         // Drag listener on the entire bottom bar
         bottomBar.setOnTouchListener { _, event ->
             val frame = getKeyboardFrame() ?: return@setOnTouchListener false
-            val inputView = latinIME.mInputView
-            val availableWidth = inputView?.width?.takeIf { it > 0 } ?: dm.widthPixels
-            val availableHeight = inputView?.height?.takeIf { it > 0 } ?: dm.heightPixels
+            val availableWidth = dm.widthPixels
+            val availableHeight = dm.heightPixels
 
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -617,9 +690,10 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
                     isDragging = false
                     activeDragPointerId = MotionEvent.INVALID_POINTER_ID
                     dragHandleBg.setColor(defaultPillColor)
+                    val isLandscape = isLandscape()
                     prefs.edit()
-                        .putInt(PREF_X, frame.translationX.toInt())
-                        .putInt(PREF_Y, frame.translationY.toInt())
+                        .putInt(getOrientationKey(PREF_X, isLandscape), frame.translationX.toInt())
+                        .putInt(getOrientationKey(PREF_Y, isLandscape), frame.translationY.toInt())
                         .apply()
                     latinIME.requestInsetsUpdate()
                     true

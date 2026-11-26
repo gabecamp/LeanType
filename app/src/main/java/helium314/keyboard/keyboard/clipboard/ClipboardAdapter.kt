@@ -13,11 +13,26 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
+import androidx.core.graphics.ColorUtils
 import helium314.keyboard.latin.ClipboardHistoryEntry
 import helium314.keyboard.latin.ClipboardHistoryManager
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.BitmapUtils
+import helium314.keyboard.latin.utils.isDarkColor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed class ClipboardDisplayItem {
     data class Header(val count: Int, val isFolded: Boolean) : ClipboardDisplayItem()
@@ -43,8 +58,81 @@ class ClipboardAdapter(
     private val displayList = mutableListOf<ClipboardDisplayItem>()
     private var isPinnedFolded = true
 
+    var isSelectionMode = false
+        private set
+    val selectedEntryIds = mutableSetOf<Long>()
+
+    var onSelectionChangedListener: ((selectedCount: Int, totalCount: Int) -> Unit)? = null
+    var onClipLongClickListener: ((ClipboardHistoryEntry, View) -> Boolean)? = null
+
+    private var adapterScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        if (!adapterScope.isActive) {
+            adapterScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        }
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        adapterScope.cancel()
+    }
+
     val isFiltering: Boolean
         get() = filteredList != null
+
+    fun setSelectionMode(enabled: Boolean) {
+        if (isSelectionMode != enabled) {
+            isSelectionMode = enabled
+            if (!enabled) {
+                selectedEntryIds.clear()
+            }
+            refresh()
+            onSelectionChangedListener?.invoke(selectedEntryIds.size, getAllClipEntries().size)
+        }
+    }
+
+    fun toggleSelection(id: Long) {
+        if (selectedEntryIds.contains(id)) {
+            selectedEntryIds.remove(id)
+        } else {
+            selectedEntryIds.add(id)
+        }
+        refresh()
+        onSelectionChangedListener?.invoke(selectedEntryIds.size, getAllClipEntries().size)
+    }
+
+    fun selectAll() {
+        val all = getAllClipEntries()
+        selectedEntryIds.clear()
+        selectedEntryIds.addAll(all.map { it.id })
+        refresh()
+        onSelectionChangedListener?.invoke(selectedEntryIds.size, all.size)
+    }
+
+    fun deselectAll() {
+        selectedEntryIds.clear()
+        refresh()
+        onSelectionChangedListener?.invoke(0, getAllClipEntries().size)
+    }
+
+    fun getAllClipEntries(): List<ClipboardHistoryEntry> {
+        return filteredList ?: clipboardHistoryManager?.getClips() ?: emptyList()
+    }
+
+    fun getSelectedEntries(): List<ClipboardHistoryEntry> {
+        val all = getAllClipEntries()
+        return all.filter { selectedEntryIds.contains(it.id) }
+    }
+
+    fun getItemById(id: Long): ClipboardHistoryEntry? {
+        return getAllClipEntries().firstOrNull { it.id == id }
+    }
+
+    fun findEntryPosition(id: Long): Int {
+        return displayList.indexOfFirst { it is ClipboardDisplayItem.Clip && it.entry.id == id }
+    }
 
     fun filter(query: String) {
         searchQuery = query
@@ -146,14 +234,53 @@ class ClipboardAdapter(
         return displayList.size
     }
 
+    private fun createCardBackground(view: View): Drawable {
+        val colors = Settings.getValues().mColors
+        val radiusDp = Settings.getValues().mKeyBorderRadius.takeIf { it >= 0f } ?: 8f
+        val radiusPx = radiusDp * view.resources.displayMetrics.density
+        val cardBg = colors.get(ColorType.POPUP_KEYS_BACKGROUND)
+        val mainBg = colors.get(ColorType.MAIN_BACKGROUND)
+        val isDark = isDarkColor(mainBg) || isDarkColor(cardBg)
+
+        val contentDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(cardBg)
+        }
+
+        val maskDrawable = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(Color.WHITE)
+        }
+
+        val rippleColor = if (isDark) {
+            ColorUtils.setAlphaComponent(Color.WHITE, 0x26)
+        } else {
+            ColorUtils.setAlphaComponent(Color.BLACK, 0x18)
+        }
+
+        return RippleDrawable(ColorStateList.valueOf(rippleColor), contentDrawable, maskDrawable)
+    }
+
     inner class HeaderViewHolder(val textView: TextView) : RecyclerView.ViewHolder(textView) {
-        fun bind(header: ClipboardDisplayItem.Header) {
+        init {
             textView.apply {
                 typeface = itemTypeFace
                 setTextColor(itemTextColor)
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, itemTextSize)
-                setBackgroundResource(itemBackgroundId)
+                background = createCardBackground(this)
+                clipToOutline = true
                 
+                setOnClickListener {
+                    isPinnedFolded = !isPinnedFolded
+                    refresh()
+                }
+            }
+        }
+
+        fun bind(header: ClipboardDisplayItem.Header) {
+            textView.apply {
                 text = buildString {
                     append(if (header.isFolded) "▶  " else "▼  ")
                     append(context.getString(R.string.clipboard_pinned))
@@ -161,13 +288,7 @@ class ClipboardAdapter(
                     append(header.count)
                     append(")")
                 }
-                
-                setOnClickListener {
-                    isPinnedFolded = !isPinnedFolded
-                    refresh()
-                }
             }
-            Settings.getValues().mColors.setBackground(textView, ColorType.POPUP_KEYS_BACKGROUND)
         }
     }
 
@@ -175,6 +296,8 @@ class ClipboardAdapter(
             view: View
     ) : RecyclerView.ViewHolder(view), View.OnClickListener, View.OnTouchListener, View.OnLongClickListener {
 
+        private val selectIconView: ImageView
+        private val selectedOverlay: View?
         private val pinnedIconView: ImageView
         private val contentView: TextView
         private val imageContainer: View
@@ -186,12 +309,21 @@ class ClipboardAdapter(
                 setOnClickListener(this@ClipViewHolder)
                 setOnTouchListener(this@ClipViewHolder)
                 setOnLongClickListener(this@ClipViewHolder)
-                if (itemBackgroundId != 0) {
-                    setBackgroundResource(itemBackgroundId)
-                }
+                background = createCardBackground(this)
                 isHapticFeedbackEnabled = false
+                clipToOutline = true
             }
-            Settings.getValues().mColors.setBackground(view, ColorType.POPUP_KEYS_BACKGROUND)
+            selectIconView = view.findViewById(R.id.clipboard_entry_select_icon)
+            selectedOverlay = view.findViewById(R.id.clipboard_entry_selected_overlay)
+            selectedOverlay?.background = GradientDrawable().apply {
+                val colors = Settings.getValues().mColors
+                val accentColor = colors.get(ColorType.ACTION_KEY_BACKGROUND)
+                val radiusDp = Settings.getValues().mKeyBorderRadius.takeIf { it >= 0f } ?: 8f
+                val radiusPx = radiusDp * view.resources.displayMetrics.density
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusPx
+                setColor(ColorUtils.setAlphaComponent(accentColor, 0x26))
+            }
             pinnedIconView = view.findViewById<ImageView>(R.id.clipboard_entry_pinned_icon).apply {
                 visibility = View.GONE
                 if (pinnedIconResId != 0) {
@@ -207,6 +339,8 @@ class ClipboardAdapter(
                 typeface = itemTypeFace
                 setTextColor(itemTextColor)
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, itemTextSize)
+                maxLines = 4
+                ellipsize = android.text.TextUtils.TruncateAt.END
             }
             clipboardLayoutParams.setItemProperties(view)
             val colors = Settings.getValues().mColors
@@ -214,15 +348,51 @@ class ClipboardAdapter(
         }
 
         fun setContent(historyEntry: ClipboardHistoryEntry?) {
-            itemView.tag = historyEntry?.id
-            
+            val id = historyEntry?.id ?: 0L
+            itemView.tag = id
+            val isSelected = isSelectionMode && selectedEntryIds.contains(id)
+            val colors = Settings.getValues().mColors
+
+            if (pinnedIconResId != 0) {
+                pinnedIconView.setImageResource(pinnedIconResId)
+            }
+            colors.setColor(pinnedIconView, ColorType.CLIPBOARD_PIN)
+
+            if (isSelectionMode) {
+                selectIconView.visibility = View.VISIBLE
+                if (isSelected) {
+                    selectIconView.setImageResource(R.drawable.ic_check_circle_filled)
+                    selectIconView.alpha = 1.0f
+                    colors.setColor(selectIconView, ColorType.ACTION_KEY_BACKGROUND)
+                    selectedOverlay?.visibility = View.VISIBLE
+                } else {
+                    selectIconView.setImageResource(R.drawable.ic_check_circle_outline)
+                    selectIconView.alpha = 0.5f
+                    colors.setColor(selectIconView, ColorType.KEY_ICON)
+                    selectedOverlay?.visibility = View.GONE
+                }
+            } else {
+                selectIconView.visibility = View.GONE
+                selectedOverlay?.visibility = View.GONE
+            }
+
             if (historyEntry?.imageUri != null) {
                 contentView.visibility = View.GONE
                 imageContainer.visibility = View.VISIBLE
                 val file = java.io.File(historyEntry.imageUri)
                 if (file.exists()) {
-                    imageView.setImageURI(android.net.Uri.fromFile(file))
                     imageNameView.text = file.name
+                    val tag = file.absolutePath
+                    imageView.tag = tag
+                    imageView.setImageDrawable(null)
+                    adapterScope.launch {
+                        val bitmap = withContext(Dispatchers.IO) {
+                            BitmapUtils.decodeSampledBitmap(file, maxDim = 256)
+                        }
+                        if (imageView.tag == tag) {
+                            imageView.setImageBitmap(bitmap)
+                        }
+                    }
                 }
             } else {
                 contentView.visibility = View.VISIBLE
@@ -234,19 +404,47 @@ class ClipboardAdapter(
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouch(view: View, event: MotionEvent): Boolean {
-            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                keyEventListener.onKeyDown(view.tag as Long)
+            if (isSelectionMode) return false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    keyEventListener.onKeyDown(view.tag as Long)
+                    view.animate()
+                        .scaleX(0.97f)
+                        .scaleY(0.97f)
+                        .setDuration(90)
+                        .start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (view.scaleX != 1.0f) {
+                        view.animate()
+                            .scaleX(1.0f)
+                            .scaleY(1.0f)
+                            .setDuration(120)
+                            .start()
+                    }
+                }
             }
             return false
         }
 
         override fun onClick(view: View) {
-            keyEventListener.onKeyUp(view.tag as Long)
+            val id = view.tag as? Long ?: return
+            if (isSelectionMode) {
+                toggleSelection(id)
+                return
+            }
+            keyEventListener.onKeyUp(id)
         }
 
         override fun onLongClick(view: View): Boolean {
-            clipboardHistoryManager?.toggleClipPinned(view.tag as Long)
-            return true
+            val id = view.tag as? Long ?: return false
+            if (isSelectionMode) {
+                toggleSelection(id)
+                return true
+            }
+            val entry = getItemById(id) ?: return false
+            view.isPressed = false
+            return onClipLongClickListener?.invoke(entry, view) ?: false
         }
     }
 }

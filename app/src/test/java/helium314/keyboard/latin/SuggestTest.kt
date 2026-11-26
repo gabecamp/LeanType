@@ -52,6 +52,20 @@ class SuggestTest {
             .edit { putBoolean(Settings.PREF_AUTO_CORRECTION, true) } // need to enable, off by default
     }
 
+    // with only an emoji dictionary (no word list), emojis are the only candidates for any unknown word
+    @Test fun `unknown word is not autocorrected to an emoji`() {
+        val locale = Locale.ENGLISH
+        val result = shouldBeAutoCorrected(
+            "lov",
+            listOf(suggestion("\uD83D\uDE0D", Int.MAX_VALUE, locale)),
+            null,
+            null,
+            locale,
+            thresholdVeryAggressive
+        )
+        assert(!result.last()) // should not be corrected
+    }
+
     @Test fun `'on' to 'in' if 'in' was used before in this context`() {
         val locale = Locale.ENGLISH
         val result = shouldBeAutoCorrected(
@@ -252,6 +266,63 @@ class SuggestTest {
         assert(!result2.last()) // should not be corrected
     }
 
+    @Test fun `valid typed word is autocorrected to an exact personal dictionary shortcut`() {
+        latinIME.prefs().edit { putBoolean(Settings.PREF_AUTOCORRECT_SHORTCUTS, true) }
+        val locale = Locale.ENGLISH
+        // "fir" is valid, but the user added "for" with shortcut "fir"
+        val result = shouldBeAutoCorrected(
+            "fir",
+            listOf(exactShortcut("for", 1500000, locale), suggestion("fir", 1500000, locale)),
+            null, null, locale, thresholdModest
+        )
+        assert(result.last()) // should be corrected
+
+        // a shortcut reached by a fuzzy match ("fit" near key "fir") must not override a valid word
+        val fuzzy = shouldBeAutoCorrected(
+            "fit",
+            listOf(suggestion("for", 1500000, locale, true), suggestion("fit", 1500000, locale)),
+            null, null, locale, thresholdModest
+        )
+        assert(!fuzzy.last()) // should not be corrected
+    }
+
+    // emoji dictionaries store each emoji as a shortcut of its keywords, so typing a keyword matches it exactly
+    @Test fun `exact emoji dictionary shortcut is neither promoted nor autocorrected`() {
+        latinIME.prefs().edit { putBoolean(Settings.PREF_AUTOCORRECT_SHORTCUTS, true) }
+        val locale = Locale.GERMAN
+        val emoji = exactShortcut("\u2764\uFE0F", 1500000, locale, Dictionary.TYPE_EMOJI)
+        val words = mutableListOf(suggestion("Herz", 1600000, locale), emoji)
+        Suggest.promoteExactShortcut(words)
+        assertEquals("Herz", words.first().mWord)
+
+        val result = shouldBeAutoCorrected(
+            "herz",
+            listOf(emoji, suggestion("herz", 1500000, locale)),
+            null, null, locale, thresholdModest
+        )
+        assert(!result.last()) // should not be corrected
+    }
+
+    @Test fun `exact shortcut is not autocorrected when setting is off`() {
+        latinIME.prefs().edit { putBoolean(Settings.PREF_AUTOCORRECT_SHORTCUTS, false) }
+        val locale = Locale.ENGLISH
+        val result = shouldBeAutoCorrected(
+            "fir",
+            listOf(exactShortcut("for", 1500000, locale), suggestion("fir", 1500000, locale)),
+            null, null, locale, thresholdModest
+        )
+        assert(!result.last()) // should not be corrected
+    }
+
+    @Test fun `exact shortcut is promoted to first suggestion`() {
+        latinIME.prefs().edit { putBoolean(Settings.PREF_AUTOCORRECT_SHORTCUTS, true) }
+        val locale = Locale.ENGLISH
+        val words = mutableListOf(suggestion("fit", 1600000, locale), suggestion("far", 1550000, locale),
+            exactShortcut("for", 1500000, locale))
+        Suggest.promoteExactShortcut(words)
+        assertEquals("for", words.first().mWord)
+    }
+
     @Test fun `shortcuts are not autocorrected when setting is off`() {
         val prefs = latinIME.prefs()
         prefs.edit { putBoolean(Settings.PREF_AUTOCORRECT_SHORTCUTS, false) }
@@ -292,6 +363,84 @@ class SuggestTest {
     }
 
 
+    @Test fun `no Turkish 'Of' for valid English 'of'`() {
+        val turkish = Locale.forLanguageTag("tr")
+        val candidates = mutableListOf(suggestion("Of", 500000, turkish), suggestion("if", 400000, Locale.ENGLISH))
+        Suggest.removeTitleCaseVariants(suggestion("of", 1500000, Locale.ENGLISH), candidates, Locale.ENGLISH)
+        assertEquals(listOf("if"), candidates.map { it.mWord })
+    }
+
+    @Test fun `no capitalized duplicate of another candidate, also from Turkish dictionary`() {
+        val turkish = Locale.forLanguageTag("tr")
+        val candidates = mutableListOf(suggestion("If", 500000, turkish), suggestion("Of", 450000, Locale.ENGLISH),
+            suggestion("if", 400000, Locale.ENGLISH), suggestion("of", 300000, Locale.ENGLISH))
+        Suggest.removeTitleCaseVariants(null, candidates, Locale.ENGLISH)
+        assertEquals(listOf("if", "of"), candidates.map { it.mWord })
+    }
+
+    @Test fun `keep English 'I' for Polish 'i' when typing in English, remove it when typing in Polish`() {
+        val polish = Locale.forLanguageTag("pl")
+        val typed = suggestion("i", 1500000, polish)
+        val candidates = mutableListOf(suggestion("I", 1500000, Locale.ENGLISH))
+        Suggest.removeTitleCaseVariants(typed, candidates, Locale.ENGLISH)
+        assertEquals(listOf("I"), candidates.map { it.mWord })
+        Suggest.removeTitleCaseVariants(typed, candidates, polish)
+        assertEquals(emptyList(), candidates.map { it.mWord })
+    }
+
+    @Test fun `keep proper nouns and all caps words`() {
+        val candidates = mutableListOf(suggestion("London", 500000, Locale.ENGLISH), suggestion("OK", 400000, Locale.ENGLISH))
+        Suggest.removeTitleCaseVariants(suggestion("ok", 300000, Locale.ENGLISH), candidates, Locale.ENGLISH)
+        // "london" typed is not valid (typedWordInfo null) so "London" stays; "OK" is not title case
+        Suggest.removeTitleCaseVariants(null, candidates, Locale.ENGLISH)
+        assertEquals(listOf("London", "OK"), candidates.map { it.mWord })
+    }
+
+    @Test fun `all caps variant of a more likely lowercase word is dropped`() {
+        val typed = suggestion("now", 1709823, Locale.ENGLISH)
+        val candidates = mutableListOf(suggestion("NOW", 1459295, Locale.ENGLISH), suggestion("Noe", 671391, Locale.ENGLISH))
+        Suggest.removeTitleCaseVariants(typed, candidates, Locale.ENGLISH)
+        // "Noe" has no lowercase counterpart, so it stays
+        assertEquals(listOf("Noe"), candidates.map { it.mWord })
+    }
+
+    @Test fun `missing apostrophe contraction is moved first, so auto-correct commits it`() {
+        val candidates = mutableListOf(suggestion("did", 1000000, Locale.ENGLISH), suggestion("didn't", 900000, Locale.ENGLISH))
+        Suggest.promoteMissingApostropheContraction("didnt", null, candidates)
+        assertEquals(listOf("didn't", "did"), candidates.map { it.mWord })
+        // valid typed word: nothing moved
+        val valid = mutableListOf(suggestion("it", 1000000, Locale.ENGLISH), suggestion("it's", 900000, Locale.ENGLISH))
+        Suggest.promoteMissingApostropheContraction("its", suggestion("its", 1500000, Locale.ENGLISH), valid)
+        assertEquals(listOf("it", "it's"), valid.map { it.mWord })
+    }
+
+    @Test fun `promoted contraction is auto-corrected`() {
+        val candidates = mutableListOf(suggestion("did", 1000000, Locale.ENGLISH), suggestion("didn't", 900000, Locale.ENGLISH))
+        Suggest.promoteMissingApostropheContraction("didnt", null, candidates)
+        val result = shouldBeAutoCorrected("didnt", candidates, null, null, Locale.ENGLISH, thresholdModest)
+        assert(result.last())
+    }
+
+    @Test fun `lowercase word that only exists capitalized is corrected, like German nouns`() {
+        val german = Locale.GERMAN
+        val result = shouldBeAutoCorrected("haus", listOf(suggestion("Haus", 1500000, german)), null, null, german, thresholdModest)
+        assert(result.last())
+    }
+
+    @Test fun `valid lowercase word is not corrected to its capitalized form (#482)`() {
+        val result = shouldBeAutoCorrected("last",
+            listOf(suggestion("Last", 1800000, Locale.ENGLISH), suggestion("last", 1500000, Locale.ENGLISH)),
+            null, null, Locale.ENGLISH, thresholdModest)
+        assert(!result.last())
+    }
+
+    @Test fun `moving emojis out of the first two places keeps the order of words`() {
+        val words = mutableListOf(suggestion("\uD83D\uDE00", 900, Locale.ENGLISH), suggestion("one", 800, Locale.ENGLISH),
+            suggestion("two", 700, Locale.ENGLISH), suggestion("\uD83D\uDE01", 600, Locale.ENGLISH))
+        Suggest.makeFirstTwoSuggestionsNonEmoji(words)
+        assertEquals(listOf("one", "two"), words.take(2).map { it.mWord })
+    }
+
     private fun shouldBeAutoCorrected(word: String, // typed word
                               suggestions: List<SuggestedWordInfo>, // suggestions ordered by score, including suggestion for typed word if in dictionary
                               firstSuggestionForEmpty: SuggestedWordInfo?, // first suggestion if typed word would be empty (null if none)
@@ -330,6 +479,10 @@ class SuggestTest {
 
 private var currentTypingLocale = Locale.ENGLISH
 
+/** A shortcut whose key was typed exactly, as flagged by the native dictionary */
+fun exactShortcut(word: String, score: Int, locale: Locale, dictType: String = Dictionary.TYPE_USER) = SuggestedWordInfo(word, "",
+    score, SuggestedWordInfo.KIND_SHORTCUT or SuggestedWordInfo.KIND_FLAG_EXACT_MATCH, TestDict(locale, dictType), 0, 0)
+
 fun suggestion(word: String, score: Int, locale: Locale, shortcut: Boolean = false) =
     SuggestedWordInfo(
         /* word */ word,
@@ -355,7 +508,7 @@ class ShadowFacilitator {
     fun hasAtLeastOneInitializedMainDictionary() = true // otherwise no autocorrect
 }
 
-private class TestDict(locale: Locale) : Dictionary("testDict", locale) {
+private class TestDict(locale: Locale, dictType: String = "testDict") : Dictionary(dictType, locale) {
     override fun getSuggestions(
         composedData: ComposedData,
         ngramContext: NgramContext,

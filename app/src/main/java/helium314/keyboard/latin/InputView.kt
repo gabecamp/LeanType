@@ -10,16 +10,19 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
+import android.util.DisplayMetrics
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.os.Build
 import android.view.WindowInsets
+import android.view.WindowManager
 import helium314.keyboard.accessibility.AccessibilityUtils
 import helium314.keyboard.keyboard.MainKeyboardView
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.suggestions.SuggestionStripView
+import helium314.keyboard.latin.utils.Log
 import kotlin.math.min
 
 class InputView @JvmOverloads constructor(
@@ -34,12 +37,10 @@ class InputView @JvmOverloads constructor(
     private var mMoreSuggestionsViewCanceler: MoreSuggestionsViewCanceler? = null
     private var mActiveForwarder: MotionEventForwarder<*, *>? = null
     private var mNavBarBottomInsets = 0
+    /** the bottom padding for the navigation bar that was applied last, see [navBarOverlap] */
+    private var mAppliedNavPadding = -1
 
-    private fun isFloatingMode(): Boolean {
-        if (helium314.keyboard.latin.utils.ResourceUtils.getFloatingKeyboardWidth() > 0) return true
-        val fkm = LatinIME.getInstance()?.floatingKeyboardManager ?: return false
-        return fkm.isFloating || (Settings.getValues().mRememberFloatingKeyboard && fkm.wasFloatingLastTime())
-    }
+    private fun isFloatingMode(): Boolean = FloatingKeyboardManager.isFloatingMode(context)
 
     override fun dispatchApplyWindowInsets(insets: WindowInsets): WindowInsets {
         if (isFloatingMode()) {
@@ -50,6 +51,20 @@ class InputView @JvmOverloads constructor(
         return super.dispatchApplyWindowInsets(insets)
     }
 
+    private fun getNavInsets(): Int {
+        if (mNavBarBottomInsets > 0) return mNavBarBottomInsets
+        val insets = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            rootWindowInsets?.getInsets(WindowInsets.Type.navigationBars())?.bottom ?: 0
+        } else {
+            @Suppress("DEPRECATION")
+            rootWindowInsets?.systemWindowInsetBottom ?: 0
+        }
+        if (insets > 0) {
+            mNavBarBottomInsets = insets
+        }
+        return mNavBarBottomInsets
+    }
+
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         val navInsets = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             insets.getInsets(WindowInsets.Type.navigationBars()).bottom
@@ -57,16 +72,77 @@ class InputView @JvmOverloads constructor(
             @Suppress("DEPRECATION")
             insets.systemWindowInsetBottom
         }
+        if (navInsets > 0) {
+            mNavBarBottomInsets = navInsets
+        }
         if (isFloatingMode()) {
             resetChildrenFloatingPadding()
             updateBottomPadding()
             return insets
         }
-        if (mNavBarBottomInsets != navInsets) {
-            mNavBarBottomInsets = navInsets
-            updateBottomPadding()
+        updateBottomPadding()
+        return withBottomInset(super.onApplyWindowInsets(insets), mAppliedNavPadding)
+    }
+
+    /**
+     * The children fit the system windows, so they pad themselves with the bottom inset they get. Some devices
+     * (e.g. Samsung on Android 12) report the navigation bar inset although the window already leaves room for it,
+     * which doubled the space below the keys. Give them what the keyboard really overlaps instead.
+     */
+    private fun withBottomInset(insets: WindowInsets, bottom: Int): WindowInsets {
+        @Suppress("DEPRECATION")
+        return if (bottom < 0 || insets.systemWindowInsetBottom == bottom) insets
+        else insets.replaceSystemWindowInsets(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, bottom)
+    }
+
+    /** The navigation bar inset as reported, or the height of the IME's own navigation bar if that is taller */
+    private fun reportedNavInset(): Int =
+        navigationBarFrameHeight().takeIf { it > 0 } ?: if (mNavBarBottomInsets > 0) mNavBarBottomInsets else getNavInsets()
+
+    /** what [navPadding] was computed from, for the log when the padding changes */
+    private var mLastNavMeasure = ""
+
+    /**
+     * Bottom padding needed for the navigation bar; known only once this view is laid out, until then the reported
+     * inset is used. Measured on the screen, not in the window: a window that itself ends above the navigation bar
+     * (seen on Samsung with Android 12) has this view end at its bottom, which in window coordinates looks like the
+     * view is under the navigation bar.
+     */
+    private fun navPadding(): Int {
+        val reported = reportedNavInset()
+        val screenHeight = screenHeight()
+        if (reported <= 0 || !isLaidOut || height == 0 || screenHeight == 0) {
+            mLastNavMeasure = "reported=$reported ${insetSources()} laidOut=$isLaidOut height=$height screen=$screenHeight"
+            return reported
         }
-        return super.onApplyWindowInsets(insets)
+        val location = IntArray(2)
+        getLocationOnScreen(location)
+        val viewBottom = location[1] + height
+        mLastNavMeasure = "reported=$reported ${insetSources()} viewBottom=$viewBottom screen=$screenHeight"
+        // The IME's own navigation bar is drawn inside this window, which may end above the screen bottom
+        // (OnePlus tablets with a taskbar), so measure the overlap against where the bar actually is.
+        val frame = observedNavBarFrame
+        if (frame != null && frame.visibility == View.VISIBLE && frame.isLaidOut && frame.height == reported) {
+            frame.getLocationOnScreen(location)
+            mLastNavMeasure += " navFrameTop=${location[1]}"
+            return (viewBottom - location[1]).coerceIn(0, reported)
+        }
+        return navBarOverlap(reported, viewBottom, screenHeight)
+    }
+
+    /** where [reportedNavInset] can come from: the IME's own navigation bar frame (Android 13+) or the system inset */
+    private fun insetSources() = "(imeNavFrame=${navigationBarFrameHeight()} systemInset=$mNavBarBottomInsets sdk=${Build.VERSION.SDK_INT})"
+
+    private fun screenHeight(): Int {
+        val windowManager = context.getSystemService(WindowManager::class.java) ?: return 0
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            windowManager.maximumWindowMetrics.bounds.height()
+        } else {
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.getRealMetrics(metrics)
+            metrics.heightPixels
+        }
     }
 
     fun resetChildrenFloatingPadding() {
@@ -89,6 +165,23 @@ class InputView @JvmOverloads constructor(
         }
     }
 
+    private var observedNavBarFrame: View? = null
+
+    /**
+     * Height of the IME's own navigation bar, which is drawn over the bottom of this view. It can be taller than
+     * the system's navigation bar inset, so reserve its actual height. Updates padding when it gets laid out.
+     */
+    private fun navigationBarFrameHeight(): Int {
+        val frame = LatinIME.getInstance()?.findNavigationBarFrame() ?: return 0
+        if (frame !== observedNavBarFrame) {
+            observedNavBarFrame = frame
+            frame.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+                if (bottom - top != oldBottom - oldTop) post { updateBottomPadding() }
+            }
+        }
+        return if (frame.visibility == View.VISIBLE) frame.height else 0
+    }
+
     fun updateBottomPadding() {
         val mainKeyboardFrame = findViewById<View>(R.id.main_keyboard_frame) ?: return
         if (isFloatingMode()) {
@@ -105,12 +198,15 @@ class InputView @JvmOverloads constructor(
             R.id.clipboard_history_view,
             R.id.touchpad_view
         )
-        for (id in viewIds) {
-            findViewById<View>(id)?.fitsSystemWindows = true
+        val insets = navPadding()
+        if (insets != mAppliedNavPadding) {
+            // kept in exported logs, so reports of wrong space below the keys come with the numbers
+            Log.i(TAG, "navigation bar padding $mAppliedNavPadding -> $insets ($mLastNavMeasure)")
         }
+        mAppliedNavPadding = insets
         val wrapper = findViewById<View>(R.id.keyboard_view_wrapper)
         val showToolbarOnly = wrapper?.visibility != View.VISIBLE
-        val bottomPadding = if (showToolbarOnly) mNavBarBottomInsets else 0
+        val bottomPadding = if (showToolbarOnly) insets else 0
         if (mainKeyboardFrame.paddingBottom != bottomPadding) {
             mainKeyboardFrame.setPadding(
                 mainKeyboardFrame.paddingLeft,
@@ -119,6 +215,16 @@ class InputView @JvmOverloads constructor(
                 bottomPadding
             )
             requestLayout()
+        }
+        val childPadding = if (showToolbarOnly) 0 else insets
+        for (id in viewIds) {
+            findViewById<View>(id)?.let {
+                it.fitsSystemWindows = true
+                if (it.paddingBottom != childPadding) {
+                    it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, childPadding)
+                    it.requestLayout()
+                }
+            }
         }
     }
 
@@ -135,8 +241,27 @@ class InputView @JvmOverloads constructor(
             Settings.getValues().mColors.setBackground(frame, ColorType.MAIN_BACKGROUND)
         }
         updateBottomPadding()
+        // where this view ends in the window is known after layout: correct the padding if it is not what is needed
+        addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (!isFloatingMode() && mAppliedNavPadding != navPadding()) post {
+                updateBottomPadding()
+                requestApplyInsets()
+            }
+        }
         // Work around inset application being unreliable
         post { requestApplyInsets() }
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        // A settings change (font, toolbar mode, theme) replaces this view and re-shows the window at once, so the
+        // first padding can be computed while the window is still settling. Check it again once the window is shown.
+        if (visibility == View.VISIBLE && !isFloatingMode()) post {
+            if (mAppliedNavPadding != navPadding()) {
+                updateBottomPadding()
+                requestApplyInsets()
+            }
+        }
     }
 
     override fun onDetachedFromWindow() {
@@ -158,7 +283,7 @@ class InputView @JvmOverloads constructor(
     }
 
     override fun onInterceptTouchEvent(me: MotionEvent): Boolean {
-        if (LatinIME.getInstance()?.floatingKeyboardManager?.isFloating == true) {
+        if (isFloatingMode()) {
             return false
         }
         val rect = mInputViewRect
@@ -310,3 +435,13 @@ class InputView @JvmOverloads constructor(
         }
     }
 }
+
+private const val TAG = "InputView"
+
+/**
+ * The part of the navigation bar (the bottom [reportedInset] pixels of a screen that is [screenHeight] high) that a
+ * view ending at [viewBottom] (in screen coordinates) lies under. When the window already leaves room for the
+ * navigation bar, the view ends above it and nothing has to be reserved, whatever the reported inset is.
+ */
+internal fun navBarOverlap(reportedInset: Int, viewBottom: Int, screenHeight: Int): Int =
+    (viewBottom - (screenHeight - reportedInset)).coerceIn(0, maxOf(reportedInset, 0))

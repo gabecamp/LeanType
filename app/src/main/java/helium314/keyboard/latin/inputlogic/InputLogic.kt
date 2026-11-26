@@ -17,8 +17,11 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.inputmethod.CorrectionInfo
 import android.view.inputmethod.EditorInfo
+import helium314.keyboard.compat.AppQuirksManager
+import helium314.keyboard.compat.isDeviceLocked
 import helium314.keyboard.event.Event
 import helium314.keyboard.event.InputTransaction
+import helium314.keyboard.latin.cjk.CjkInputManager
 import helium314.keyboard.keyboard.Keyboard
 import helium314.keyboard.keyboard.KeyboardActionListenerImpl
 import helium314.keyboard.keyboard.KeyboardId
@@ -36,6 +39,7 @@ import helium314.keyboard.latin.Suggest
 import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
 import helium314.keyboard.latin.WordComposer
+import helium314.keyboard.latin.style.UnicodeStyleEngine
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.common.InputPointers
 import helium314.keyboard.latin.common.StringUtils
@@ -58,8 +62,10 @@ import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ProofreadHelper
 import helium314.keyboard.latin.utils.RecapitalizeMode
 import helium314.keyboard.latin.utils.RecapitalizeStatus
+import helium314.keyboard.latin.utils.RevertedCorrectionHistory
 import helium314.keyboard.latin.utils.ScriptUtils
 import helium314.keyboard.latin.utils.StatsUtils
+import helium314.keyboard.latin.utils.CustomAIKeyText
 import helium314.keyboard.latin.utils.TextExpanderUtils
 import helium314.keyboard.latin.utils.TextPlacement
 import helium314.keyboard.latin.utils.TextRange
@@ -83,13 +89,27 @@ class InputLogic(
     private val mWordComposer = WordComposer()
     private val mConnection = RichInputConnection(mLatinIME)
     private val mRecapitalizeStatus = RecapitalizeStatus()
+    // the composing word at the time the shift key was pressed down, null if there was none
+    // used to tell a tap on shift from typing a letter while holding shift
+    private var mTypedWordOnShiftPress: String? = null
+    /** caps lock was enabled by [recapitalizeComposingWord], it is released when the word is finished */
+    private var mCapsLockFromRecapitalize = false
 
     private var mDeleteCount = 0
+    // for "backspace repeat deletes words": repeat ticks in the current hold, and words deleted so far
+    private var mBackspaceRepeatTicks = 0
+    private var mBackspaceWordsDeleted = 0
+    /** time (ms after the first key repeat) when the next word is deleted */
+    private var mBackspaceNextWordTime = 0f
+    /** word deletion not possible in the current hold (no text available), normal deletion is used */
+    private var mBackspaceWordModeFailed = false
     private var mLastKeyTime = 0L
     private var mEnteredText: String? = null
     private var mIsAutoCorrectionIndicatorOn = false
     private var mDoubleSpacePeriodCountdownStart = 0L
     private var mWordBeingCorrectedByCursor: String? = null
+    private var mResumedWordStart = -1
+    private var mResumedWordEnd = -1
     private var mLastExpandedText: String? = null
     private var mLastShortcutText: String? = null
     private var mLastExpandedCursorPosition = -1
@@ -97,6 +117,8 @@ class InputLogic(
     private var mJustRevertedExpandedShortcut: String? = null
     private var mJustRevertedACommit = false
     private var mIsProcessingSelectionUpdate = false
+    private var mIsRecoveringComposingSpan = false
+    private var mLastSpanReclaimTime = 0L
 
     private var mAutoCommitSequenceNumber = 1
     private var mTextBeforeProofread: String? = null
@@ -117,6 +139,7 @@ class InputLogic(
         get() = mSuggestedWords
 
     fun startInput(combiningSpec: String?, settingsValues: SettingsValues) {
+        mCapsLockFromRecapitalize = false
         mEnteredText = null
         mWordBeingCorrectedByCursor = null
         mConnection.onStartInput()
@@ -145,8 +168,11 @@ class InputLogic(
     fun onOrientationChange(settingsValues: SettingsValues) {
         if (mWordComposer.isComposingWord()) {
             mConnection.beginBatchEdit()
-            commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR)
-            mConnection.endBatchEdit()
+            try {
+                commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR)
+            } finally {
+                mConnection.endBatchEdit()
+            }
         }
     }
 
@@ -169,6 +195,7 @@ class InputLogic(
     ): Boolean {
         if (mIsProcessingSelectionUpdate) return false
         mIsProcessingSelectionUpdate = true
+        mConnection.isSelectionUpdateInProgress = true
         try {
             if (mConnection.isBelatedExpectedUpdate(oldSelStart, newSelStart, oldSelEnd, newSelEnd, composingSpanStart, composingSpanEnd)) {
                 return false
@@ -178,9 +205,16 @@ class InputLogic(
             if (isWeb && mWordComposer.isComposingWord() && composingSpanStart == -1 && composingSpanEnd == -1) {
                 // The web editor / contenteditable JS destroyed our composing span in the DOM.
                 // Reclaim the region if possible; otherwise reset composing state to prevent duplicate characters.
+                val now = SystemClock.uptimeMillis()
                 val wordLength = mWordComposer.size()
-                val reclaimed = if (wordLength > 0 && newSelStart >= wordLength) {
-                    mConnection.setComposingRegion(newSelStart - wordLength, newSelStart)
+                val reclaimed = if (!mIsRecoveringComposingSpan && now - mLastSpanReclaimTime >= 120L && wordLength > 0 && newSelStart >= wordLength) {
+                    mIsRecoveringComposingSpan = true
+                    mLastSpanReclaimTime = now
+                    try {
+                        mConnection.setComposingRegion(newSelStart - wordLength, newSelStart)
+                    } finally {
+                        mIsRecoveringComposingSpan = false
+                    }
                 } else false
                 if (!reclaimed) {
                     resetEntireInputState(newSelStart, newSelEnd, false)
@@ -211,13 +245,18 @@ class InputLogic(
 
             mRecapitalizeStatus.enable()
             if (!mLatinIME.isCursorGestureActive) {
-                mLatinIME.mHandler.postResumeSuggestions(true)
+                if (kotlin.math.abs(newSelStart - oldSelStart) > Constants.EDITOR_CONTENTS_CACHE_SIZE || mConnection.hasRecentLargeCommit()) {
+                    mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+                } else {
+                    mLatinIME.mHandler.postResumeSuggestions(true)
+                }
             }
             mRecapitalizeStatus.stop()
             mWordBeingCorrectedByCursor = null
             return true
         } finally {
             mIsProcessingSelectionUpdate = false
+            mConnection.isSelectionUpdateInProgress = false
         }
     }
 
@@ -232,33 +271,36 @@ class InputLogic(
         handler: LatinIME.UIHandler
     ): InputTransaction {
         val rawText = event.textToCommit.toString()
+        val text = performSpecificTldProcessingOnTextInput(rawText)
         val inputTransaction = InputTransaction(
             settingsValues, event,
             SystemClock.uptimeMillis(), mSpaceState,
             getActualCapsMode(settingsValues, keyboardShiftMode)
         )
         mConnection.beginBatchEdit()
-        if (mWordComposer.isComposingWord()) {
-            if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
-                // stop composing, otherwise the text will end up at the end of the current word
-                mConnection.finishComposingText()
-                resetComposingState(false)
+        try {
+            if (mWordComposer.isComposingWord()) {
+                if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
+                    // stop composing, otherwise the text will end up at the end of the current word
+                    mConnection.finishComposingText()
+                    resetComposingState(false)
+                } else {
+                    commitCurrentAutoCorrection(settingsValues, rawText, handler)
+                    addToHistoryIfEmoji(rawText, settingsValues) // add emoji after committing text
+                }
             } else {
-                commitCurrentAutoCorrection(settingsValues, rawText, handler)
-                addToHistoryIfEmoji(rawText, settingsValues) // add emoji after committing text
+                addToHistoryIfEmoji(rawText, settingsValues) // add emoji before resetting, otherwise lastComposedWord is empty
+                resetComposingState(true /* alsoResetLastComposedWord */)
             }
-        } else {
-            addToHistoryIfEmoji(rawText, settingsValues) // add emoji before resetting, otherwise lastComposedWord is empty
-            resetComposingState(true /* alsoResetLastComposedWord */)
+            handler.postUpdateSuggestionStrip(SuggestedWords.INPUT_STYLE_TYPING)
+            if (SpaceState.PHANTOM == mSpaceState) {
+                insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues)
+            }
+            mConnection.commitText(text, 1)
+            StatsUtils.onWordCommitUserTyped(mEnteredText, mWordComposer.isBatchMode())
+        } finally {
+            mConnection.endBatchEdit()
         }
-        handler.postUpdateSuggestionStrip(SuggestedWords.INPUT_STYLE_TYPING)
-        val text = performSpecificTldProcessingOnTextInput(rawText)
-        if (SpaceState.PHANTOM == mSpaceState) {
-            insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues)
-        }
-        mConnection.commitText(text, 1)
-        StatsUtils.onWordCommitUserTyped(mEnteredText, mWordComposer.isBatchMode())
-        mConnection.endBatchEdit()
         // Space state must be updated before calling updateShiftState
         // ponytail: set PHANTOM space state after emoji if autospace after emoji is enabled
         mSpaceState = if (settingsValues.mAutospaceAfterEmoji && isEmoji(text)) SpaceState.PHANTOM else SpaceState.NONE
@@ -280,7 +322,14 @@ class InputLogic(
         }
 
         val suggestedWords = mSuggestedWords
-        val suggestion = suggestionInfo.mWord
+        val rawSuggestion = suggestionInfo.mWord
+        val isLiveStyle = UnicodeStyleEngine.isLiveStyleActive() && UnicodeStyleEngine.isLiveStyleAllowed(getCurrentInputEditorInfo())
+        val suggestion = if (isLiveStyle && !suggestionInfo.isEmoji) {
+            val styleId = UnicodeStyleEngine.activeLiveStyleId
+            if (styleId != null) UnicodeStyleEngine.transformText(rawSuggestion, styleId) else rawSuggestion
+        } else {
+            rawSuggestion
+        }
         // If this is a punctuation picked from the suggestion strip, pass it to onCodeInput
         if (suggestion.length == 1 && suggestedWords.isPunctuationSuggestions) {
             // We still want to log a suggestion click.
@@ -291,56 +340,120 @@ class InputLogic(
             return onCodeInput(settingsValues, event, keyboardShiftState, handler)
         }
 
+        // A swiped word replaced by another suggestion is a correction the next swipes should learn from
+        if (mWordComposer.isBatchMode() && mWordComposer.isComposingWord() && !settingsValues.mIncognitoModeEnabled
+            && !suggestionInfo.isEmoji && !suggestionInfo.isKindOf(SuggestedWordInfo.KIND_SHORTCUT)
+        ) {
+            val replacedWord = mWordComposer.getTypedWord()
+            if (replacedWord.isNotEmpty() && !replacedWord.equals(rawSuggestion, ignoreCase = true))
+                mDictionaryFacilitator.recordGestureCorrection(rawSuggestion, replacedWord)
+        }
+
         val event = Event.createSuggestionPickedEvent(suggestionInfo)
         val inputTransaction = InputTransaction(
             settingsValues,
             event, SystemClock.uptimeMillis(), mSpaceState, keyboardShiftState
         )
+        RevertedCorrectionHistory.remove(mWordComposer.getTypedWord())
         if (DebugFlags.DEBUG_ENABLED) {
             Log.i("SuggestTrace", "pickSuggestion: composingBefore=" + mWordComposer.isComposingWord())
         }
         // Manual pick affects the contents of the editor, so we take note of this. It's important for the sequence of language switching.
         inputTransaction.setDidAffectContents()
         mConnection.beginBatchEdit()
-        if (SpaceState.PHANTOM == mSpaceState && suggestion.isNotEmpty()
-            // In the batch input mode, a manually picked suggested word should just replace the current batch input text and there is no need for a phantom space.
-            && !mWordComposer.isBatchMode()
-            // when a commit was reverted and user chose a different suggestion, we don't want to insert a space before the picked word
-            && !mJustRevertedACommit
-        ) {
-            val firstChar = Character.codePointAt(suggestion, 0)
-            if (!settingsValues.isWordSeparator(firstChar) || settingsValues.isUsuallyPrecededBySpace(firstChar)) {
-                insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues)
+        try {
+            if (SpaceState.PHANTOM == mSpaceState && suggestion.isNotEmpty()
+                // In the batch input mode, a manually picked suggested word should just replace the current batch input text and there is no need for a phantom space.
+                && !mWordComposer.isBatchMode()
+                // when a commit was reverted and user chose a different suggestion, we don't want to insert a space before the picked word
+                && !mJustRevertedACommit
+            ) {
+                val firstChar = Character.codePointAt(suggestion, 0)
+                if (!settingsValues.isWordSeparator(firstChar) || settingsValues.isUsuallyPrecededBySpace(firstChar)) {
+                    insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues)
+                }
             }
-        }
-        mJustRevertedACommit = false
+            mJustRevertedACommit = false
 
-        if (suggestionInfo.isKindOf(SuggestedWordInfo.KIND_APP_DEFINED)) {
-            mSuggestedWords = SuggestedWords.getEmptyInstance()
-            mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
-            inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
-            resetComposingState(true /* alsoResetLastComposedWord */)
-            mConnection.commitCompletion(suggestionInfo.mApplicationSpecifiedCompletionInfo)
-            mConnection.endBatchEdit()
-            return inputTransaction
-        }
+            if (suggestionInfo.isKindOf(SuggestedWordInfo.KIND_SHORTCUT) && suggestionInfo.mDisplayLabel != null) {
+                mSuggestedWords = SuggestedWords.getEmptyInstance()
+                mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+                val typedWord = mWordComposer.getTypedWord()
+                val prefixLength = suggestionInfo.mShortcutPrefixLength
+                if (!suggestionInfo.mImageUri.isNullOrEmpty()) {
+                    val imageUri = suggestionInfo.mImageUri!!
+                    if (!helium314.keyboard.latin.utils.TextExpanderImageUtils.imageExists(mLatinIME, imageUri)) {
+                        mLatinIME.onImageSelected(imageUri)
+                        resetComposingState(true)
+                        inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
+                        return inputTransaction
+                    }
+                    if (mWordComposer.isComposingWord()) {
+                        mConnection.commitText("", 1)
+                    } else {
+                        mConnection.deleteTextBeforeCursor(typedWord.length)
+                    }
+                    if (prefixLength > 0) {
+                        mConnection.deleteTextBeforeCursor(prefixLength)
+                    }
+                    mLatinIME.onImageSelected(imageUri)
+                    resetComposingState(true)
+                    inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
+                    return inputTransaction
+                }
+                if (mWordComposer.isComposingWord()) {
+                    mConnection.commitText("", 1)
+                } else {
+                    mConnection.deleteTextBeforeCursor(typedWord.length)
+                }
+                if (prefixLength > 0) {
+                    mConnection.deleteTextBeforeCursor(prefixLength)
+                }
+                val expandedText = TextExpanderUtils.expand(suggestionInfo.mWord, mLatinIME)
+                val cursorMovedBack = commitExpandedText(typedWord, expandedText)
+                resetComposingState(true)
+                if (cursorMovedBack) {
+                    mSpaceState = SpaceState.NONE
+                }
+                inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
+                return inputTransaction
+            }
 
-        commitChosenWord(
-            settingsValues, suggestion, LastComposedWord.COMMIT_TYPE_MANUAL_PICK,
-            LastComposedWord.NOT_A_SEPARATOR
-        )
-        if (settingsValues.mAutospaceAfterSuggestion) {
-            if (settingsValues.mImmediateAutoSpace) {
-                mConnection.finishComposingText()
-                mConnection.commitText(" ", 1)
-                mConnection.finishComposingText()
+            if (suggestionInfo.isKindOf(SuggestedWordInfo.KIND_APP_DEFINED)) {
+                mSuggestedWords = SuggestedWords.getEmptyInstance()
+                mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+                inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
+                resetComposingState(true /* alsoResetLastComposedWord */)
+                mConnection.commitCompletion(suggestionInfo.mApplicationSpecifiedCompletionInfo)
+                return inputTransaction
+            }
+
+            val isImmediate = settingsValues.mAutospaceAfterSuggestion && settingsValues.mImmediateAutoSpace && settingsValues.shouldInsertSpacesAutomatically() && !mConnection.hasTextAfterCursor()
+            val cursorMovedBack = commitChosenWord(
+                settingsValues, suggestion, LastComposedWord.COMMIT_TYPE_MANUAL_PICK,
+                if (isImmediate) Constants.STRING_SPACE else LastComposedWord.NOT_A_SEPARATOR
+            )
+            mConnection.finishComposingText()
+            if (cursorMovedBack) {
                 resetComposingState(false)
-                mSpaceState = SpaceState.DOUBLE
+                mSpaceState = SpaceState.NONE
+            } else if (settingsValues.mAutospaceAfterSuggestion) {
+                if (isImmediate) {
+                    mConnection.commitText(" ", 1)
+                    mConnection.finishComposingText()
+                    resetComposingState(false)
+                    mSpaceState = SpaceState.DOUBLE
+                } else {
+                    resetComposingState(false)
+                    mSpaceState = SpaceState.PHANTOM
+                }
             } else {
-                mSpaceState = SpaceState.PHANTOM
+                resetComposingState(false)
+                mSpaceState = SpaceState.NONE
             }
+        } finally {
+            mConnection.endBatchEdit()
         }
-        mConnection.endBatchEdit()
         inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
         setInlineEmojiSearchAction(false)
 
@@ -358,6 +471,8 @@ class InputLogic(
         handler: LatinIME.UIHandler
     ): InputTransaction {
         mWordBeingCorrectedByCursor = null
+        mResumedWordStart = -1
+        mResumedWordEnd = -1
         mJustRevertedACommit = false
         val processedEvent = mWordComposer.processEvent(event)
         val inputTransaction = InputTransaction(
@@ -379,49 +494,58 @@ class InputLogic(
         }
         mLastKeyTime = inputTransaction.timestamp
         mConnection.beginBatchEdit()
-        if (!mWordComposer.isComposingWord()) {
-            mIsAutoCorrectionIndicatorOn = false
-        }
-
-        if (processedEvent.codePoint != Constants.CODE_SPACE && event.codePoint != Constants.CODE_SPACE) {
-            cancelDoubleSpacePeriodCountdown()
-        }
-
-        var currentEvent: Event? = processedEvent
-        while (null != currentEvent) {
-            if (currentEvent.isConsumed) {
-                handleConsumedEvent(currentEvent, inputTransaction)
-            } else if (currentEvent.isFunctionalKeyEvent) {
-                handleFunctionalEvent(currentEvent, inputTransaction, handler)
-            } else {
-                handleNonFunctionalEvent(currentEvent, inputTransaction, handler)
+        try {
+            if (!mWordComposer.isComposingWord()) {
+                mIsAutoCorrectionIndicatorOn = false
             }
-            currentEvent = currentEvent.nextEvent
-        }
 
-        if (!mConnection.hasSlowInputConnection() && !mWordComposer.isComposingWord()
-            && (settingsValues.isWordCodePoint(processedEvent.codePoint)
-                || processedEvent.keyCode == KeyCode.DELETE)
-        ) {
-            mWordBeingCorrectedByCursor = getWordAtCursor(settingsValues)
+            if (processedEvent.codePoint != Constants.CODE_SPACE && event.codePoint != Constants.CODE_SPACE) {
+                cancelDoubleSpacePeriodCountdown()
+            }
+
+            var currentEvent: Event? = processedEvent
+            while (null != currentEvent) {
+                if (currentEvent.isConsumed) {
+                    handleConsumedEvent(currentEvent, inputTransaction)
+                } else if (currentEvent.isFunctionalKeyEvent) {
+                    handleFunctionalEvent(currentEvent, inputTransaction, handler)
+                } else {
+                    handleNonFunctionalEvent(currentEvent, inputTransaction, handler)
+                }
+                currentEvent = currentEvent.nextEvent
+            }
+
+            if (!mConnection.hasSlowInputConnection() && !mWordComposer.isComposingWord()
+                && (settingsValues.isWordCodePoint(processedEvent.codePoint)
+                    || processedEvent.keyCode == KeyCode.DELETE)
+            ) {
+                mWordBeingCorrectedByCursor = getWordAtCursor(settingsValues)
+            }
+            if (!inputTransaction.didAutoCorrect() && processedEvent.keyCode != KeyCode.SHIFT
+                && processedEvent.keyCode != KeyCode.CAPS_LOCK
+                && processedEvent.keyCode != KeyCode.SYMBOL_ALPHA
+                && processedEvent.keyCode != KeyCode.ALPHA
+                && processedEvent.keyCode != KeyCode.SYMBOL
+                && processedEvent.keyCode != KeyCode.CUSTOM1
+                && processedEvent.keyCode != KeyCode.CUSTOM2
+                && processedEvent.keyCode != KeyCode.CUSTOM3
+                && processedEvent.keyCode != KeyCode.CUSTOM4
+                && processedEvent.keyCode != KeyCode.CUSTOM5
+            ) {
+                mLastComposedWord.deactivate()
+            }
+            if (KeyCode.DELETE != processedEvent.keyCode) {
+                mEnteredText = null
+            }
+            // caps lock only for the word that was changed to upper case with shift, the next word is normal again
+            if (mCapsLockFromRecapitalize && !mWordComposer.isComposingWord()) {
+                mCapsLockFromRecapitalize = false
+                KeyboardSwitcher.getInstance().setCapsLock(false)
+                inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
+            }
+        } finally {
+            mConnection.endBatchEdit()
         }
-        if (!inputTransaction.didAutoCorrect() && processedEvent.keyCode != KeyCode.SHIFT
-            && processedEvent.keyCode != KeyCode.CAPS_LOCK
-            && processedEvent.keyCode != KeyCode.SYMBOL_ALPHA
-            && processedEvent.keyCode != KeyCode.ALPHA
-            && processedEvent.keyCode != KeyCode.SYMBOL
-            && processedEvent.keyCode != KeyCode.CUSTOM1
-            && processedEvent.keyCode != KeyCode.CUSTOM2
-            && processedEvent.keyCode != KeyCode.CUSTOM3
-            && processedEvent.keyCode != KeyCode.CUSTOM4
-            && processedEvent.keyCode != KeyCode.CUSTOM5
-        ) {
-            mLastComposedWord.deactivate()
-        }
-        if (KeyCode.DELETE != processedEvent.keyCode) {
-            mEnteredText = null
-        }
-        mConnection.endBatchEdit()
         return inputTransaction
     }
 
@@ -435,38 +559,48 @@ class InputLogic(
         handler.showGesturePreviewAndSetSuggestions(SuggestedWords.getEmptyBatchInstance(), false)
         handler.cancelUpdateSuggestionStrip()
         ++mAutoCommitSequenceNumber
+        val isInternalField = keyboardSwitcher.isGifPickerShowing ||
+                keyboardSwitcher.isShowingClipboardHistory ||
+                keyboardSwitcher.isShowingEmojiPalettes
+        if (isInternalField) {
+            mWordComposer.reset()
+            return
+        }
         mConnection.beginBatchEdit()
-        if (mWordComposer.isComposingWord()) {
-            if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
-                unlearnWord(mWordComposer.getTypedWord(), settingsValues, Constants.EVENT_BACKSPACE)
-                resetEntireInputState(mConnection.expectedSelectionStart, mConnection.expectedSelectionEnd, true)
-            } else if (mWordComposer.isSingleLetter() && !isInlineEmojiSearchAction()) {
-                commitCurrentAutoCorrection(settingsValues, LastComposedWord.NOT_A_SEPARATOR, handler)
-            } else {
-                commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR)
+        try {
+            if (mWordComposer.isComposingWord()) {
+                if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
+                    unlearnWord(mWordComposer.getTypedWord(), settingsValues, Constants.EVENT_BACKSPACE)
+                    resetEntireInputState(mConnection.expectedSelectionStart, mConnection.expectedSelectionEnd, true)
+                } else if (mWordComposer.isSingleLetter() && !isInlineEmojiSearchAction()) {
+                    commitCurrentAutoCorrection(settingsValues, LastComposedWord.NOT_A_SEPARATOR, handler)
+                } else {
+                    commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR)
+                }
+            } else if (mConnection.hasSelection()) {
+                val selectedText = mConnection.getSelectedText(0)
+                if (selectedText != null) {
+                    mWordComposer.setRejectedBatchModeSuggestion(selectedText.toString())
+                }
             }
-        } else if (mConnection.hasSelection()) {
-            val selectedText = mConnection.getSelectedText(0)
-            if (selectedText != null) {
-                mWordComposer.setRejectedBatchModeSuggestion(selectedText.toString())
+            val codePointBeforeCursor = mConnection.codePointBeforeCursor
+            if (Character.isLetterOrDigit(codePointBeforeCursor)
+                || settingsValues.isUsuallyFollowedBySpace(codePointBeforeCursor)
+            ) {
+                val autoShiftHasBeenOverriden = keyboardSwitcher.keyboardShiftMode != getCurrentAutoCapsState(settingsValues)
+                if (settingsValues.mAutospaceBeforeGestureTyping) {
+                    mSpaceState = SpaceState.PHANTOM
+                }
+                if (!autoShiftHasBeenOverriden) {
+                    keyboardSwitcher.requestUpdatingShiftState(
+                        getCurrentAutoCapsState(settingsValues),
+                        getCurrentRecapitalizeState()
+                    )
+                }
             }
+        } finally {
+            mConnection.endBatchEdit()
         }
-        val codePointBeforeCursor = mConnection.codePointBeforeCursor
-        if (Character.isLetterOrDigit(codePointBeforeCursor)
-            || settingsValues.isUsuallyFollowedBySpace(codePointBeforeCursor)
-        ) {
-            val autoShiftHasBeenOverriden = keyboardSwitcher.keyboardShiftMode != getCurrentAutoCapsState(settingsValues)
-            if (settingsValues.mAutospaceBeforeGestureTyping) {
-                mSpaceState = SpaceState.PHANTOM
-            }
-            if (!autoShiftHasBeenOverriden) {
-                keyboardSwitcher.requestUpdatingShiftState(
-                    getCurrentAutoCapsState(settingsValues),
-                    getCurrentRecapitalizeState()
-                )
-            }
-        }
-        mConnection.endBatchEdit()
         mWordComposer.setCapitalizedModeAtStartComposingTime(
             getActualCapsMode(settingsValues, keyboardSwitcher.keyboardShiftMode)
         )
@@ -502,8 +636,10 @@ class InputLogic(
 
         if (mIsAutoCorrectionIndicatorOn != newAutoCorrectionIndicator && mWordComposer.isComposingWord()) {
             mIsAutoCorrectionIndicatorOn = newAutoCorrectionIndicator
-            val textWithUnderline = getTextWithUnderline(mWordComposer.getTypedWord())
-            setComposingTextInternal(textWithUnderline, 1)
+            if (Settings.getValues().mAutoCorrectIndicatorUnderline) {
+                val textWithUnderline = getTextWithUnderline(mWordComposer.getTypedWord())
+                setComposingTextInternal(textWithUnderline, 1)
+            }
         }
     }
 
@@ -531,11 +667,7 @@ class InputLogic(
         if (clipboardContent.isEmpty()) {
             return
         }
-        if (clipboardContent.length > 1000) {
-            mConnection.performContextMenuAction(android.R.id.paste)
-        } else {
-            mLatinIME.onTextInput(clipboardContent)
-        }
+        mLatinIME.onTextInput(clipboardContent)
     }
 
     private fun handleProofread() {
@@ -578,17 +710,29 @@ class InputLogic(
         }
 
         mTextBeforeProofread = textToProofread
+        val targetEditorInfo = getCurrentInputEditorInfo()
+        val targetPackage = targetEditorInfo?.packageName
+        val targetFieldId = targetEditorInfo?.fieldId
 
         ProofreadHelper.proofreadAsync(
             mLatinIME,
             textToProofread,
             hasSelection,
             onSuccess = { proofreadText ->
+                if (!mLatinIME.isInputViewShown || !mConnection.isConnected()) {
+                    Log.w(TAG, "Input view hidden or disconnected during proofread, ignoring result")
+                    return@proofreadAsync
+                }
+                val currentEditor = getCurrentInputEditorInfo()
+                if (currentEditor?.packageName != targetPackage || currentEditor?.fieldId != targetFieldId) {
+                    Log.w(TAG, "Target editor changed during proofread, ignoring result")
+                    return@proofreadAsync
+                }
                 val textBefore = mTextBeforeProofread
                 if (proofreadText.isNotEmpty() && proofreadText != textBefore) {
                     if (textBefore != null && textBefore.length > 20 && proofreadText.length < textBefore.length * 0.3) {
                         Log.w(TAG, "Proofread result suspiciously short (${proofreadText.length} vs ${textBefore.length}), aborting replacement to prevent truncation data loss")
-                        KeyboardSwitcher.getInstance().showToast("Proofread output truncated by model; replacement aborted.", false)
+                        KeyboardSwitcher.getInstance().showToast(mLatinIME.getString(R.string.proofread_output_truncated), false)
                         if (!hasSelection) {
                             val len = textBefore.length
                             mConnection.setSelection(len, len)
@@ -653,17 +797,29 @@ class InputLogic(
         }
 
         mTextBeforeTranslate = textToTranslate
+        val targetEditorInfo = getCurrentInputEditorInfo()
+        val targetPackage = targetEditorInfo?.packageName
+        val targetFieldId = targetEditorInfo?.fieldId
 
         ProofreadHelper.translateAsync(
             mLatinIME,
             textToTranslate,
             hasSelection,
             onSuccess = { translatedText ->
+                if (!mLatinIME.isInputViewShown || !mConnection.isConnected()) {
+                    Log.w(TAG, "Input view hidden or disconnected during translation, ignoring result")
+                    return@translateAsync
+                }
+                val currentEditor = getCurrentInputEditorInfo()
+                if (currentEditor?.packageName != targetPackage || currentEditor?.fieldId != targetFieldId) {
+                    Log.w(TAG, "Target editor changed during translation, ignoring result")
+                    return@translateAsync
+                }
                 val textBefore = mTextBeforeTranslate
                 if (translatedText.isNotEmpty() && translatedText != textBefore) {
                     if (textBefore != null && textBefore.length > 20 && translatedText.length < textBefore.length * 0.3) {
                         Log.w(TAG, "Translation result suspiciously short (${translatedText.length} vs ${textBefore.length}), aborting replacement to prevent truncation data loss")
-                        KeyboardSwitcher.getInstance().showToast("Translation output truncated by model; replacement aborted.", false)
+                        KeyboardSwitcher.getInstance().showToast(mLatinIME.getString(R.string.translation_output_truncated), false)
                         if (!hasSelection) {
                             val len = textBefore.length
                             mConnection.setSelection(len, len)
@@ -681,7 +837,7 @@ class InputLogic(
                         mConnection.setSelection(len, len)
                     }
                     if (translatedText == textBefore) {
-                        KeyboardSwitcher.getInstance().showToast("Translation unchanged or identical to source text.", false)
+                        KeyboardSwitcher.getInstance().showToast(mLatinIME.getString(R.string.translation_unchanged), false)
                     }
                 }
             },
@@ -693,6 +849,29 @@ class InputLogic(
 
     private fun handleShowTranslateLanguages() {
         mLatinIME.showTranslateLanguageSelector()
+    }
+
+    private fun handleFontStyle(settingsValues: SettingsValues) {
+        val switcher = KeyboardSwitcher.getInstance()
+        if (switcher.isShowingStyleStrip) {
+            switcher.hideStyleStrip()
+            return
+        }
+
+        // 1. If explicit selection exists: transform selected text
+        if (mConnection.hasSelection()) {
+            val selectedText = mConnection.getSelectedText(0)?.toString() ?: ""
+            if (selectedText.isNotEmpty()) {
+                switcher.showStyleStrip(selectedText) { transformed ->
+                    mConnection.commitText(transformed, 1)
+                    KeyboardActionListenerImpl.deactivateSelectionMode()
+                }
+                return
+            }
+        }
+
+        // 2. No explicit selection: open strip to choose active font style for all subsequent typing
+        switcher.showStyleStrip("") { /* no-op */ }
     }
 
     private fun handleFunctionalEvent(
@@ -712,25 +891,34 @@ class InputLogic(
                 if (keyboard != null && !keyboard.mId.isAlphabetKeyboard && keyboard.mId.mElementId != KeyboardId.ELEMENT_TEXT_EDIT) {
                     return
                 }
-                performRecapitalization(inputTransaction.settingsValues)
+                if (KeyboardSwitcher.getInstance().isGifPickerShowing) {
+                    return
+                }
+                if (!KeyboardSwitcher.getInstance().isShiftChording) {
+                    if (!recapitalizeComposingWord(inputTransaction.settingsValues)) {
+                        performRecapitalization(inputTransaction.settingsValues)
+                    }
+                }
                 inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
                 inputTransaction.setRequiresUpdateSuggestions()
                 if (mSpaceState == SpaceState.PHANTOM && inputTransaction.settingsValues.mShiftRemovesAutospace) {
                     mSpaceState = SpaceState.NONE
                 }
             }
-            KeyCode.SETTINGS -> onSettingsKeyPressed()
+            KeyCode.SETTINGS -> if (!isDeviceLocked(mLatinIME)) onSettingsKeyPressed()
             KeyCode.ACTION_NEXT -> performEditorAction(EditorInfo.IME_ACTION_NEXT, inputTransaction.settingsValues, handler)
             KeyCode.ACTION_PREVIOUS -> performEditorAction(EditorInfo.IME_ACTION_PREVIOUS, inputTransaction.settingsValues, handler)
             KeyCode.LANGUAGE_SWITCH -> handleLanguageSwitchKey()
             KeyCode.CLIPBOARD -> {
                 if (!inputTransaction.settingsValues.mClipboardHistoryEnabled) {
-                    handleClipboardPaste()
+                    if (!isDeviceLocked(mLatinIME)) handleClipboardPaste()
                 }
             }
             KeyCode.CLIPBOARD_PASTE -> {
-                handleClipboardPaste()
-                KeyboardActionListenerImpl.deactivateSelectionMode()
+                if (!isDeviceLocked(mLatinIME)) {
+                    handleClipboardPaste()
+                    KeyboardActionListenerImpl.deactivateSelectionMode()
+                }
             }
             KeyCode.SHIFT_ENTER -> {
                 val tmpEvent = Event.createSoftwareKeypressEvent(
@@ -759,7 +947,7 @@ class InputLogic(
                 KeyboardActionListenerImpl.deactivateSelectionMode()
                 mLatinIME.mHandler.post { mLatinIME.tryShowClipboardSuggestion() }
             }
-            KeyCode.CLIPBOARD_CLEAR_HISTORY -> mLatinIME.clipboardHistoryManager.clearHistory()
+            KeyCode.CLIPBOARD_CLEAR_HISTORY -> if (!isDeviceLocked(mLatinIME)) mLatinIME.clipboardHistoryManager.clearHistory()
             KeyCode.CLIPBOARD_CUT -> {
                 if (mConnection.hasSelection()) {
                     mConnection.copyText(true)
@@ -833,34 +1021,39 @@ class InputLogic(
             }
             KeyCode.UNDO -> sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON)
             KeyCode.REDO -> sendDownUpKeyEventWithMetaState(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
-            KeyCode.CUSTOM_AI_1 -> handleCustomAIKey(1)
-            KeyCode.CUSTOM_AI_2 -> handleCustomAIKey(2)
-            KeyCode.CUSTOM_AI_3 -> handleCustomAIKey(3)
-            KeyCode.CUSTOM_AI_4 -> handleCustomAIKey(4)
-            KeyCode.CUSTOM_AI_5 -> handleCustomAIKey(5)
-            KeyCode.CUSTOM_AI_6 -> handleCustomAIKey(6)
-            KeyCode.CUSTOM_AI_7 -> handleCustomAIKey(7)
-            KeyCode.CUSTOM_AI_8 -> handleCustomAIKey(8)
-            KeyCode.CUSTOM_AI_9 -> handleCustomAIKey(9)
-            KeyCode.CUSTOM_AI_10 -> handleCustomAIKey(10)
-            KeyCode.PROOFREAD -> handleProofread()
-            KeyCode.TRANSLATE -> handleTranslate()
-            KeyCode.SHOW_TRANSLATE_LANGUAGES -> handleShowTranslateLanguages()
+            KeyCode.CUSTOM_AI_1 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(1)
+            KeyCode.CUSTOM_AI_2 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(2)
+            KeyCode.CUSTOM_AI_3 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(3)
+            KeyCode.CUSTOM_AI_4 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(4)
+            KeyCode.CUSTOM_AI_5 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(5)
+            KeyCode.CUSTOM_AI_6 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(6)
+            KeyCode.CUSTOM_AI_7 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(7)
+            KeyCode.CUSTOM_AI_8 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(8)
+            KeyCode.CUSTOM_AI_9 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(9)
+            KeyCode.CUSTOM_AI_10 -> if (!isDeviceLocked(mLatinIME)) handleCustomAIKey(10)
+            KeyCode.PROOFREAD -> if (!isDeviceLocked(mLatinIME)) handleProofread()
+            KeyCode.TRANSLATE -> if (!isDeviceLocked(mLatinIME)) handleTranslate()
+            KeyCode.SHOW_TRANSLATE_LANGUAGES -> if (!isDeviceLocked(mLatinIME)) handleShowTranslateLanguages()
             KeyCode.SPLIT_LAYOUT -> KeyboardSwitcher.getInstance().toggleSplitKeyboardMode()
             KeyCode.TIMESTAMP -> mLatinIME.onTextInput(getTimestamp(mLatinIME))
             KeyCode.SEND_INTENT_ONE, KeyCode.SEND_INTENT_TWO, KeyCode.SEND_INTENT_THREE -> {
-                IntentUtils.handleSendIntentKey(mLatinIME, event.keyCode)
+                if (!isDeviceLocked(mLatinIME)) {
+                    IntentUtils.handleSendIntentKey(mLatinIME, event.keyCode)
+                }
             }
             KeyCode.IME_HIDE_UI -> mLatinIME.requestHideSelf(0)
             KeyCode.INLINE_EMOJI_SEARCH_DONE -> {
                 setInlineEmojiSearchAction(false)
                 inputTransaction.setRequiresUpdateSuggestions()
             }
+            KeyCode.FONT_STYLE -> {
+                handleFontStyle(inputTransaction.settingsValues)
+            }
             KeyCode.VOICE_INPUT, KeyCode.EMOJI, KeyCode.TOGGLE_ONE_HANDED_MODE, KeyCode.SWITCH_ONE_HANDED_MODE,
             KeyCode.TOGGLE_FLOATING_KEYBOARD, KeyCode.HANDWRITING, KeyCode.CLEAR_HANDWRITING, KeyCode.CLIPBOARD_SEARCH,
             KeyCode.TOGGLE_TOUCHPAD_MODE, KeyCode.TOGGLE_TEXT_EDIT_MODE, KeyCode.TOGGLE_SELECTION_MODE, KeyCode.SWITCH_TO_USER_IME,
             KeyCode.CUSTOM1, KeyCode.CUSTOM2, KeyCode.CUSTOM3, KeyCode.CUSTOM4, KeyCode.CUSTOM5,
-            KeyCode.OCR, KeyCode.TOGGLE_INCOGNITO_MODE, KeyCode.TOGGLE_AUTOCORRECT, KeyCode.NOT_SPECIFIED -> {
+            KeyCode.OCR, KeyCode.TOGGLE_INCOGNITO_MODE, KeyCode.TOGGLE_AUTOCORRECT, KeyCode.NOT_SPECIFIED, KeyCode.UNICODE_PANEL, KeyCode.RESET_FONT_STYLE -> {
                 // Handled elsewhere
             }
             KeyCode.CAPS_LOCK -> {
@@ -954,6 +1147,21 @@ class InputLogic(
         val codePoint = event.codePoint
         mSpaceState = SpaceState.NONE
         val sv = inputTransaction.settingsValues
+
+        if (UnicodeStyleEngine.isLiveStyleActive() && codePoint in 0x21..0x7E && UnicodeStyleEngine.isLiveStyleAllowed(getCurrentInputEditorInfo())) {
+            if (mWordComposer.isComposingWord()) {
+                commitTyped(sv, LastComposedWord.NOT_A_SEPARATOR)
+            }
+            if (SpaceState.PHANTOM == inputTransaction.spaceState) {
+                insertAutomaticSpaceIfOptionsAndTextAllow(sv)
+            }
+            val mapped = UnicodeStyleEngine.mapKeystroke(codePoint)
+            mConnection.commitText(mapped, 1)
+            inputTransaction.setDidAffectContents()
+            inputTransaction.requireShiftUpdate(InputTransaction.SHIFT_UPDATE_NOW)
+            return
+        }
+
         if (Character.getType(codePoint) == Character.OTHER_SYMBOL.toInt()
             || (Character.getType(codePoint) == Character.UNASSIGNED.toInt() && StringUtils.mightBeEmoji(codePoint))
             || (sv.isWordSeparator(codePoint)
@@ -1071,6 +1279,7 @@ class InputLogic(
             var shouldDeferSegmentation = false
             if (TextExpanderUtils.isEnabled(mLatinIME)
                 && TextExpanderUtils.isImmediateEnabled(mLatinIME)
+                && !TextExpanderUtils.isSuggestionsOnly(mLatinIME)
             ) {
                 val typedWord = mWordComposer.getTypedWord()
                 setComposingTextInternal(getTextWithUnderline(typedWord), 1)
@@ -1079,16 +1288,27 @@ class InputLogic(
                 if (textBefore != null) {
                     val textStr = textBefore.toString()
                     val result = TextExpanderUtils.getExpandedWordForTyped(typedWord, textStr, mLatinIME)
-                    if (result != null) {
+                    if (result != null && (result.imageUri == null || mLatinIME.acceptsAnyImage())) {
                         if (mJustRevertedExpandedShortcut != null && result.matchedString.equals(mJustRevertedExpandedShortcut, ignoreCase = true)) {
                             // Skip re-expanding
                         } else {
-                            if (result.prefixLength > 0) {
+                            if (result.imageUri != null) {
                                 mConnection.commitText("", 1)
-                                mConnection.deleteTextBeforeCursor(result.prefixLength)
+                                if (result.prefixLength > 0) {
+                                    mConnection.deleteTextBeforeCursor(result.prefixLength)
+                                }
+                                dispatchExpandedImage(result.imageUri)
+                            } else {
+                                if (result.prefixLength > 0) {
+                                    mConnection.commitText("", 1)
+                                    mConnection.deleteTextBeforeCursor(result.prefixLength)
+                                }
+                                val cursorMovedBack = commitExpandedText(result.matchedString, result.expandedText)
+                                resetComposingState(true)
+                                if (cursorMovedBack) {
+                                    mSpaceState = SpaceState.NONE
+                                }
                             }
-                            commitExpandedText(result.matchedString, result.expandedText)
-                            resetComposingState(true)
                             didExpand = true
                         }
                     }
@@ -1120,16 +1340,24 @@ class InputLogic(
             }
             if (TextExpanderUtils.isEnabled(mLatinIME)
                 && TextExpanderUtils.isImmediateEnabled(mLatinIME)
+                && !TextExpanderUtils.isSuggestionsOnly(mLatinIME)
             ) {
                 val textBefore = mConnection.getTextBeforeCursor(50, 0)
                 if (textBefore != null) {
                     val result = TextExpanderUtils.getExpandedWordForTyped(null, textBefore.toString(), mLatinIME)
-                    if (result != null) {
+                    if (result != null && (result.imageUri == null || mLatinIME.acceptsAnyImage())) {
                         if (mJustRevertedExpandedShortcut != null && result.matchedString.equals(mJustRevertedExpandedShortcut, ignoreCase = true)) {
                             // Skip re-expanding
                         } else {
                             mConnection.deleteTextBeforeCursor(result.matchedString.length)
-                            commitExpandedText(result.matchedString, result.expandedText)
+                            if (result.imageUri != null) {
+                                dispatchExpandedImage(result.imageUri)
+                            } else {
+                                val cursorMovedBack = commitExpandedText(result.matchedString, result.expandedText)
+                                if (cursorMovedBack) {
+                                    mSpaceState = SpaceState.NONE
+                                }
+                            }
                         }
                     }
                 }
@@ -1230,23 +1458,41 @@ class InputLogic(
                     shouldTriggerAutoCorrect = !Character.isWhitespace(codePoint)
                 }
             }
-            if (shouldTriggerAutoCorrect && !isInlineEmojiSearchAction()) {
+            val cursorMovedBack = if (shouldTriggerAutoCorrect && !isInlineEmojiSearchAction()) {
                 val separator = if (shouldAvoidSendingCode) LastComposedWord.NOT_A_SEPARATOR else StringUtils.newSingleCodePointString(codePoint)
-                commitCurrentAutoCorrection(settingsValues, separator, handler)
+                val moved = commitCurrentAutoCorrection(settingsValues, separator, handler)
                 inputTransaction.setDidAutoCorrect()
+                moved
             } else {
                 commitTyped(settingsValues, StringUtils.newSingleCodePointString(codePoint))
             }
-        } else if (TextExpanderUtils.isEnabled(mLatinIME)) {
+            if (cursorMovedBack) {
+                mSpaceState = SpaceState.NONE
+                resetComposingState(true)
+                inputTransaction.setRequiresUpdateSuggestions()
+                return
+            }
+        } else if (TextExpanderUtils.isEnabled(mLatinIME) && !TextExpanderUtils.isSuggestionsOnly(mLatinIME)) {
             val textBefore = mConnection.getTextBeforeCursor(50, 0)
             if (textBefore != null) {
                 val result = TextExpanderUtils.getExpandedWordForTyped(null, textBefore.toString(), mLatinIME)
-                if (result != null) {
+                if (result != null && (result.imageUri == null || mLatinIME.acceptsAnyImage())) {
                     if (mJustRevertedExpandedShortcut == null
                         || !result.matchedString.equals(mJustRevertedExpandedShortcut, ignoreCase = true)
                     ) {
                         mConnection.deleteTextBeforeCursor(result.matchedString.length)
-                        commitExpandedText(result.matchedString, result.expandedText)
+                        if (result.imageUri != null) {
+                            dispatchExpandedImage(result.imageUri)
+                            inputTransaction.setRequiresUpdateSuggestions()
+                            return
+                        }
+                        val cursorMovedBack = commitExpandedText(result.matchedString, result.expandedText)
+                        if (cursorMovedBack) {
+                            mSpaceState = SpaceState.NONE
+                            resetComposingState(true)
+                            inputTransaction.setRequiresUpdateSuggestions()
+                            return
+                        }
                     }
                 }
             }
@@ -1313,7 +1559,32 @@ class InputLogic(
             }
 
             enterInlineEmojiSearchIfNeeded(codePoint, settingsValues)
-            mConnection.commitCodePoint(codePoint)
+            val pairedCodepoint = if (settingsValues.mAutoPairSymbols && !settingsValues.isDirectCommitApp) {
+                settingsValues.mSpacingAndPunctuations.getSecondInSymbolPair(codePoint)
+            } else {
+                Constants.NOT_A_CODE
+            }
+            val shouldStepOver = if (settingsValues.mAutoPairSymbols && !settingsValues.isDirectCommitApp && !mConnection.hasSelection()) {
+                if (settingsValues.mSpacingAndPunctuations.isClosingSymbolInPair(codePoint)) {
+                    val textAfter = mConnection.getTextAfterCursor(2, 0)
+                    !textAfter.isNullOrEmpty() && Character.codePointAt(textAfter, 0) == codePoint
+                } else false
+            } else false
+
+            val canAutoPair = !shouldStepOver && pairedCodepoint != Constants.NOT_A_CODE && (
+                codePoint != pairedCodepoint || !Character.isLetterOrDigit(mConnection.codePointBeforeCursor)
+            )
+            if (shouldStepOver) {
+                val count = Character.charCount(codePoint)
+                mConnection.setSelection(mConnection.expectedSelectionStart + count, mConnection.expectedSelectionEnd + count)
+            } else if (canAutoPair) {
+                val pairString = StringUtils.newSingleCodePointString(codePoint) + StringUtils.newSingleCodePointString(pairedCodepoint)
+                mConnection.commitText(pairString, 1)
+                val backCount = Character.charCount(pairedCodepoint)
+                mConnection.setSelection(mConnection.expectedSelectionStart - backCount, mConnection.expectedSelectionEnd - backCount)
+            } else {
+                mConnection.commitCodePoint(codePoint)
+            }
 
             if (isInlineEmojiSearchAction()) {
                 inputTransaction.setRequiresUpdateSuggestions()
@@ -1340,13 +1611,113 @@ class InputLogic(
         }
     }
 
+    /**
+     * Whether holding delete currently removes whole words. Not for languages without spaces, where
+     * a "word" may be a whole sentence. Also used to give feedback per word instead of per key repeat.
+     */
+    fun isBackspaceWordModeActive(settingsValues: SettingsValues): Boolean =
+        settingsValues.mBackspaceRepeatDeletesWords
+            && settingsValues.mSpacingAndPunctuations.mCurrentLanguageHasSpaces
+            && !mBackspaceWordModeFailed
+
+    /**
+     * When the option is enabled and the delete key is held down, switch from deleting characters
+     * to deleting whole words after a short while. Words are deleted with increasing speed.
+     * Returns true if the event was consumed (a word was deleted, or this repeat tick is skipped).
+     */
+    private fun handleBackspaceRepeatWordDeletion(event: Event, settingsValues: SettingsValues): Boolean {
+        if (!event.isKeyRepeat || mDeleteCount <= 1) {
+            // new press of the delete key
+            mBackspaceRepeatTicks = 0
+            mBackspaceWordsDeleted = 0
+            mBackspaceNextWordTime = 0f
+            mBackspaceWordModeFailed = false
+        }
+        if (!event.isKeyRepeat) return false
+        mBackspaceRepeatTicks++
+        if (!isBackspaceWordModeActive(settingsValues)) return false
+        // key repeats come in fixed intervals, so we can count time in repeats
+        val time = (mBackspaceRepeatTicks - 1) * KEY_REPEAT_INTERVAL_MS
+        if (time < mBackspaceNextWordTime) return true // wait between words
+
+        if (mWordComposer.isComposingWord()) {
+            mConnection.finishComposingText()
+            resetComposingState(true)
+        }
+        // with very short intervals, more than one word may be due per key repeat
+        var deletedWords = 0
+        while (time >= mBackspaceNextWordTime && deletedWords < 2) {
+            val textBefore = mConnection.getTextBeforeCursor(BACKSPACE_WORD_LOOKBACK, 0)?.toString()
+            if (textBefore == null) { // fall back to normal deletion
+                mBackspaceWordModeFailed = true
+                return deletedWords > 0
+            }
+            if (textBefore.isEmpty()) return true
+            val length = textBefore.length - getStartOfPreviousWord(textBefore)
+            if (InputTypeUtils.isWebEditor(getCurrentInputEditorInfo())) {
+                repeat(length) { sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL) }
+            } else {
+                mConnection.deleteTextBeforeCursor(length)
+            }
+            StatsUtils.onBackspaceWordDelete(length)
+            mBackspaceNextWordTime += getBackspaceWordInterval(mBackspaceWordsDeleted)
+            mBackspaceWordsDeleted++
+            deletedWords++
+        }
+        mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+        // one feedback per deleted word, key repeat feedback is suppressed in word mode
+        mLatinIME.feedbackForDeletedWord()
+        return true
+    }
+
+    fun deleteWordBeforeCursor() {
+        val settingsValues = Settings.getValues()
+        if (mConnection.hasSelection()) {
+            val selection = mConnection.getSelectedText(0)
+            if (!selection.isNullOrEmpty()) {
+                unlearnWord(selection.toString(), settingsValues, Constants.EVENT_BACKSPACE)
+            }
+            mWordComposer.reset()
+            sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
+            mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+            mLatinIME.feedbackForDeletedWord()
+            KeyboardActionListenerImpl.deactivateSelectionMode()
+            return
+        }
+
+        if (mWordComposer.isComposingWord()) {
+            val composingWord = mWordComposer.getTypedWord()
+            if (!TextUtils.isEmpty(composingWord)) {
+                unlearnWord(composingWord, settingsValues, Constants.EVENT_BACKSPACE)
+            }
+            mWordComposer.reset()
+            mConnection.finishComposingText()
+            resetComposingState(true)
+        }
+
+        val textBefore = mConnection.getTextBeforeCursor(BACKSPACE_WORD_LOOKBACK, 0)?.toString()
+        if (textBefore.isNullOrEmpty()) return
+
+        val length = textBefore.length - getStartOfPreviousWord(textBefore)
+        if (length <= 0) return
+
+        if (InputTypeUtils.isWebEditor(getCurrentInputEditorInfo())) {
+            repeat(length) { sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL) }
+        } else {
+            mConnection.deleteTextBeforeCursor(length)
+        }
+        StatsUtils.onBackspaceWordDelete(length)
+        mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+        mLatinIME.feedbackForDeletedWord()
+    }
+
     private fun handleBackspaceEvent(event: Event, inputTransaction: InputTransaction) {
         val currentKeyboardScript = inputTransaction.settingsValues.mCurrentKeyboardScript
         mSpaceState = SpaceState.NONE
         mDeleteCount++
 
-        val selection = mConnection.getSelectedText(0)
-        val hasSelection = !selection.isNullOrEmpty() || mConnection.hasSelection()
+        val selection = if (event.isKeyRepeat) null else mConnection.getSelectedText(0)
+        val hasSelection = !selection.isNullOrEmpty() || (!event.isKeyRepeat && mConnection.hasSelection())
         if (hasSelection) {
             val numCharsDeleted = if (!selection.isNullOrEmpty()) selection.length else (mConnection.expectedSelectionEnd - mConnection.expectedSelectionStart)
             if (!selection.isNullOrEmpty()) {
@@ -1400,6 +1771,8 @@ class InputLogic(
         }
         inputTransaction.requireShiftUpdate(shiftUpdateKind)
 
+        if (handleBackspaceRepeatWordDeletion(event, inputTransaction.settingsValues)) return
+
         if (mWordComposer.isCursorFrontOrMiddleOfComposingWord()) {
             unlearnWord(mWordComposer.getTypedWord(), inputTransaction.settingsValues, Constants.EVENT_BACKSPACE)
             resetEntireInputState(mConnection.expectedSelectionStart, mConnection.expectedSelectionEnd, true)
@@ -1438,14 +1811,17 @@ class InputLogic(
                     val textBefore = mConnection.getTextBeforeCursor(50, 0)
                     if (textBefore != null) {
                         val result = TextExpanderUtils.getExpandedWordForTyped(typedWord, textBefore.toString(), mLatinIME)
-                        if (result != null) {
+                        if (result != null && result.imageUri == null) {
                             if (mJustRevertedExpandedShortcut == null || !result.matchedString.equals(mJustRevertedExpandedShortcut, ignoreCase = true)) {
                                 if (result.prefixLength > 0) {
                                     mConnection.commitText("", 1)
                                     mConnection.deleteTextBeforeCursor(result.prefixLength)
                                 }
-                                commitExpandedText(result.matchedString, result.expandedText)
+                                val cursorMovedBack = commitExpandedText(result.matchedString, result.expandedText)
                                 resetComposingState(true)
+                                if (cursorMovedBack) {
+                                    mSpaceState = SpaceState.NONE
+                                }
                             }
                         }
                     }
@@ -1526,8 +1902,26 @@ class InputLogic(
             }
 
             var hasUnlearnedWordBeingDeleted = false
-            val fallbackSel = mConnection.getSelectedText(0)
-            if (!TextUtils.isEmpty(fallbackSel) || mConnection.hasSelection()) {
+            val isWeb = InputTypeUtils.isWebEditor(getCurrentInputEditorInfo())
+            if (isWeb) {
+                val fallbackSel = if (event.isKeyRepeat) null else mConnection.getSelectedText(0)
+                if (!TextUtils.isEmpty(fallbackSel) || (!event.isKeyRepeat && mConnection.hasSelection())) {
+                    mWordComposer.reset()
+                    sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
+                    return
+                }
+                val extraDeletes = getBackspaceExtraDeletes(mDeleteCount)
+                val totalDeletes = 1 + extraDeletes
+                repeat(totalDeletes) {
+                    sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
+                }
+                StatsUtils.onBackspacePressed(totalDeletes)
+                mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+                return
+            }
+
+            val fallbackSel = if (event.isKeyRepeat) null else mConnection.getSelectedText(0)
+            if (!TextUtils.isEmpty(fallbackSel) || (!event.isKeyRepeat && mConnection.hasSelection())) {
                 mWordComposer.reset()
                 sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
             } else {
@@ -1538,7 +1932,9 @@ class InputLogic(
                     var totalDeletedLength = 1
                     val extraDeletes = getBackspaceExtraDeletes(mDeleteCount)
                     if (extraDeletes > 0) {
-                        hasUnlearnedWordBeingDeleted = hasUnlearnedWordBeingDeleted or unlearnWordBeingDeleted(inputTransaction.settingsValues)
+                        if (!event.isKeyRepeat && mDeleteCount <= 1) {
+                            hasUnlearnedWordBeingDeleted = hasUnlearnedWordBeingDeleted or unlearnWordBeingDeleted(inputTransaction.settingsValues)
+                        }
                         repeat(extraDeletes) {
                             sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
                             totalDeletedLength++
@@ -1546,60 +1942,66 @@ class InputLogic(
                     }
                     StatsUtils.onBackspacePressed(totalDeletedLength)
                 } else {
-                    val isWeb = InputTypeUtils.isWebEditor(getCurrentInputEditorInfo())
                     val codePointBeforeCursor = mConnection.codePointBeforeCursor
                     if (codePointBeforeCursor == Constants.NOT_A_CODE) {
-                        if (isWeb) {
-                            sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
-                        } else {
-                            mConnection.deleteTextBeforeCursor(1)
-                        }
+                        mConnection.deleteTextBeforeCursor(1)
                         return
                     }
-                    val isEmoji = codePointBeforeCursor > 0xFE00 || StringUtils.mightBeEmoji(codePointBeforeCursor)
-                    val lengthToDelete = if (isEmoji) {
+                    if (!event.isKeyRepeat && mDeleteCount <= 1 && inputTransaction.settingsValues.mAutoPairSymbols) {
+                        val pairedCodepoint = inputTransaction.settingsValues.mSpacingAndPunctuations.getSecondInSymbolPair(codePointBeforeCursor)
+                        if (pairedCodepoint != Constants.NOT_A_CODE) {
+                            val textAfter = mConnection.getTextAfterCursor(2, 0)
+                            if (!textAfter.isNullOrEmpty() && Character.codePointAt(textAfter, 0) == pairedCodepoint) {
+                                val beforeCount = Character.charCount(codePointBeforeCursor)
+                                val afterCount = Character.charCount(pairedCodepoint)
+                                mConnection.deleteSurroundingText(beforeCount, afterCount)
+                                StatsUtils.onBackspacePressed(beforeCount + afterCount)
+                                mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
+                                return
+                            }
+                        }
+                    }
+                    val isComplexChar = codePointBeforeCursor > 0xFE00
+                        || StringUtils.mightBeEmoji(codePointBeforeCursor)
+                        || Character.isSupplementaryCodePoint(codePointBeforeCursor)
+                        || UnicodeStyleEngine.isStyledCharacter(codePointBeforeCursor)
+                    val lengthToDelete = if (isComplexChar) {
                         mConnection.charCountToDeleteBeforeCursor
                     } else {
                         1
                     }
-                    if (isWeb && !isEmoji) {
-                        sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
-                    } else {
-                        mConnection.deleteTextBeforeCursor(lengthToDelete)
-                    }
+                    mConnection.deleteTextBeforeCursor(lengthToDelete)
                     var totalDeletedLength = lengthToDelete
                     val extraDeletes = getBackspaceExtraDeletes(mDeleteCount)
                     if (extraDeletes > 0) {
-                        hasUnlearnedWordBeingDeleted = hasUnlearnedWordBeingDeleted or unlearnWordBeingDeleted(inputTransaction.settingsValues)
-                        if (isWeb) {
+                        if (!event.isKeyRepeat && mDeleteCount <= 1) {
+                            hasUnlearnedWordBeingDeleted = hasUnlearnedWordBeingDeleted or unlearnWordBeingDeleted(inputTransaction.settingsValues)
+                        }
+                        mConnection.beginBatchEdit()
+                        try {
                             repeat(extraDeletes) {
-                                sendDownUpKeyEvent(KeyEvent.KEYCODE_DEL)
-                                totalDeletedLength++
-                            }
-                        } else {
-                            mConnection.beginBatchEdit()
-                            try {
-                                repeat(extraDeletes) {
-                                    val codePointBeforeCursorToDeleteAgain = mConnection.codePointBeforeCursor
-                                    if (codePointBeforeCursorToDeleteAgain == Constants.NOT_A_CODE) return@repeat
-                                    val isEmojiAgain = codePointBeforeCursorToDeleteAgain > 0xFE00 || StringUtils.mightBeEmoji(codePointBeforeCursorToDeleteAgain)
-                                    val lengthToDeleteAgain = if (isEmojiAgain) {
-                                        mConnection.charCountToDeleteBeforeCursor
-                                    } else {
-                                        1
-                                    }
-                                    mConnection.deleteTextBeforeCursor(lengthToDeleteAgain)
-                                    totalDeletedLength += lengthToDeleteAgain
+                                val codePointBeforeCursorToDeleteAgain = mConnection.codePointBeforeCursor
+                                if (codePointBeforeCursorToDeleteAgain == Constants.NOT_A_CODE) return@repeat
+                                val isComplexCharAgain = codePointBeforeCursorToDeleteAgain > 0xFE00
+                                    || StringUtils.mightBeEmoji(codePointBeforeCursorToDeleteAgain)
+                                    || Character.isSupplementaryCodePoint(codePointBeforeCursorToDeleteAgain)
+                                    || UnicodeStyleEngine.isStyledCharacter(codePointBeforeCursorToDeleteAgain)
+                                val lengthToDeleteAgain = if (isComplexCharAgain) {
+                                    mConnection.charCountToDeleteBeforeCursor
+                                } else {
+                                    1
                                 }
-                            } finally {
-                                mConnection.endBatchEdit()
+                                mConnection.deleteTextBeforeCursor(lengthToDeleteAgain)
+                                totalDeletedLength += lengthToDeleteAgain
                             }
+                        } finally {
+                            mConnection.endBatchEdit()
                         }
                     }
                     StatsUtils.onBackspacePressed(totalDeletedLength)
                 }
             }
-            if (!hasUnlearnedWordBeingDeleted) {
+            if (!hasUnlearnedWordBeingDeleted && !event.isKeyRepeat && mDeleteCount <= 1) {
                 unlearnWordBeingDeleted(inputTransaction.settingsValues)
             }
             if (mConnection.hasSlowInputConnection() || event.isKeyRepeat || mDeleteCount > Constants.DELETE_ACCELERATE_AT) {
@@ -1779,6 +2181,113 @@ class InputLogic(
         mConnection.setSelection(replacement.selectionStart, replacement.selectionEnd())
     }
 
+    /**
+     *  Rotates the capitalization of the composing word if the cursor is at its end and there is no selection:
+     *  lowercase -> Capitalized -> UPPERCASE -> lowercase, see [Settings.PREF_SHIFT_RECAPITALIZES_WORD].
+     *  @return whether the word was changed
+     */
+    private fun recapitalizeComposingWord(settingsValues: SettingsValues): Boolean {
+        if (KeyboardSwitcher.getInstance().isShiftChording) {
+            mTypedWordOnShiftPress = null
+            return false
+        }
+        val typedWordOnShiftPress = mTypedWordOnShiftPress
+        mTypedWordOnShiftPress = null
+        if (!settingsValues.mShiftRecapitalizesWord) return false
+        if (mConnection.hasSelection()) return false
+
+        val isComposing = mWordComposer.isComposingWord()
+        if (isComposing && mWordComposer.isCursorFrontOrMiddleOfComposingWord()) return false
+
+        val targetWord: String
+        val wordStart: Int
+        val deleteLength: Int
+
+        if (isComposing) {
+            targetWord = mWordComposer.getTypedWord()
+            if (targetWord != typedWordOnShiftPress) return false
+            wordStart = mConnection.expectedSelectionEnd - targetWord.length
+            deleteLength = 0
+        } else {
+            if (typedWordOnShiftPress.isNullOrEmpty()) return false
+            val wordLen = typedWordOnShiftPress.length
+            val expectedEnd = mConnection.expectedSelectionEnd
+            val hasTrailingSpace = mSpaceState == SpaceState.DOUBLE ||
+                (mSpaceState == SpaceState.PHANTOM && mConnection.codePointBeforeCursor == Constants.CODE_SPACE)
+            val trailingOffset = if (hasTrailingSpace) 1 else 0
+            val textBefore = mConnection.getTextBeforeCursor(wordLen + trailingOffset, 0)?.toString() ?: return false
+            val actualWord = if (trailingOffset > 0 && textBefore.endsWith(" ")) {
+                textBefore.substring(0, textBefore.length - 1)
+            } else {
+                textBefore
+            }
+            if (!actualWord.endsWith(typedWordOnShiftPress)) return false
+            targetWord = typedWordOnShiftPress
+            wordStart = expectedEnd - wordLen - trailingOffset
+            deleteLength = wordLen + trailingOffset
+        }
+
+        if (targetWord.isEmpty() || wordStart < 0) return false
+        mRecapitalizeStatus.enable()
+        if (!isRecapitalizingComposingWord()) {
+            mRecapitalizeStatus.start(
+                targetWord, wordStart, settingsValues.mLocale,
+                settingsValues.mSpacingAndPunctuations.mSortedWordSeparators
+            )
+            if (!mRecapitalizeStatus.isStarted()) return false
+        }
+        mRecapitalizeStatus.rotate()
+        val replacement = mRecapitalizeStatus.textReplacement().text
+        if (replacement == targetWord) {
+            // nothing to change (e.g. no letters), let shift do its normal work
+            mRecapitalizeStatus.stop()
+            return false
+        }
+        val codePoints = StringUtils.toCodePointArray(replacement)
+        // keys are found by their lower case letter, upper case letters would have no position
+        val coordinates = mLatinIME.getCoordinatesForCurrentKeyboard(codePoints.map { Character.toLowerCase(it) }.toIntArray())
+        // still the typed word, not one from existing text: suggestions and auto-correction as before the shift
+        val wasResumed = if (isComposing) mWordComposer.isResumed() else false
+        mConnection.beginBatchEdit()
+        try {
+            if (deleteLength > 0) {
+                mConnection.deleteTextBeforeCursor(deleteLength)
+            }
+            mWordComposer.setComposingWord(codePoints, coordinates, isResumed = wasResumed)
+            setComposingTextInternal(replacement, 1)
+        } finally {
+            mConnection.endBatchEdit()
+        }
+        mSpaceState = SpaceState.NONE
+        mLastComposedWord = LastComposedWord.NOT_A_COMPOSED_WORD
+        // typing should continue in the same case: caps lock for an upper case word, lower case otherwise
+        mCapsLockFromRecapitalize = mRecapitalizeStatus.getCurrentMode() == RecapitalizeMode.ALL_UPPER
+        KeyboardSwitcher.getInstance().setCapsLock(mCapsLockFromRecapitalize)
+        return true
+    }
+
+    /** To be called when the shift key is pressed down, necessary for [recapitalizeComposingWord]. */
+    fun onShiftKeyPressed() {
+        mTypedWordOnShiftPress = if (mWordComposer.isComposingWord()) {
+            mWordComposer.getTypedWord()
+        } else if (mLastComposedWord.isActive && mLastComposedWord.mCommittedWord.isNotEmpty()) {
+            mLastComposedWord.mCommittedWord.toString()
+        } else {
+            val range = mConnection.getWordRangeAtCursor(Settings.getValues().mSpacingAndPunctuations, Settings.getValues().mCurrentKeyboardScript)
+            range?.mWord?.toString()
+        }
+    }
+
+    /** whether the last recapitalization was done by [recapitalizeComposingWord] and the word is unchanged since */
+    private fun isRecapitalizingComposingWord(): Boolean {
+        if (!mRecapitalizeStatus.isStarted() || mConnection.hasSelection() || !mWordComposer.isComposingWord()) {
+            return false
+        }
+        val placement = mRecapitalizeStatus.textReplacement()
+        return placement.text == mWordComposer.getTypedWord()
+                && placement.selectionEnd() == mConnection.expectedSelectionEnd
+    }
+
     internal fun performAdditionToUserHistoryDictionary(
         settingsValues: SettingsValues,
         suggestion: String,
@@ -1788,7 +2297,8 @@ class InputLogic(
             return
         }
         val wasAutoCapitalized = mWordComposer.wasAutoCapitalized() && !mWordComposer.isMostlyCaps()
-        val word = stripWordSeparatorsFromEnd(suggestion, settingsValues)
+        val plainSuggestion = UnicodeStyleEngine.toPlainText(suggestion)
+        val word = stripWordSeparatorsFromEnd(plainSuggestion, settingsValues)
         if (settingsValues.mIncognitoModeEnabled) {
             mDictionaryFacilitator.adjustConfidences(word, wasAutoCapitalized)
             return
@@ -1803,6 +2313,7 @@ class InputLogic(
             word, wasAutoCapitalized, ngramContext,
             timeStampInSeconds, settingsValues.mBlockPotentiallyOffensive
         )
+        if (mWordComposer.isBatchMode()) mDictionaryFacilitator.recordGestureAccepted(word)
     }
 
     private fun stripWordSeparatorsFromEnd(word: String, settingsValues: SettingsValues): String {
@@ -1818,6 +2329,9 @@ class InputLogic(
     }
 
     fun performUpdateSuggestionStripSync(settingsValues: SettingsValues, inputStyle: Int) {
+        if (CjkInputManager.getInstance(mLatinIME).isCjkSubtypeActive(mLatinIME.richImm.currentSubtype)) {
+            return
+        }
         var startTimeMillis = 0L
         if (DebugFlags.DEBUG_ENABLED) {
             startTimeMillis = System.currentTimeMillis()
@@ -1834,9 +2348,7 @@ class InputLogic(
         if (!mWordComposer.isComposingWord()) {
             val ngramContext = getNgramContextFromNthPreviousWordForSuggestion(settingsValues.mSpacingAndPunctuations, 1)
             val isFirstWord = ngramContext.isBeginningOfSentenceContext
-            if ((isFirstWord && !settingsValues.mFirstWordPredictionEnabled)
-                || (!isFirstWord && !settingsValues.mBigramPredictionEnabled)
-            ) {
+            if (isFirstWord || !settingsValues.mBigramPredictionEnabled) {
                 mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
                 return
             }
@@ -1886,12 +2398,17 @@ class InputLogic(
     }
 
     fun restartSuggestionsOnWordTouchedByCursor(settingsValues: SettingsValues) {
+        if (CjkInputManager.getInstance(mLatinIME).isCjkSubtypeActive(mLatinIME.richImm.currentSubtype)) {
+            return
+        }
         val currentKeyboardScript = settingsValues.mCurrentKeyboardScript
         if (!settingsValues.mSpacingAndPunctuations.mCurrentLanguageHasSpaces
             || !settingsValues.needsToLookupSuggestions()
             || mInputLogicHandler.isInBatchInput()
             || mConnection.hasSelection()
             || mConnection.expectedSelectionStart < 0
+            || mConnection.hasSlowInputConnection()
+            || mConnection.hasRecentLargeCommit()
         ) {
             mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
             return
@@ -1910,7 +2427,7 @@ class InputLogic(
             return
         }
 
-        if (!mConnection.isCursorTouchingWord(settingsValues.mSpacingAndPunctuations, true /* checkTextAfter */)) {
+        if (!mConnection.isCursorTouchingWord(settingsValues.mSpacingAndPunctuations, !mConnection.hasSlowInputConnection())) {
             mWordComposer.setCapitalizedModeAtStartComposingTime(WordComposer.CAPS_MODE_OFF)
             mLatinIME.mHandler.postUpdateSuggestionStrip(SuggestedWords.INPUT_STYLE_RECORRECTION)
             mConnection.finishComposingText()
@@ -1936,6 +2453,10 @@ class InputLogic(
         val numberOfCharsInWordBeforeCursor = range.getNumberOfCharsInWordBeforeCursor()
         val expectedCursorPosition = mConnection.expectedSelectionStart
         if (numberOfCharsInWordBeforeCursor > expectedCursorPosition) return
+        val wordStart = expectedCursorPosition - numberOfCharsInWordBeforeCursor
+        val wordEnd = expectedCursorPosition + range.getNumberOfCharsInWordAfterCursor()
+        mResumedWordStart = wordStart
+        mResumedWordEnd = wordEnd
         val suggestions = ArrayList<SuggestedWordInfo>()
         val typedWordString = range.mWord.toString()
         val typedWordInfo = SuggestedWordInfo(
@@ -1963,17 +2484,13 @@ class InputLogic(
                 }
             }
         }
-        val isWeb = InputTypeUtils.isWebEditor(getCurrentInputEditorInfo())
-        if (!TextUtils.isDigitsOnly(typedWordString) && !isWeb) {
+        if (!TextUtils.isDigitsOnly(typedWordString)) {
             val codePoints = StringUtils.toCodePointArray(typedWordString)
             mWordComposer.setComposingWord(codePoints, mLatinIME.getCoordinatesForCurrentKeyboard(codePoints))
             mWordComposer.setCursorPositionWithinWord(typedWordString.codePointCount(0, numberOfCharsInWordBeforeCursor))
-            mConnection.setComposingRegion(
-                expectedCursorPosition - numberOfCharsInWordBeforeCursor,
-                expectedCursorPosition + range.getNumberOfCharsInWordAfterCursor()
-            )
+            mConnection.setComposingRegion(wordStart, wordEnd)
         }
-        if (suggestions.size <= 1) {
+        if (range.getNumberOfCharsInWordAfterCursor() == 0 || suggestions.size <= 1) {
             mInputLogicHandler.getSuggestedWords {
                 getSuggestedWords(
                     SuggestedWords.INPUT_STYLE_TYPING,
@@ -2002,8 +2519,9 @@ class InputLogic(
         val committedWordString = committedWord.toString()
         val cancelLength = committedWord.length
         val separatorString = mLastComposedWord.mSeparatorString
-        val usePhantomSpace = separatorString == Constants.STRING_SPACE
-        val separatorLength = separatorString.length
+        val hasTrailingSpace = separatorString == Constants.STRING_SPACE || (separatorString.isEmpty() && mConnection.codePointBeforeCursor == Constants.CODE_SPACE)
+        val usePhantomSpace = hasTrailingSpace
+        val separatorLength = if (separatorString.isNotEmpty()) separatorString.length else if (hasTrailingSpace) 1 else 0
         val deleteLength = cancelLength + separatorLength
         if (DebugFlags.DEBUG_ENABLED) {
             if (mWordComposer.isComposingWord()) {
@@ -2017,6 +2535,7 @@ class InputLogic(
         mConnection.deleteTextBeforeCursor(deleteLength)
         if (!TextUtils.isEmpty(committedWord)) {
             unlearnWord(committedWordString, inputTransaction.settingsValues, Constants.EVENT_REVERT)
+            RevertedCorrectionHistory.record(originallyTypedWord, committedWordString)
         }
         val stringToCommit = originallyTypedWord + (if (usePhantomSpace) "" else separatorString)
         val textToCommit = SpannableString(stringToCommit)
@@ -2098,6 +2617,12 @@ class InputLogic(
     }
 
     fun getCurrentRecapitalizeState(): RecapitalizeMode? {
+        if (isRecapitalizingComposingWord()) {
+            // Shift is used for changing the word, not for the next letter. Reporting lower case keeps the
+            // normal shift handling out of the way (no one-time shift, no caps lock by double tap).
+            // Caps lock for an upper case word is set in recapitalizeComposingWord.
+            return RecapitalizeMode.ALL_LOWER
+        }
         if (!mRecapitalizeStatus.isStarted()
             || !mRecapitalizeStatus.isSetAt(mConnection.expectedSelectionStart, mConnection.expectedSelectionEnd)
         ) {
@@ -2179,6 +2704,8 @@ class InputLogic(
         if (alsoResetLastComposedWord) {
             mLastComposedWord = LastComposedWord.NOT_A_COMPOSED_WORD
         }
+        mResumedWordStart = -1
+        mResumedWordEnd = -1
     }
 
     private fun getDictionaryFacilitatorLocale(): Locale {
@@ -2186,7 +2713,7 @@ class InputLogic(
     }
 
     private fun getTextWithUnderline(text: String): CharSequence {
-        return if (mIsAutoCorrectionIndicatorOn) {
+        return if (mIsAutoCorrectionIndicatorOn && Settings.getValues().mAutoCorrectIndicatorUnderline) {
             getTextWithAutoCorrectionIndicatorUnderline(
                 mLatinIME, text, getDictionaryFacilitatorLocale()
             )
@@ -2256,19 +2783,29 @@ class InputLogic(
         suggestedWords: SuggestedWords,
         keyboardSwitcher: KeyboardSwitcher
     ) {
-        val batchInputText = if (suggestedWords.isEmpty) null else suggestedWords.getWord(0)
-        if (batchInputText.isNullOrEmpty()) {
+        val rawBatchInputText = if (suggestedWords.isEmpty) null else suggestedWords.getWord(0)
+        if (rawBatchInputText.isNullOrEmpty()) {
             return
         }
-        mConnection.beginBatchEdit()
-        if (SpaceState.PHANTOM == mSpaceState) {
-            insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues)
-            mSpaceState = SpaceState.NONE
+        val isLiveStyle = UnicodeStyleEngine.isLiveStyleActive() && UnicodeStyleEngine.isLiveStyleAllowed(getCurrentInputEditorInfo())
+        val batchInputText = if (isLiveStyle) {
+            val styleId = UnicodeStyleEngine.activeLiveStyleId
+            if (styleId != null) UnicodeStyleEngine.transformText(rawBatchInputText, styleId) else rawBatchInputText
+        } else {
+            rawBatchInputText
         }
-        enterInlineEmojiSearchIfNeeded(batchInputText.codePointAt(0), settingsValues)
-        mWordComposer.setBatchInputWord(batchInputText)
-        setComposingTextInternal(batchInputText, 1)
-        mConnection.endBatchEdit()
+        mConnection.beginBatchEdit()
+        try {
+            if (SpaceState.PHANTOM == mSpaceState) {
+                insertAutomaticSpaceIfOptionsAndTextAllow(settingsValues)
+                mSpaceState = SpaceState.NONE
+            }
+            enterInlineEmojiSearchIfNeeded(rawBatchInputText.codePointAt(0), settingsValues)
+            mWordComposer.setBatchInputWord(batchInputText)
+            setComposingTextInternal(batchInputText, 1)
+        } finally {
+            mConnection.endBatchEdit()
+        }
         if (settingsValues.mAutospaceAfterGestureTyping) {
             mSpaceState = SpaceState.PHANTOM
         }
@@ -2284,21 +2821,23 @@ class InputLogic(
         }
     }
 
-    fun commitTyped(settingsValues: SettingsValues, separatorString: String) {
-        if (!mWordComposer.isComposingWord()) return
+    fun commitTyped(settingsValues: SettingsValues, separatorString: String): Boolean {
+        if (!mWordComposer.isComposingWord()) return false
         val typedWord = mWordComposer.getTypedWord()
         if (typedWord.isNotEmpty()) {
             val isBatchMode = mWordComposer.isBatchMode()
-            commitChosenWord(settingsValues, typedWord, LastComposedWord.COMMIT_TYPE_USER_TYPED_WORD, separatorString)
+            val cursorMovedBack = commitChosenWord(settingsValues, typedWord, LastComposedWord.COMMIT_TYPE_USER_TYPED_WORD, separatorString)
             StatsUtils.onWordCommitUserTyped(typedWord, isBatchMode)
+            return cursorMovedBack
         }
+        return false
     }
 
     private fun commitCurrentAutoCorrection(
         settingsValues: SettingsValues,
         separator: String,
         handler: LatinIME.UIHandler
-    ) {
+    ): Boolean {
         if (handler.hasPendingUpdateSuggestions()) {
             handler.cancelUpdateSuggestionStrip()
             performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING)
@@ -2306,9 +2845,9 @@ class InputLogic(
         val autoCorrectionOrNull = mWordComposer.getAutoCorrectionOrNull()
         val typedWord = mWordComposer.getTypedWord()
         val stringToCommit = autoCorrectionOrNull?.mWord ?: typedWord
-        if (stringToCommit != null) {
+        if (!stringToCommit.isNullOrEmpty()) {
             val isBatchMode = mWordComposer.isBatchMode()
-            commitChosenWord(settingsValues, stringToCommit, LastComposedWord.COMMIT_TYPE_DECIDED_WORD, separator)
+            val cursorMovedBack = commitChosenWord(settingsValues, stringToCommit, LastComposedWord.COMMIT_TYPE_DECIDED_WORD, separator)
             if (typedWord != stringToCommit) {
                 mConnection.commitCorrection(
                     CorrectionInfo(
@@ -2325,7 +2864,9 @@ class InputLogic(
             } else {
                 StatsUtils.onWordCommitUserTyped(stringToCommit, isBatchMode)
             }
+            return cursorMovedBack
         }
+        return false
     }
 
     private fun commitChosenWord(
@@ -2333,19 +2874,20 @@ class InputLogic(
         chosenWord: String,
         commitType: Int,
         separatorString: String
-    ) {
+    ): Boolean {
         var startTimeMillis = 0L
         if (DebugFlags.DEBUG_ENABLED) {
             startTimeMillis = System.currentTimeMillis()
             Log.d(TAG, "commitChosenWord() : [$chosenWord]")
         }
-        val isEnabled = TextExpanderUtils.isEnabled(mLatinIME)
+        val isEnabled = TextExpanderUtils.isEnabled(mLatinIME) && !TextExpanderUtils.isSuggestionsOnly(mLatinIME)
         if (isEnabled) {
             val textBefore = mConnection.getTextBeforeCursor(50, 0)
             if (textBefore != null) {
                 val textStr = textBefore.toString()
-                val result = TextExpanderUtils.getExpandedWordForTyped(chosenWord, textStr, mLatinIME)
-                if (result != null) {
+                val plainWord = UnicodeStyleEngine.toPlainText(chosenWord)
+                val result = TextExpanderUtils.getExpandedWordForTyped(plainWord, textStr, mLatinIME)
+                if (result != null && (result.imageUri == null || (separatorString.isNotEmpty() && mLatinIME.acceptsAnyImage()))) {
                     if (mJustRevertedExpandedShortcut != null
                         && result.matchedString.equals(mJustRevertedExpandedShortcut, ignoreCase = true)
                     ) {
@@ -2353,9 +2895,16 @@ class InputLogic(
                     } else {
                         mConnection.commitText(getTextWithSuggestionSpan(mLatinIME, chosenWord, mSuggestedWords, getDictionaryFacilitatorLocale()), 1)
                         mConnection.deleteTextBeforeCursor(result.prefixLength + chosenWord.length)
-                        commitExpandedText(result.matchedString, result.expandedText)
+                        if (result.imageUri != null) {
+                            dispatchExpandedImage(result.imageUri)
+                            return true
+                        }
+                        val cursorMovedBack = commitExpandedText(result.matchedString, result.expandedText)
                         resetComposingState(true)
-                        return
+                        if (cursorMovedBack) {
+                            mSpaceState = SpaceState.NONE
+                        }
+                        return cursorMovedBack
                     }
                 }
             }
@@ -2377,7 +2926,15 @@ class InputLogic(
             Log.d(TAG, "commitChosenWord() : NgramContext = $ngramContext")
             startTimeMillis = System.currentTimeMillis()
         }
+        if (mWordComposer.isResumed() && mResumedWordStart >= 0 && mResumedWordEnd > mResumedWordStart) {
+            if (!mConnection.hasComposingText() || AppQuirksManager.shouldUseSelectionForWordReplacement(mLatinIME.currentInputEditorInfo?.packageName)) {
+                mConnection.finishComposingText()
+                mConnection.setSelection(mResumedWordStart, mResumedWordEnd)
+            }
+        }
         mConnection.commitText(chosenWordWithSuggestions, 1)
+        mResumedWordStart = -1
+        mResumedWordEnd = -1
         if (DebugFlags.DEBUG_ENABLED) {
             var runTimeMillis = System.currentTimeMillis() - startTimeMillis
             Log.d(TAG, "commitChosenWord() : $runTimeMillis ms to run Connection.commitText")
@@ -2394,6 +2951,7 @@ class InputLogic(
             val runTimeMillis = System.currentTimeMillis() - startTimeMillis
             Log.d(TAG, "commitChosenWord() : $runTimeMillis ms to run WordComposer.commitWord()")
         }
+        return false
     }
 
     private fun wrapSelection(start: Int, end: Int) {
@@ -2470,7 +3028,7 @@ class InputLogic(
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching suggested words, using empty words instead", e)
             callback.onGetSuggestedWords(SuggestedWords.getEmptyInstance())
-            KeyboardSwitcher.getInstance().showToast("Error getting suggestions", true)
+            KeyboardSwitcher.getInstance().showToast(mLatinIME.getString(R.string.error_getting_suggestions), true)
         }
     }
 
@@ -2664,11 +3222,11 @@ class InputLogic(
         }
 
         if (TextUtils.isEmpty(prompt)) {
-            KeyboardSwitcher.getInstance().showToast("Custom AI key is not set. Long-press to configure.", true)
+            KeyboardSwitcher.getInstance().showToast(mLatinIME.getString(R.string.custom_ai_key_not_set), true)
             return
         }
 
-        prompt += systemInstruction
+        prompt = CustomAIKeyText.withInstructions(prompt, systemInstruction)
 
         var textToProcess: String
         val hasSelection = mConnection.hasSelection()
@@ -2716,11 +3274,27 @@ class InputLogic(
             }
         }
 
+        val targetEditorInfo = getCurrentInputEditorInfo()
+        val targetPackage = targetEditorInfo?.packageName
+        val targetFieldId = targetEditorInfo?.fieldId
+
         ProofreadHelper.customAsync(
             mLatinIME,
             textToProcess, prompt, hasSelection, showThinking,
             onSuccess = { resultText ->
-                if (!hasSelection && !shouldAppend) {
+                if (!mLatinIME.isInputViewShown || !mConnection.isConnected()) {
+                    Log.w(TAG, "Input view hidden or disconnected during custom AI operation, ignoring result")
+                    return@customAsync
+                }
+                val currentEditor = getCurrentInputEditorInfo()
+                if (currentEditor?.packageName != targetPackage || currentEditor?.fieldId != targetFieldId) {
+                    Log.w(TAG, "Target editor changed during custom AI operation, ignoring result")
+                    return@customAsync
+                }
+                if (shouldAppend) {
+                    val textBefore = mConnection.getTextBeforeCursor(2, 0) ?: ""
+                    mLatinIME.onTextInput(CustomAIKeyText.separatorBefore(textBefore) + resultText.trim())
+                } else if (!hasSelection) {
                     mConnection.replaceEntireText(resultText)
                 } else {
                     mLatinIME.onTextInput(resultText)
@@ -2728,7 +3302,7 @@ class InputLogic(
             },
             onError = { errorMessage ->
                 Log.e(TAG, "Custom AI Error: $errorMessage")
-                KeyboardSwitcher.getInstance().showToast("AI Error: $errorMessage", true)
+                KeyboardSwitcher.getInstance().showToast(mLatinIME.getString(R.string.ai_error_format, errorMessage), true)
             }
         )
     }
@@ -2744,8 +3318,7 @@ class InputLogic(
             Log.d(TAG, "tryJumpToNextPlaceholder: beforeStr=[$beforeStr] afterStr=[$afterStr]")
         }
 
-        val pattern = java.util.regex.Pattern.compile("%cursor(\\d+)%")
-        val matcher = pattern.matcher(fullText)
+        val matcher = CURSOR_PATTERN.matcher(fullText)
 
         var bestStart = -1
         var bestEnd = -1
@@ -2783,9 +3356,12 @@ class InputLogic(
                 Log.d(TAG, "tryJumpToNextPlaceholder: jumping to [$targetStart,$targetEnd) currentSelEnd=$currentSelectionEnd")
             }
             mConnection.beginBatchEdit()
-            mConnection.setSelection(targetStart, targetEnd)
-            mConnection.commitText("", 1)
-            mConnection.endBatchEdit()
+            try {
+                mConnection.setSelection(targetStart, targetEnd)
+                mConnection.commitText("", 1)
+            } finally {
+                mConnection.endBatchEdit()
+            }
             return true
         }
         if (DebugFlags.DEBUG_ENABLED) {
@@ -2794,7 +3370,13 @@ class InputLogic(
         return false
     }
 
-    private fun commitExpandedText(shortcut: String, expanded: String) {
+    private fun dispatchExpandedImage(imageUri: String) {
+        mLatinIME.onImageSelected(imageUri)
+        resetComposingState(true)
+        mSpaceState = SpaceState.NONE
+    }
+
+    private fun commitExpandedText(shortcut: String, expanded: String): Boolean {
         val cursorOffset = expanded.indexOf("%cursor%")
         if (cursorOffset != -1) {
             val finalExpandedText = expanded.replace("%cursor%", "")
@@ -2808,11 +3390,10 @@ class InputLogic(
                 mConnection.setSelection(newCursorPos, newCursorPos)
             }
             mLastExpandedCursorPosition = mConnection.expectedSelectionEnd
-            return
+            return moveBackAmount > 0
         }
 
-        val pattern = java.util.regex.Pattern.compile("%cursor(\\d+)%")
-        val matcher = pattern.matcher(expanded)
+        val matcher = CURSOR_PATTERN.matcher(expanded)
         var bestStart = -1
         var bestEnd = -1
         var lowestNum = Int.MAX_VALUE
@@ -2840,20 +3421,58 @@ class InputLogic(
                 val newCursorPos = mConnection.expectedSelectionEnd - moveBackAmount
                 mConnection.setSelection(newCursorPos, newCursorPos)
             }
+            mLastExpandedCursorPosition = mConnection.expectedSelectionEnd
+            return moveBackAmount > 0
         } else {
             mConnection.commitText(expanded, 1)
             mLastExpandedText = expanded
             mLastShortcutText = shortcut
             mLastExpandedCursorOffset = expanded.length
+            mLastExpandedCursorPosition = mConnection.expectedSelectionEnd
+            return false
         }
-        mLastExpandedCursorPosition = mConnection.expectedSelectionEnd
     }
 
     companion object {
         private const val TAG = "InputLogic"
         private const val INLINE_EMOJI_SEARCH_MARKER = ':'
+        private const val KEY_REPEAT_INTERVAL_MS = 50
+        /** interval before the second word, it gets shorter with each word until the minimum */
+        private const val BACKSPACE_WORD_START_INTERVAL = 350f
+        private const val BACKSPACE_WORD_ACCELERATION = 0.8f
+        private const val BACKSPACE_WORD_MIN_INTERVAL = 80f
+
+        /** Time until the next word is deleted, after [wordsDeleted] words were deleted already */
+        fun getBackspaceWordInterval(wordsDeleted: Int): Float {
+            var interval = BACKSPACE_WORD_START_INTERVAL
+            repeat(wordsDeleted.coerceAtMost(30)) { interval *= BACKSPACE_WORD_ACCELERATION }
+            return interval.coerceAtLeast(BACKSPACE_WORD_MIN_INTERVAL)
+        }
+        private const val BACKSPACE_WORD_LOOKBACK = 200
         private val THAI_LOCALE = Locale.forLanguageTag("th")
-        private val THAI_WORD_BREAK_ITERATOR = ThreadLocal.withInitial { BreakIterator.getWordInstance(THAI_LOCALE) }
+        private val THAI_WORD_BREAK_ITERATOR = object : ThreadLocal<BreakIterator>() {
+            override fun initialValue(): BreakIterator = BreakIterator.getWordInstance(THAI_LOCALE)
+        }
+        private val CURSOR_PATTERN = java.util.regex.Pattern.compile("%cursor(\\d+)%")
+
+        /**
+         * Index where the word before the end of [text] starts, including whitespace and punctuation
+         * after it, but keeping the whitespace before it (so "one two " -> "one ").
+         */
+        internal fun getStartOfPreviousWord(text: String): Int {
+            var i = text.length
+            fun skipWhile(predicate: (Int) -> Boolean) {
+                while (i > 0) {
+                    val cp = Character.codePointBefore(text, i)
+                    if (!predicate(cp)) break
+                    i -= Character.charCount(cp)
+                }
+            }
+            skipWhile { Character.isWhitespace(it) }
+            skipWhile { !Character.isLetterOrDigit(it) && !Character.isWhitespace(it) }
+            skipWhile { Character.isLetterOrDigit(it) }
+            return i
+        }
 
         fun isSpaceStrippingPunctuation(codePoint: Int): Boolean {
             return codePoint == '.'.code

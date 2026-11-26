@@ -15,6 +15,7 @@ import helium314.keyboard.settings.SettingsWithoutKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -23,7 +24,7 @@ import kotlinx.coroutines.launch
  */
 object ProofreadHelper {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val scope = CoroutineScope(Dispatchers.IO)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     
     // Track current operation for cancellation
     private var currentJob: Job? = null
@@ -55,6 +56,10 @@ object ProofreadHelper {
                 // Toast removed as visual feedback (stopping animation) is sufficient
             }
         }
+    }
+
+    fun cancelCurrentJob() {
+        cancelCurrentOperation()
     }
     
     private fun performAsyncOperation(
@@ -114,6 +119,16 @@ object ProofreadHelper {
             mainHandler.post {
                 KeyboardSwitcher.getInstance().showToast(
                     context.getString(noTextErrorResId),
+                    true
+                )
+            }
+            return
+        }
+
+        if (!NetworkUtils.isNetworkAvailable(context)) {
+            mainHandler.post {
+                KeyboardSwitcher.getInstance().showToast(
+                    context.getString(R.string.voice_no_internet_warning),
                     true
                 )
             }

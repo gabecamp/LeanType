@@ -6,6 +6,7 @@
 
 package helium314.keyboard.latin
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
@@ -14,9 +15,11 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.HapticFeedbackConstants
 import android.view.View
+import androidx.annotation.RequiresApi
 import helium314.keyboard.event.HapticEvent
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.common.Constants
+import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValues
 import helium314.keyboard.latin.sound.CustomSoundManager
 import kotlin.math.max
@@ -134,13 +137,25 @@ class AudioAndHapticFeedbackManager private constructor() {
             mLastGestureVibrationTime = now
         }
 
-        // 1. Custom duration / amplitude override: If user explicitly configured duration (ms) or amplitude (%),
-        // use one-shot vibration so the intensity slider directly controls tactile amplitude.
-        // Gestures respect custom settings, clamped to 6ms and softened amplitude to avoid rumbling while scrubbing.
+        val feedbackConstant = if (isGesture) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                HapticFeedbackConstants.SEGMENT_TICK
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                HapticFeedbackConstants.TEXT_HANDLE_MOVE
+            } else {
+                HapticFeedbackConstants.KEYBOARD_TAP
+            }
+        } else {
+            hapticEvent.feedbackConstant
+        }
+
+        val hapticEngine = settings.mHapticEngine
         val allowDuration = hapticEvent.allowCustomDuration || isGesture
         val hasCustomDuration = settings.mKeypressVibrationDuration >= 0
         val hasCustomAmplitude = settings.mKeypressVibrationAmplitude >= 0
-        if (allowDuration && (hasCustomDuration || hasCustomAmplitude)) {
+
+        // 1. One-shot engine override: If user selected legacy one-shot, use timed pulse directly
+        if (hapticEngine == Settings.HAPTIC_ENGINE_ONESHOT) {
             val duration = if (isGesture) {
                 if (hasCustomDuration) settings.mKeypressVibrationDuration.toLong().coerceAtMost(6L) else 5L
             } else {
@@ -155,7 +170,38 @@ class AudioAndHapticFeedbackManager private constructor() {
             return
         }
 
-        // 2. Modern Primitive Haptics (API 30+) for System Default tactile feedback
+        // 2. Native system view haptics: when engine is "system" (default) and duration/amplitude are default,
+        // prioritize view.performHapticFeedback to trigger the hardware-tuned waveform (e.g. Pixel KEYBOARD_TAP).
+        if (hapticEngine == Settings.HAPTIC_ENGINE_SYSTEM && !hasCustomDuration && !hasCustomAmplitude) {
+            val performed = try {
+                viewToPerformHapticFeedbackOn?.performHapticFeedback(
+                    feedbackConstant,
+                    HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                ) == true
+            } catch (_: Throwable) {
+                false
+            }
+            if (performed) return
+        }
+
+        // 3. Custom duration override: If user explicitly configured duration (ms), use one-shot.
+        // Gestures respect custom settings, clamped to 6ms and softened amplitude to avoid rumbling while scrubbing.
+        if (allowDuration && hasCustomDuration) {
+            val duration = if (isGesture) {
+                settings.mKeypressVibrationDuration.toLong().coerceAtMost(6L)
+            } else {
+                settings.mKeypressVibrationDuration.toLong()
+            }
+            val amplitude = if (isGesture && settings.mKeypressVibrationAmplitude > 0) {
+                (settings.mKeypressVibrationAmplitude * 0.4f).toInt().coerceIn(1, 255)
+            } else {
+                settings.mKeypressVibrationAmplitude
+            }
+            vibrate(duration, amplitude)
+            return
+        }
+
+        // 3. Modern Primitive Haptics (API 30+) with amplitude scaling
         if (vibrator != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val primitiveId = when (hapticEvent) {
                 HapticEvent.KEY_LONG_PRESS -> VibrationEffect.Composition.PRIMITIVE_CLICK
@@ -173,7 +219,7 @@ class AudioAndHapticFeedbackManager private constructor() {
 
             if (isSupported) {
                 try {
-                    val baseScale = if (settings.mKeypressVibrationAmplitude > 0) {
+                    val baseScale = if (hasCustomAmplitude && settings.mKeypressVibrationAmplitude > 0) {
                         (settings.mKeypressVibrationAmplitude / 100f).coerceIn(0.01f, 1.0f)
                     } else {
                         1.0f
@@ -200,7 +246,7 @@ class AudioAndHapticFeedbackManager private constructor() {
             }
         }
 
-        // 3. Predefined hardware effects (API 29+)
+        // 4. Predefined hardware effects (API 29+)
         if (vibrator != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val effectId = when (hapticEvent) {
                 HapticEvent.KEY_LONG_PRESS -> VibrationEffect.EFFECT_HEAVY_CLICK
@@ -215,18 +261,7 @@ class AudioAndHapticFeedbackManager private constructor() {
             }
         }
 
-        // 4. Default system view fallback (Legacy API < 29 or total HAL fallback)
-        val feedbackConstant = if (isGesture) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                HapticFeedbackConstants.SEGMENT_TICK
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-                HapticFeedbackConstants.TEXT_HANDLE_MOVE
-            } else {
-                HapticFeedbackConstants.KEYBOARD_TAP
-            }
-        } else {
-            hapticEvent.feedbackConstant
-        }
+        // 5. Default system view fallback (Legacy API < 29 or total HAL fallback)
         try {
             viewToPerformHapticFeedbackOn?.performHapticFeedback(
                 feedbackConstant,
@@ -251,19 +286,18 @@ class AudioAndHapticFeedbackManager private constructor() {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES.O)
     private fun vibrateWithAttributes(vibrator: Vibrator, effect: VibrationEffect) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val attributes = android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_TOUCH)
                 vibrator.vibrate(effect, attributes)
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            } else {
                 val attributes = android.media.AudioAttributes.Builder()
                     .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .setUsage(android.media.AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                     .build()
                 vibrator.vibrate(effect, attributes)
-            } else {
-                vibrator.vibrate(effect)
             }
         } catch (_: Throwable) {
             try {
@@ -302,6 +336,7 @@ class AudioAndHapticFeedbackManager private constructor() {
 
     companion object {
         private const val MIN_GESTURE_HAPTIC_INTERVAL_MS = 40L
+        @SuppressLint("StaticFieldLeak") // holds the application context
         private val sInstance = AudioAndHapticFeedbackManager()
 
         fun getInstance(): AudioAndHapticFeedbackManager = sInstance

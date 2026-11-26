@@ -568,6 +568,17 @@ f""", // no newline at the end
         }
     }
 
+    @Test fun `tamil_v4 layout builds successfully`() {
+        val editorInfo = EditorInfo()
+        val subtype = SubtypeUtilsAdditional.createEmojiCapableAdditionalSubtype(Locale.forLanguageTag("ta-IN"), "tamil_v4", false)
+        val (kb, keys) = buildKeyboard(editorInfo, subtype, KeyboardId.ELEMENT_ALPHABET)
+        assertEquals(5, keys.size)
+        assertTrue(kb.sortedKeys.isNotEmpty())
+        val (kbShifted, keysShifted) = buildKeyboard(editorInfo, subtype, KeyboardId.ELEMENT_ALPHABET_MANUAL_SHIFTED)
+        assertEquals(5, keysShifted.size)
+        assertTrue(kbShifted.sortedKeys.isNotEmpty())
+    }
+
     @Test fun parseExistingLayouts() {
         val dir = File("src/main/assets/layouts")
         dir.walk().forEach {
@@ -675,6 +686,18 @@ f""", // no newline at the end
         assertTrue(qPopupLabels.contains("~"))
     }
 
+    @Test fun bengaliUnijoyPopupKeysPrioritizeLayoutOverSymbols() {
+        val subtype = SubtypeUtilsAdditional.createEmojiCapableAdditionalSubtype(Locale("bn"), "bengali_unijoy", true)
+        val (_, keys) = buildKeyboard(EditorInfo(), subtype, KeyboardId.ELEMENT_ALPHABET)
+        val allKeys = keys.flatten()
+
+        val kKey = allKeys.first { it.mLabel == "ক" }
+        assertEquals("খ", kKey.mHintLabel)
+        val kPopupLabels = kKey.mPopupKeys?.mapNotNull { it.mLabel } ?: emptyList()
+        assertEquals("খ", kPopupLabels.firstOrNull(), "Layout popup key 'খ' must precede symbols in popup keys")
+        assertTrue(kPopupLabels.contains("+"), "Symbols should still be available after layout keys")
+    }
+
     @Test fun turkishLayoutCustomMoreSymbolsAffectsButtons() {
         val customName = LayoutUtilsCustom.getLayoutName("custom_more_tr", LayoutType.MORE_SYMBOLS)
         // 12 keys in row 0 (with '[' on 11th and ']' on 12th), 11 keys in row 1, 9 keys in row 2 (with '<' on 8th and '>' on 9th)
@@ -722,6 +745,8 @@ f""", // no newline at the end
         val layoutParams = KeyboardLayoutSet.Params()
         val editorInfoField = KeyboardLayoutSet.Params::class.java.getDeclaredField("mEditorInfo").apply { isAccessible = true }
         editorInfoField.set(layoutParams, editorInfo)
+        val modeField = KeyboardLayoutSet.Params::class.java.getDeclaredField("mMode").apply { isAccessible = true }
+        modeField.setInt(layoutParams, KeyboardLayoutSet.Builder.getKeyboardMode(editorInfo))
         val subtypeField = KeyboardLayoutSet.Params::class.java.getDeclaredField("mSubtype").apply { isAccessible = true }
         subtypeField.set(layoutParams, RichInputMethodSubtype.get(subtype))
         val widthField = KeyboardLayoutSet.Params::class.java.getDeclaredField("mKeyboardWidth").apply { isAccessible = true }
@@ -736,6 +761,36 @@ f""", // no newline at the end
         builder.load(id)
         @Suppress("UNCHECKED_CAST")
         return builder.build() to keysInRowsField.get(builder) as ArrayList<ArrayList<KeyParams>>
+    }
+
+    @Test fun `arabic layout period key has diacritics hint only in text mode`() {
+        val editorInfo = EditorInfo()
+        val subtype = SubtypeUtilsAdditional.createEmojiCapableAdditionalSubtype(Locale("ar"), "arabic", true)
+        val (kb, _) = buildKeyboard(editorInfo, subtype, KeyboardId.ELEMENT_ALPHABET)
+        val periodKey = kb.sortedKeys.first { it.label == "." || it.code == Constants.CODE_PERIOD }
+        assertEquals("◌ً", periodKey.hintLabel)
+
+        // URL mode should not have a hint
+        val editorInfoUrl = EditorInfo().apply { inputType = EditorInfo.TYPE_CLASS_TEXT or EditorInfo.TYPE_TEXT_VARIATION_URI }
+        val (kbUrl, _) = buildKeyboard(editorInfoUrl, subtype, KeyboardId.ELEMENT_ALPHABET)
+        val periodKeyUrl = kbUrl.sortedKeys.first { it.label == "." || it.code == Constants.CODE_PERIOD }
+        assertEquals(null, periodKeyUrl.hintLabel)
+
+        // Symbols layout should not have a hint
+        val (kbSymbols, _) = buildKeyboard(editorInfo, subtype, KeyboardId.ELEMENT_SYMBOLS)
+        val periodKeySymbols = kbSymbols.sortedKeys.firstOrNull { it.label == "." || it.code == Constants.CODE_PERIOD }
+        assertEquals(null, periodKeySymbols?.hintLabel)
+
+        // Numpad layout should not have a hint
+        val (kbNumpad, _) = buildKeyboard(editorInfo, subtype, KeyboardId.ELEMENT_NUMPAD)
+        val periodKeyNumpad = kbNumpad.sortedKeys.firstOrNull { it.label == "." || it.code == Constants.CODE_PERIOD }
+        assertEquals(null, periodKeyNumpad?.hintLabel)
+
+        // English layout period key should not have a hint
+        val subtypeEn = SubtypeUtilsAdditional.createEmojiCapableAdditionalSubtype(Locale.ENGLISH, "qwerty", true)
+        val (kbEn, _) = buildKeyboard(editorInfo, subtypeEn, KeyboardId.ELEMENT_ALPHABET)
+        val periodKeyEn = kbEn.sortedKeys.first { it.label == "." || it.code == Constants.CODE_PERIOD }
+        assertEquals(null, periodKeyEn.hintLabel)
     }
 }
 

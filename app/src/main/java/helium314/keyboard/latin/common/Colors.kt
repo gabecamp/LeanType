@@ -85,6 +85,8 @@ interface Colors {
 
     fun applyKeyBorderRadius(drawable: Drawable?, radiusPx: Float) {
         val current = drawable?.current ?: drawable ?: return
+        if (appliedRadii[current] == radiusPx) return
+        appliedRadii[current] = radiusPx
         applyRadiusRecursive(current, radiusPx)
     }
 
@@ -101,20 +103,32 @@ interface Colors {
     }
 }
 
+private val appliedRadii = java.util.WeakHashMap<Drawable, Float>()
+
 @RequiresApi(Build.VERSION_CODES.S)
 class DynamicColors(context: Context, override val themeStyle: String, override val hasKeyBorders: Boolean, private var keyboardBackground: Drawable? = null) : Colors {
 
-    private val isNight = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    companion object {
+        fun getFreshContext(context: Context): Context =
+            try {
+                context.createConfigurationContext(context.resources.configuration)
+            } catch (_: Exception) {
+                context
+            }
+    }
 
-    private val accent = getAccent(context)
-    private val gesture = getGesture(context)
-    private val background = getBackground(context)
-    private val keyBackground = getKeyBackground(context)
-    private val functionalKey = getFunctionalKey(context)
-    private val spaceBar = getKeyBackground(context)
-    private val keyText = getKeyText(context)
-    private val keyHintText = getKeyHintText(context)
-    private val spaceBarText = getSpaceBarText(context)
+    private val freshContext = getFreshContext(context)
+    private val isNight = freshContext.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+    private val accent = getAccent(freshContext)
+    private val gesture = getGesture(freshContext)
+    private val background = getBackground(freshContext)
+    private val keyBackground = getKeyBackground(freshContext)
+    private val functionalKey = getFunctionalKey(freshContext)
+    private val spaceBar = getKeyBackground(freshContext)
+    private val keyText = getKeyText(freshContext)
+    private val keyHintText = getKeyHintText(freshContext)
+    private val spaceBarText = getSpaceBarText(freshContext)
 
     private fun isNight(context: Context) =
         context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -151,15 +165,17 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
     private fun getSpaceBarText(context: Context) = if (isNight(context)) ColorUtils.setAlphaComponent(ContextCompat.getColor(context, android.R.color.system_neutral1_50), 127)
         else ColorUtils.setAlphaComponent(getKeyText(context), 127)
 
-    override fun haveColorsChanged(context: Context) =
-        accent != getAccent(context)
-                || gesture != getGesture(context)
-                || background != getBackground(context)
-                || keyBackground != getKeyBackground(context)
-                || functionalKey != getFunctionalKey(context)
-                || keyText != getKeyText(context)
-                || keyHintText != getKeyHintText(context)
-                || spaceBarText != getSpaceBarText(context)
+    override fun haveColorsChanged(context: Context): Boolean {
+        val fresh = getFreshContext(context)
+        return accent != getAccent(fresh)
+                || gesture != getGesture(fresh)
+                || background != getBackground(fresh)
+                || keyBackground != getKeyBackground(fresh)
+                || functionalKey != getFunctionalKey(fresh)
+                || keyText != getKeyText(fresh)
+                || keyHintText != getKeyHintText(fresh)
+                || spaceBarText != getSpaceBarText(fresh)
+    }
 
     private val navBar: Int
     /** brightened or darkened variant of [background], to be used if exact background color would be
@@ -300,9 +316,7 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
         actionKeyIconColorFilter = when {
             themeStyle == STYLE_HOLO -> keyTextFilter
             // the white icon may not have enough contrast, and can't be adjusted by the user
-            // Use 0.65 as threshold (white(1.0) on light accent > 0.65 is bad)
-            // Or easier: if accent is bright, use dark icon
-            androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.5 -> colorFilter(Color.DKGRAY)
+            isLightAccent(accent, background) -> colorFilter(Color.DKGRAY)
             else -> colorFilter(Color.WHITE)
         }
     }
@@ -327,7 +341,8 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
         CLIPBOARD_SUGGESTION_BACKGROUND -> doubleAdjustedBackground
         NAVIGATION_BAR -> navBar
         MORE_SUGGESTIONS_HINT, SUGGESTED_WORD, SUGGESTION_TYPED_WORD, SUGGESTION_VALID_WORD -> adjustedKeyText
-        ACTION_KEY_ICON, TOOL_BAR_EXPAND_KEY -> Color.WHITE
+        TOOL_BAR_EXPAND_KEY -> Color.WHITE
+        ACTION_KEY_ICON -> if (isLightAccent(accent, background)) Color.DKGRAY else Color.WHITE
         EDIT_MODE_DELETE_BACKGROUND -> androidx.core.graphics.ColorUtils.blendARGB(accent, functionalKey, 0.4f)
         EDIT_MODE_FUNC_BACKGROUND -> androidx.core.graphics.ColorUtils.blendARGB(accent, functionalKey, 0.2f)
         EDIT_MODE_ALPHA_BACKGROUND -> androidx.core.graphics.ColorUtils.blendARGB(accent, functionalKey, 0.6f)
@@ -403,6 +418,21 @@ class DynamicColors(context: Context, override val themeStyle: String, override 
         if (color == ColorType.ACTION_KEY_POPUP_KEYS_BACKGROUND) {
             return if (themeStyle == STYLE_HOLO) adjustedBackground else accent
         }
+        if (color == ColorType.KEY_BACKGROUND) {
+            return if (!hasKeyBorders) (if (!isNight) adjustedFunctionalKey else functionalKey)
+            else (if (!isNight) adjustedBackground else adjustedKeyBackground)
+        }
+        if (color == ColorType.FUNCTIONAL_KEY_BACKGROUND) {
+            return if (!hasKeyBorders) (if (!isNight) adjustedFunctionalKey else functionalKey)
+            else (if (!isNight) doubleAdjustedFunctionalKey else doubleAdjustedKeyBackground)
+        }
+        if (color == ColorType.SPACE_BAR_BACKGROUND) {
+            return if (themeStyle == STYLE_HOLO) spaceBar
+            else if (!hasKeyBorders) {
+                val borderlessSpaceBar = androidx.core.graphics.ColorUtils.blendARGB(background, keyBackground, 0.45f)
+                brightenOrDarken(borderlessSpaceBar, true)
+            } else (if (!isNight) adjustedBackground else adjustedKeyBackground)
+        }
         return if (themeStyle == STYLE_HOLO) {
             accent
         } else if (isNight) {
@@ -428,6 +458,8 @@ class DefaultColors (
     private val spaceBarText: Int = keyHintText,
     private val gesture: Int = accent,
     private var keyboardBackground: Drawable? = null,
+    private val stripBackgroundOverride: Int? = null,
+    private val toolbarKeyOverride: Int? = null,
 ) : Colors {
     private val navBar: Int
     /** brightened or darkened variant of [background], to be used if exact background color would be
@@ -442,6 +474,8 @@ class DefaultColors (
     private val keyTextFilter: ColorFilter
     private val suggestionTextFilter = colorFilter(suggestionText)
     private val accentColorFilter = colorFilter(accent)
+    private val effectiveToolbarKeyColor = toolbarKeyOverride ?: suggestionText
+    private val toolbarKeyFilter = if (toolbarKeyOverride != null) colorFilter(toolbarKeyOverride) else suggestionTextFilter
 
     /** color filter for the white action key icons in material theme, switches to gray if necessary for contrast */
     private val actionKeyIconColorFilter: ColorFilter?
@@ -454,9 +488,9 @@ class DefaultColors (
     private val adjustedBackgroundStateList: ColorStateList
     private val stripBackgroundList: ColorStateList
     private val toolbarKeyStateList = activatedStateList(
-        suggestionText,
-        if (isBrightColor(suggestionText)) darken(darken(suggestionText))
-        else brighten(brighten(suggestionText))
+        effectiveToolbarKeyColor,
+        if (isBrightColor(effectiveToolbarKeyColor)) darken(darken(effectiveToolbarKeyColor))
+        else brighten(brighten(effectiveToolbarKeyColor))
     )
     private var backgroundSetupDone = false
 
@@ -473,12 +507,12 @@ class DefaultColors (
         val stripBackground: Int
         val pressedStripElementBackground: Int
         if (keyboardBackground != null || themeStyle == STYLE_HOLO) {
-            stripBackground = Color.TRANSPARENT
-            pressedStripElementBackground = if (isDarkColor(background)) 0x22ffffff // assume background is similar to the background color
+            stripBackground = stripBackgroundOverride ?: Color.TRANSPARENT
+            pressedStripElementBackground = if (isDarkColor(stripBackgroundOverride ?: background)) 0x22ffffff // assume background is similar to the background color
                 else 0x11000000
         } else {
-            stripBackground = background
-            pressedStripElementBackground = adjustedBackground
+            stripBackground = stripBackgroundOverride ?: background
+            pressedStripElementBackground = stripBackgroundOverride?.let { brightenOrDarken(it, true) } ?: adjustedBackground
         }
         stripBackgroundList = pressedStateList(pressedStripElementBackground, stripBackground)
 
@@ -515,7 +549,7 @@ class DefaultColors (
         actionKeyIconColorFilter = when {
             themeStyle == STYLE_HOLO -> keyTextFilter
             // the white icon may not have enough contrast, and can't be adjusted by the user
-            isBrightColor(accent) -> colorFilter(Color.DKGRAY)
+            isLightAccent(accent, background) -> colorFilter(Color.DKGRAY)
             else -> colorFilter(Color.WHITE)
         }
     }
@@ -536,11 +570,12 @@ class DefaultColors (
         MORE_SUGGESTIONS_WORD_BACKGROUND, MAIN_BACKGROUND -> background
         KEY_BACKGROUND -> keyBackground
         ACTION_KEY_POPUP_KEYS_BACKGROUND -> if (themeStyle == STYLE_HOLO) adjustedBackground else accent
-        STRIP_BACKGROUND -> background
+        STRIP_BACKGROUND -> stripBackgroundOverride ?: background
         NAVIGATION_BAR -> navBar
-        SUGGESTION_AUTO_CORRECT, EMOJI_CATEGORY, TOOL_BAR_KEY, TOOL_BAR_EXPAND_KEY, ONE_HANDED_MODE_BUTTON -> suggestionText
+        SUGGESTION_AUTO_CORRECT, EMOJI_CATEGORY, TOOL_BAR_EXPAND_KEY, ONE_HANDED_MODE_BUTTON -> suggestionText
+        TOOL_BAR_KEY -> toolbarKeyOverride ?: suggestionText
         MORE_SUGGESTIONS_HINT, SUGGESTED_WORD, SUGGESTION_TYPED_WORD, SUGGESTION_VALID_WORD -> adjustedSuggestionText
-        ACTION_KEY_ICON -> Color.WHITE
+        ACTION_KEY_ICON -> if (isLightAccent(accent, background)) Color.DKGRAY else Color.WHITE
         EDIT_MODE_DELETE_BACKGROUND -> androidx.core.graphics.ColorUtils.blendARGB(accent, functionalKey, 0.4f)
         EDIT_MODE_FUNC_BACKGROUND -> androidx.core.graphics.ColorUtils.blendARGB(accent, functionalKey, 0.2f)
         EDIT_MODE_ALPHA_BACKGROUND -> androidx.core.graphics.ColorUtils.blendARGB(accent, functionalKey, 0.6f)
@@ -602,7 +637,8 @@ class DefaultColors (
     private fun getColorFilter(color: ColorType): ColorFilter? = when (color) {
         EMOJI_CATEGORY_SELECTED, CLIPBOARD_PIN, SHIFT_KEY_ICON -> accentColorFilter
         KEY_TEXT, KEY_ICON -> keyTextFilter
-        REMOVE_SUGGESTION_ICON, EMOJI_CATEGORY, ONE_HANDED_MODE_BUTTON, TOOL_BAR_KEY, TOOL_BAR_EXPAND_KEY -> suggestionTextFilter
+        REMOVE_SUGGESTION_ICON, EMOJI_CATEGORY, ONE_HANDED_MODE_BUTTON, TOOL_BAR_EXPAND_KEY -> suggestionTextFilter
+        TOOL_BAR_KEY -> toolbarKeyFilter
         KEY_PREVIEW_BACKGROUND -> adjustedBackgroundFilter
         ACTION_KEY_ICON -> actionKeyIconColorFilter
         else -> colorFilter(get(color)) // create color filter (not great for performance, so the frequently used filters should be stored)
@@ -611,6 +647,15 @@ class DefaultColors (
     override fun getPressedColor(color: ColorType): Int {
         if (color == ColorType.POPUP_KEYS_BACKGROUND || color == ColorType.ACTION_KEY_POPUP_KEYS_BACKGROUND) {
             return doubleAdjustedBackground
+        }
+        if (!hasKeyBorders) {
+            if (color == ColorType.KEY_BACKGROUND || color == ColorType.FUNCTIONAL_KEY_BACKGROUND) {
+                return keyBackground
+            }
+            if (color == ColorType.SPACE_BAR_BACKGROUND) {
+                val borderlessSpaceBar = androidx.core.graphics.ColorUtils.blendARGB(background, spaceBar, 0.45f)
+                return brightenOrDarken(borderlessSpaceBar, true)
+            }
         }
         return brightenOrDarken(get(color), true)
     }
@@ -621,22 +666,67 @@ class AllColors(private val colorMap: EnumMap<ColorType, Int>, override val them
     private val stateListMap = EnumMap<ColorType, ColorStateList>(ColorType::class.java)
     private var backgroundSetupDone = false
     private val colorFilters = hashMapOf<ColorType, ColorFilter>()
-    override fun get(color: ColorType): Int = colorMap[color] ?: color.default()
+    private val toolbarKeyStateList by lazy {
+        val color = get(ColorType.TOOL_BAR_KEY)
+        activatedStateList(
+            color,
+            if (isBrightColor(color)) darken(darken(color))
+            else brighten(brighten(color))
+        )
+    }
+
+    override fun get(color: ColorType): Int {
+        if (color == ColorType.ACTION_KEY_ICON && !colorMap.containsKey(ColorType.ACTION_KEY_ICON)) {
+            val accent = get(ColorType.ACTION_KEY_BACKGROUND)
+            return if (isLightAccent(accent, get(ColorType.MAIN_BACKGROUND))) Color.DKGRAY else Color.WHITE
+        }
+        return colorMap[color] ?: color.default()
+    }
 
     override fun setColor(drawable: Drawable?, color: ColorType) {
         if (drawable == null) return
-        val colorStateList = stateListMap.getOrPut(color) { pressedStateList(brightenOrDarken(get(color), true), get(color)) }
+        val colorStateList = when (color) {
+            ColorType.MORE_SUGGESTIONS_WORD_BACKGROUND,
+            ColorType.ACTION_KEY_BACKGROUND,
+            ColorType.POPUP_KEYS_BACKGROUND,
+            ColorType.STRIP_BACKGROUND,
+            ColorType.ACTION_KEY_POPUP_KEYS_BACKGROUND -> stateListMap.getOrPut(color) {
+                pressedStateList(brightenOrDarken(get(color), true), get(color))
+            }
+            ColorType.KEY_BACKGROUND,
+            ColorType.FUNCTIONAL_KEY_BACKGROUND -> stateListMap.getOrPut(color) {
+                if (hasKeyBorders) pressedStateList(brightenOrDarken(get(color), true), get(color))
+                else pressedStateList(get(ColorType.KEY_BACKGROUND), Color.TRANSPARENT)
+            }
+            ColorType.SPACE_BAR_BACKGROUND -> stateListMap.getOrPut(color) {
+                if (hasKeyBorders) pressedStateList(brightenOrDarken(get(color), true), get(color))
+                else {
+                    val borderlessSpaceBar = androidx.core.graphics.ColorUtils.blendARGB(get(ColorType.MAIN_BACKGROUND), get(ColorType.SPACE_BAR_BACKGROUND), 0.45f)
+                    pressedStateList(brightenOrDarken(borderlessSpaceBar, true), borderlessSpaceBar)
+                }
+            }
+            ColorType.TOOL_BAR_KEY -> toolbarKeyStateList
+            else -> null // use color filter
+        }
+        if (colorStateList == null) {
+            DrawableCompat.setTintList(drawable, null)
+            drawable.colorFilter = getColorFilter(color)
+            return
+        }
         DrawableCompat.setTintMode(drawable, PorterDuff.Mode.MULTIPLY)
         DrawableCompat.setTintList(drawable, colorStateList)
     }
 
     override fun setColor(view: ImageView, color: ColorType) {
-        if (color == TOOL_BAR_KEY) {
+        if (color == ColorType.TOOL_BAR_KEY) {
             view.clearColorFilter()
             view.drawable?.let { setColor(it, color) }
             return
         }
-        view.drawable?.let { DrawableCompat.setTintList(it, null) }
+        view.drawable?.let {
+            DrawableCompat.setTintList(it, null)
+            it.colorFilter = null
+        }
         view.colorFilter = getColorFilter(color)
     }
 
@@ -644,21 +734,52 @@ class AllColors(private val colorMap: EnumMap<ColorType, Int>, override val them
         if (view.background == null)
             view.setBackgroundColor(Color.WHITE) // set white to make the color filters work
         when (color) {
-            ONE_HANDED_MODE_BUTTON -> setColor(view.background, MAIN_BACKGROUND) // button has no separate background color
-            MAIN_BACKGROUND -> {
+            ColorType.KEY_PREVIEW_BACKGROUND, ColorType.POPUP_KEYS_BACKGROUND, ColorType.MORE_SUGGESTIONS_BACKGROUND -> {
+                view.background.colorFilter = getColorFilter(color)
+            }
+            ColorType.ONE_HANDED_MODE_BUTTON -> setColor(view.background, ColorType.MAIN_BACKGROUND) // button has no separate background color
+            ColorType.MAIN_BACKGROUND -> {
                 keyboardBackground?.let { bg ->
                     view.background = bg
-                } ?: run { setColor(view.background, color) }
+                } ?: run { view.background.colorFilter = getColorFilter(color) }
             }
             else -> setColor(view.background, color)
         }
     }
 
-    private fun getColorFilter(color: ColorType) = colorFilters.getOrPut(color) { colorFilter(get(color)) }
+    private fun getColorFilter(color: ColorType) = colorFilters.getOrPut(color) {
+        val c = get(color)
+        if (color == ColorType.ACTION_KEY_ICON && !colorMap.containsKey(ColorType.ACTION_KEY_ICON)) {
+            val accent = get(ColorType.ACTION_KEY_BACKGROUND)
+            if (isLightAccent(accent, get(ColorType.MAIN_BACKGROUND))) colorFilter(Color.DKGRAY) else colorFilter(Color.WHITE)
+        } else {
+            colorFilter(c)
+        }
+    }
 
     override fun getPressedColor(color: ColorType): Int {
+        if (!hasKeyBorders) {
+            if (color == ColorType.KEY_BACKGROUND || color == ColorType.FUNCTIONAL_KEY_BACKGROUND) {
+                return get(ColorType.KEY_BACKGROUND)
+            }
+            if (color == ColorType.SPACE_BAR_BACKGROUND) {
+                val borderlessSpaceBar = androidx.core.graphics.ColorUtils.blendARGB(get(ColorType.MAIN_BACKGROUND), get(ColorType.SPACE_BAR_BACKGROUND), 0.45f)
+                return brightenOrDarken(borderlessSpaceBar, true)
+            }
+        }
         return brightenOrDarken(get(color), true)
     }
+}
+
+/**
+ * Whether the action key icon needs to be dark on [accent]. A translucent accent is judged by the color it shows
+ * on the keyboard [background] (calculateContrast throws for a translucent color, #909). Opaque accents are unchanged.
+ */
+internal fun isLightAccent(accent: Int, background: Int): Boolean {
+    val opaqueAccent = if (Color.alpha(accent) == 255) accent
+        else ColorUtils.compositeColors(accent, ColorUtils.compositeColors(background, Color.BLACK))
+    return isBrightColor(opaqueAccent) ||
+        ColorUtils.calculateContrast(Color.DKGRAY, opaqueAccent) > ColorUtils.calculateContrast(Color.WHITE, opaqueAccent)
 }
 
 private fun colorFilter(color: Int, mode: BlendModeCompat = BlendModeCompat.MODULATE): ColorFilter {

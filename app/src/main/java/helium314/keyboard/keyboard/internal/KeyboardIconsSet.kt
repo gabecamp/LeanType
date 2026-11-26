@@ -23,8 +23,8 @@ class KeyboardIconsSet private constructor() {
         val prefs = context.prefs()
         val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE)
         val defaultIds = when (iconStyle) {
-            KeyboardTheme.STYLE_HOLO -> keyboardIconsHolo
-            KeyboardTheme.STYLE_ROUNDED -> keyboardIconsRounded
+            KeyboardTheme.STYLE_HOLO -> keyboardIconsMaterial + keyboardIconsHolo
+            KeyboardTheme.STYLE_ROUNDED -> keyboardIconsMaterial + keyboardIconsRounded
             else -> keyboardIconsMaterial
         }
         val clearClipboardIconPref = prefs.getString(Settings.PREF_CLEAR_CLIPBOARD_ICON, Defaults.PREF_CLEAR_CLIPBOARD_ICON) ?: Defaults.PREF_CLEAR_CLIPBOARD_ICON
@@ -68,6 +68,10 @@ class KeyboardIconsSet private constructor() {
         iconsByName[it] ?: iconsByName[alternativeNames[it]]
     }
 
+    fun getIconResourceId(name: String?): Int? = name?.lowercase(Locale.US)?.let { name ->
+        (iconIds[name] ?: iconIds[alternativeNames[name]])?.takeIf { it != 0 }
+    }
+
     /** gets drawable from resources, with mutate (might be necessary to avoid coloring issues...) */
     fun getNewDrawable(name: String?, context: Context): Drawable? = name?.lowercase(Locale.US)?.let { name ->
         (iconIds[name] ?: iconIds[alternativeNames[name]])?.takeIf { it != 0 }?.let { ContextCompat.getDrawable(context, it)?.mutate() }
@@ -81,6 +85,7 @@ class KeyboardIconsSet private constructor() {
         const val NAME_SHIFT_KEY_SHIFTED = "shift_key_shifted"
         const val NAME_SHIFT_KEY_LOCKED = "shift_key_locked"
         const val NAME_DELETE_KEY = "delete_key"
+        const val NAME_FORWARD_DELETE_KEY = "forward_delete_key"
         const val NAME_SPACE_KEY = "space_key"
         const val NAME_SPACE_KEY_FOR_NUMBER_LAYOUT = "space_key_for_number_layout"
         const val NAME_ENTER_KEY = "enter_key"
@@ -124,14 +129,15 @@ class KeyboardIconsSet private constructor() {
             NAME_SHIFT_KEY_SHIFTED to           R.drawable.sym_keyboard_shifted_holo,
             NAME_SHIFT_KEY_LOCKED to            R.drawable.sym_keyboard_shift_lock_holo,
             NAME_DELETE_KEY to                  R.drawable.sym_keyboard_delete_holo,
+            NAME_FORWARD_DELETE_KEY to          R.drawable.sym_keyboard_forward_delete_holo,
 //            NAME_SPACE_KEY to                   null,
             NAME_ENTER_KEY to                   R.drawable.sym_keyboard_return_holo,
-//            NAME_GO_KEY to                      null,
+            NAME_GO_KEY to                      R.drawable.sym_keyboard_go_lxx,
             NAME_SEARCH_KEY to                  R.drawable.sym_keyboard_search_holo,
-//            NAME_SEND_KEY to                    null,
+            NAME_SEND_KEY to                    R.drawable.sym_keyboard_send_lxx,
             NAME_DONE_KEY to                    R.drawable.sym_keyboard_done_lxx,
-//            NAME_NEXT_KEY to                    null,
-//            NAME_PREVIOUS_KEY to                null,
+            NAME_NEXT_KEY to                    R.drawable.ic_arrow_right,
+            NAME_PREVIOUS_KEY to                R.drawable.ic_arrow_left,
             NAME_TAB_KEY to                     R.drawable.sym_keyboard_tab_holo,
             NAME_SPACE_KEY_FOR_NUMBER_LAYOUT to R.drawable.sym_keyboard_space_holo,
             NAME_SHORTCUT_KEY_DISABLED to       R.drawable.sym_keyboard_voice_off_holo,
@@ -187,6 +193,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.PROOFREAD -> R.drawable.ic_proofread
                     ToolbarKey.TRANSLATE -> R.drawable.ic_translate
                     ToolbarKey.OCR -> R.drawable.ic_ocr
+                    ToolbarKey.GIF -> R.drawable.ic_gif
+                    ToolbarKey.FONT_STYLE -> R.drawable.ic_font_style
                     ToolbarKey.CUSTOM_AI_1 -> R.drawable.ic_custom_ai_1
                     ToolbarKey.CUSTOM_AI_2 -> R.drawable.ic_custom_ai_2
                     ToolbarKey.CUSTOM_AI_3 -> R.drawable.ic_custom_ai_3
@@ -206,6 +214,7 @@ class KeyboardIconsSet private constructor() {
             NAME_SHIFT_KEY_SHIFTED to           R.drawable.sym_keyboard_shifted_lxx,
             NAME_SHIFT_KEY_LOCKED to            R.drawable.sym_keyboard_shift_lock_lxx,
             NAME_DELETE_KEY to                  R.drawable.sym_keyboard_delete_lxx,
+            NAME_FORWARD_DELETE_KEY to          R.drawable.sym_keyboard_forward_delete_lxx,
 //            NAME_SPACE_KEY to                   null,
             NAME_ENTER_KEY to                   R.drawable.sym_keyboard_return_lxx,
             NAME_GO_KEY to                      R.drawable.sym_keyboard_go_lxx,
@@ -269,6 +278,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.PROOFREAD -> R.drawable.ic_proofread
                     ToolbarKey.TRANSLATE -> R.drawable.ic_translate
                     ToolbarKey.OCR -> R.drawable.ic_ocr
+                    ToolbarKey.GIF -> R.drawable.ic_gif
+                    ToolbarKey.FONT_STYLE -> R.drawable.ic_font_style
                     ToolbarKey.CUSTOM_AI_1 -> R.drawable.ic_custom_ai_1
                     ToolbarKey.CUSTOM_AI_2 -> R.drawable.ic_custom_ai_2
                     ToolbarKey.CUSTOM_AI_3 -> R.drawable.ic_custom_ai_3
@@ -288,6 +299,7 @@ class KeyboardIconsSet private constructor() {
             NAME_SHIFT_KEY_SHIFTED to           R.drawable.sym_keyboard_shifted_rounded,
             NAME_SHIFT_KEY_LOCKED to            R.drawable.sym_keyboard_shift_lock_rounded,
             NAME_DELETE_KEY to                  R.drawable.sym_keyboard_delete_rounded,
+            NAME_FORWARD_DELETE_KEY to          R.drawable.sym_keyboard_forward_delete_rounded,
 //            NAME_SPACE_KEY to                   null,
             NAME_ENTER_KEY to                   R.drawable.sym_keyboard_return_rounded,
             NAME_GO_KEY to                      R.drawable.sym_keyboard_go_rounded,
@@ -351,6 +363,8 @@ class KeyboardIconsSet private constructor() {
                     ToolbarKey.PROOFREAD -> R.drawable.ic_proofread_rounded
                     ToolbarKey.TRANSLATE -> R.drawable.ic_translate_rounded
                     ToolbarKey.OCR -> R.drawable.ic_ocr
+                    ToolbarKey.GIF -> R.drawable.ic_gif_rounded
+                    ToolbarKey.FONT_STYLE -> R.drawable.ic_font_style_rounded
                     ToolbarKey.CUSTOM_AI_1 -> R.drawable.ic_custom_ai_1
                     ToolbarKey.CUSTOM_AI_2 -> R.drawable.ic_custom_ai_2
                     ToolbarKey.CUSTOM_AI_3 -> R.drawable.ic_custom_ai_3

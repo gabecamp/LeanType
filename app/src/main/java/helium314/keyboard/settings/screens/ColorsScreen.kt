@@ -99,15 +99,14 @@ fun ColorsScreen(
     val moreColors = KeyboardTheme.readUserMoreColors(prefs, newThemeName.text)
     val userColors = KeyboardTheme.readUserColors(prefs, newThemeName.text)
     val shownColors = if (moreColors == 2) {
-        val fallbackColors = KeyboardTheme.readUserColorTheme(
-            prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) ?: Defaults.PREF_THEME_STYLE,
-            prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS),
-        userColors, ctx, isNight, null
-        )
+        val themeStyle = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) ?: Defaults.PREF_THEME_STYLE
+        val fallbackColors = KeyboardTheme.getThemeColors(newThemeName.text, themeStyle, ctx, prefs, isNight)
         val allColors = KeyboardTheme.readUserAllColors(prefs, newThemeName.text, fallbackColors)
         ColorType.entries.map { ct ->
             val cs = ColorSetting(ct.name, null, allColors[ct] ?: ct.default())
-            val resId = colorPrefsAndResIds.firstOrNull { it.first == ct.name }?.second
+            val resId = colorPrefsAndResIds.firstOrNull {
+                it.first == ct.name || it.first.equals(ct.name, ignoreCase = true) || it.first.replace("_", "").equals(ct.name.replace("_", ""), ignoreCase = true)
+            }?.second
             if (resId != null) {
                 cs.displayName = ctx.getString(resId)
             } else {
@@ -275,19 +274,27 @@ data class SaveThoseColors(val name: String? = null, val moreColors: Int, val co
 
 val colorPrefsAndResIds = listOf(
     KeyboardTheme.COLOR_BACKGROUND to R.string.select_color_background,
+    KeyboardTheme.COLOR_STRIP_BACKGROUND to R.string.select_color_strip_background,
     KeyboardTheme.COLOR_KEYS to R.string.select_color_key_background,
     KeyboardTheme.COLOR_FUNCTIONAL_KEYS to R.string.select_color_functional_key_background,
     KeyboardTheme.COLOR_SPACEBAR to R.string.select_color_spacebar_background,
     KeyboardTheme.COLOR_TEXT to R.string.select_color_key,
     KeyboardTheme.COLOR_HINT_TEXT to R.string.select_color_key_hint,
     KeyboardTheme.COLOR_SUGGESTION_TEXT to R.string.select_color_suggestion,
+    KeyboardTheme.COLOR_TOOLBAR_KEY to R.string.select_color_toolbar_key,
     KeyboardTheme.COLOR_SPACEBAR_TEXT to R.string.select_color_spacebar_text,
     KeyboardTheme.COLOR_ACCENT to R.string.select_color_accent,
     KeyboardTheme.COLOR_GESTURE to R.string.select_color_gesture,
 )
 
 private fun getColorPrefsToHideInitially(prefs: SharedPreferences): List<String> {
-    return listOf(KeyboardTheme.COLOR_SUGGESTION_TEXT, KeyboardTheme.COLOR_SPACEBAR_TEXT, KeyboardTheme.COLOR_GESTURE) +
+    return listOf(
+        KeyboardTheme.COLOR_STRIP_BACKGROUND,
+        KeyboardTheme.COLOR_TOOLBAR_KEY,
+        KeyboardTheme.COLOR_SUGGESTION_TEXT,
+        KeyboardTheme.COLOR_SPACEBAR_TEXT,
+        KeyboardTheme.COLOR_GESTURE
+    ) +
             if (prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, false)) listOf(KeyboardTheme.COLOR_SPACEBAR_TEXT)
             else listOf(KeyboardTheme.COLOR_FUNCTIONAL_KEYS)
 }

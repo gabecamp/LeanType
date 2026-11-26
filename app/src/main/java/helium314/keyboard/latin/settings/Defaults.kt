@@ -56,7 +56,6 @@ object Defaults {
 
     const val PREF_ENABLE_SPELL_CHECKER_SERVICE = true
     const val PREF_ENABLE_CLIPBOARD_LISTENER = true
-    const val PREF_ENABLE_SMS_OTP_RECEIVER = false
     const val PREF_ENABLE_APP_SYNC_LISTENER = false
 
 
@@ -82,16 +81,33 @@ object Defaults {
     const val PREF_INLINE_EMOJI_SEARCH = true
     const val PREF_SHOW_EMOJI_DESCRIPTIONS = true
     var PREF_POPUP_ON = true
+    const val PREF_KEY_PREVIEW_WIDTH_SCALE = 1.0f
+    const val PREF_KEY_PREVIEW_HEIGHT_SCALE = 1.0f
+    const val PREF_KEY_PREVIEW_RADIUS = 5f
     const val PREF_AUTO_CORRECTION = false
     const val PREF_AUTO_CORRECT_AGGRESSIVENESS = 2
     const val PREF_EXPAND_FINE_TUNE_AUTOCORRECT = false
     const val PREF_EXPAND_FINE_TUNE_PREDICTION = false
+    const val PREF_EXPAND_FINE_TUNE_THEME = false
+    const val PREF_EXPAND_FINE_TUNE_KEY_PREVIEWS = false
+    const val PREF_EXPAND_FINE_TUNE_KEYBOARD_LAYOUT = false
+    const val PREF_EXPAND_FINE_TUNE_FOLDABLE = false
+    const val PREF_EXPAND_FINE_TUNE_HAPTICS = false
+    const val PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS = false
+    const val PREF_EXPAND_FINE_TUNE_CLIPBOARD = false
+    const val PREF_EXPAND_FINE_TUNE_TOOLBAR = false
+    const val PREF_EXPAND_FINE_TUNE_GESTURE = false
+    const val PREF_EXPAND_FINE_TUNE_SWIPES = false
+    const val PREF_EXPAND_FINE_TUNE_ADVANCED = false
     const val PREF_AUTO_CORRECT_TRIGGER = "both"
     const val PREF_MORE_AUTO_CORRECTION = false
-    const val PREF_AUTO_CORRECT_THRESHOLD = 0.185f
+    const val PREF_AUTO_CORRECT_THRESHOLD = 0.067f
     const val PREF_AUTOCORRECT_SHORTCUTS = true
     const val PREF_BACKSPACE_REVERTS_AUTOCORRECT = true
+    const val PREF_AUTO_CORRECT_INDICATOR_UNDERLINE = true
+    const val PREF_BACKSPACE_REPEAT_DELETES_WORDS = false
     const val PREF_CENTER_SUGGESTION_TEXT_TO_ENTER = false
+    const val PREF_CENTER_TYPED_WORD = false
     const val PREF_SHOW_SUGGESTIONS = true
     const val PREF_ALWAYS_SHOW_SUGGESTIONS = false
     const val PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = true
@@ -112,17 +128,23 @@ object Defaults {
             "hu${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwerty"
     const val PREF_ENABLE_SPLIT_KEYBOARD = false
     const val PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE = false
-    const val PREF_PERSIST_FLOATING_KEYBOARD = false
     const val PREF_REMEMBER_FLOATING_KEYBOARD = false
+    const val PREF_FLOATING_KEYBOARD_LANDSCAPE = false
     // ponytail: persist text edit mode default
     const val PREF_PERSIST_TEXT_EDIT_MODE = false
     // ponytail: default value to disable multi-word suggestions is false
     const val PREF_DISABLE_MULTI_WORD_SUGGESTIONS = false
-    val PREF_SPLIT_SPACER_SCALE = Array(2) { DEFAULT_SIZE_SCALE }
+    val PREF_SPLIT_SPACER_SCALE = arrayOf(DEFAULT_SIZE_SCALE, 2f)
     val PREF_KEYBOARD_HEIGHT_SCALE = arrayOf(0.77f, 0.45f)
+    val PREF_UNFOLDED_KEYBOARD_HEIGHT_SCALE = arrayOf(0.65f, 0.40f)
     val PREF_BOTTOM_PADDING_SCALE = arrayOf(1.05f, 0f)
+    val PREF_UNFOLDED_BOTTOM_PADDING_SCALE = arrayOf(0.5f, 0f)
+    const val PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED = true
     val PREF_SIDE_PADDING_SCALE = Array(4) { 0.15f }
+    val PREF_UNFOLDED_SIDE_PADDING_SCALE = arrayOf(0.5f, 0.5f, 0.15f, 0.15f)
     const val PREF_FONT_SCALE = 0.85f
+    const val PREF_SECONDARY_FONT_SCALE = 1.0f
+    const val PREF_CLIPBOARD_FONT_SCALE = 1.0f
     const val PREF_EMOJI_FONT_SCALE = DEFAULT_SIZE_SCALE
     const val PREF_EMOJI_KEY_FIT = true
     const val PREF_EMOJI_SKIN_TONE = ""
@@ -132,6 +154,7 @@ object Defaults {
     const val PREF_VERTICAL_SWIPE_THRESHOLD = 24
     const val PREF_DELETE_SWIPE = true
     const val PREF_DELETE_SWIPE_WORD_BY_WORD = false
+    const val PREF_AUTO_PAIR_SYMBOLS = false
     const val PREF_AUTOSPACE_AFTER_PUNCTUATION = false
     const val PREF_AUTOSPACE_AFTER_EMOJI = false
     const val PREF_AUTOSPACE_AFTER_SUGGESTION = true
@@ -146,19 +169,18 @@ object Defaults {
     const val PREF_NEXT_WORD_BOOST_LEVEL = "500"
     const val PREF_NEXT_WORD_STRICT_NGRAM = false
     const val PREF_IMMEDIATE_AUTO_SPACE = false
-    const val PREF_FIRST_WORD_PREDICTIONS = true
     const val PREF_SUGGEST_PUNCTUATION = false
     const val PREF_SUGGEST_CLIPBOARD_CONTENT = true
     const val PREF_SUGGESTIONS_COUNT_IN_STRIP = 3
     const val PREF_SUGGEST_SCREENSHOTS = false
     const val PREF_COMPRESS_SCREENSHOTS = true
-    const val PREF_AUTO_READ_OTP = false
     const val PREF_INLINE_MATH_CALCULATION = true
     const val PREF_GESTURE_INPUT = true
     // ponytail: gesture method default value
     const val PREF_GESTURE_METHOD = "fallback"
     const val PREF_VIBRATION_DURATION_SETTINGS = -1
     const val PREF_VIBRATION_AMPLITUDE_SETTINGS = -1
+    const val PREF_HAPTIC_ENGINE = Settings.HAPTIC_ENGINE_SYSTEM
     const val PREF_KEYPRESS_SOUND_VOLUME = -0.01f
     const val PREF_KEYPRESS_SOUND_STYLE = "system"
     const val PREF_SOUND_PITCH_SCALE = 1.0f
@@ -191,6 +213,7 @@ object Defaults {
     const val PREF_SHOW_NUMBER_ROW_IN_SYMBOLS = true
     const val PREF_COMPACT_NUMBER_ROW_IN_SYMBOLS = true
     const val PREF_LOCALIZED_NUMBER_ROW = true
+    const val PREF_LOCALIZED_NUMBERS_IN_POPUPS = true
     const val PREF_SHOW_NUMBER_ROW_HINTS = false
     const val PREF_CUSTOM_CURRENCY_KEY = ""
     const val PREF_SHOW_HINTS = true
@@ -204,9 +227,13 @@ object Defaults {
     const val PREF_MORE_POPUP_KEYS = "main"
     const val PREF_SPACE_TO_CHANGE_LANG = true
     const val PREF_LANGUAGE_SWIPE_DISTANCE = 5
+    const val PREF_FULL_KEYBOARD_SWIPE = "none"
+    const val PREF_FULL_SWIPE_SWITCH_LANGUAGE = false
     const val PREF_TOUCHPAD_SENSITIVITY = 50
     const val PREF_TOUCHPAD_FULLSCREEN = false
     const val PREF_FORCE_AUTO_CAPS = false
+    const val PREF_SHIFT_RECAPITALIZES_WORD = false
+    const val PREF_CLIPBOARD_SKIP_SENSITIVE = false
     const val PREF_OFFLINE_TEMP = 0.1f  // Lower for faster, more deterministic proofreading
     const val PREF_OFFLINE_TOP_P = 0.5f  // Lower for faster token sampling
     const val PREF_OFFLINE_TOP_K = 40
@@ -214,10 +241,12 @@ object Defaults {
     const val PREF_OFFLINE_SHOW_THINKING = false
     const val PREF_OFFLINE_SYSTEM_PROMPT = "Correct the grammar and spelling. Keep the same language as the input. Do not translate. Output only the corrected text."
     const val PREF_OFFLINE_TRANSLATE_SYSTEM_PROMPT = "Translate the following text to {lang}. Output only the translation, nothing else:\n\n"
-    const val PREF_OFFLINE_MAX_TOKENS = 64  // Accurate (64 tokens) default
+    const val PREF_OFFLINE_MAX_TOKENS = 512
     const val PREF_OFFLINE_TRANSLATE_TARGET_LANGUAGE = "French"
     const val PREF_OFFLINE_KEEP_MODEL_LOADED = false
     const val PREF_AI_ALLOW_INSECURE_CONNECTIONS = false
+    const val PREF_OPENAI_USE_MAX_COMPLETION_TOKENS = false
+    const val PREF_OPENAI_OMIT_TEMPERATURE = false
     const val PREF_CLOUD_AI_MAX_TOKENS = 4096
     const val PREF_ENABLE_CLIPBOARD_HISTORY = true
     const val PREF_CLIPBOARD_HISTORY_RETENTION_TIME = 15 // minutes
@@ -255,14 +284,17 @@ object Defaults {
     const val PREF_ABC_AFTER_CLIP = false
     const val PREF_ABC_AFTER_SYMBOL_SPACE = true
     const val PREF_ABC_AFTER_NUMPAD_SPACE = false
+    const val PREF_ABC_ON_REOPEN = false
     const val PREF_REMOVE_REDUNDANT_POPUPS = true
     const val PREF_SPACE_BAR_TEXT = ""
     const val PREF_TIMESTAMP_FORMAT = "yyyy-MM-dd HH:mm:ss"
+    const val PREF_CUSTOM_TEXT_STYLES = ""
     const val PREF_EMOJI_RECENT_KEYS = ""
     const val PREF_LAST_SHOWN_EMOJI_CATEGORY_PAGE_ID = 0
     const val PREF_SHOW_DEBUG_SETTINGS = false
     val PREF_DEBUG_MODE = BuildConfig.DEBUG
     const val PREF_SHOW_SUGGESTION_INFOS = false
+    const val PREF_GIF_AUTOPLAY = false
     const val PREF_FORCE_NON_DISTINCT_MULTITOUCH = false
     const val PREF_SLIDING_KEY_INPUT_PREVIEW = true
     const val PREF_USER_COLORS = "[]"

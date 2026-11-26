@@ -42,8 +42,10 @@ import helium314.keyboard.latin.utils.DeviceProtectedUtils
 import helium314.keyboard.latin.utils.ExecutorUtils
 import helium314.keyboard.latin.utils.LayoutUtilsCustom
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.ProofreadService
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.getActivity
+import helium314.keyboard.latin.utils.PersonalDictionaryTransfer
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.protectedPrefs
 import helium314.keyboard.settings.Setting
@@ -66,6 +68,7 @@ import helium314.keyboard.settings.FeedbackManager
 @Composable
 fun BackupRestorePreference(setting: Setting) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
+    var showApiKeyWarningDialog by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     var error: String? by rememberSaveable { mutableStateOf(null) }
     var selectedCategories by remember {
@@ -73,7 +76,10 @@ fun BackupRestorePreference(setting: Setting) {
             setOf(
                 BackupCategory.LAYOUTS,
                 BackupCategory.THEME_APPEARANCE,
-                BackupCategory.DICTIONARY_HISTORY,
+                BackupCategory.DICTIONARIES,
+                BackupCategory.PERSONAL_DICTIONARY,
+                BackupCategory.TEXT_EXPANDER,
+                BackupCategory.TYPING_HISTORY,
                 BackupCategory.CLIPBOARD,
                 BackupCategory.GENERAL_SETTINGS
             )
@@ -95,8 +101,12 @@ fun BackupRestorePreference(setting: Setting) {
                     val categories = listOf(
                         BackupCategory.LAYOUTS to R.string.backup_category_layouts,
                         BackupCategory.THEME_APPEARANCE to R.string.backup_category_theme,
-                        BackupCategory.DICTIONARY_HISTORY to R.string.backup_category_dictionary,
+                        BackupCategory.DICTIONARIES to R.string.backup_category_dictionaries,
+                        BackupCategory.PERSONAL_DICTIONARY to R.string.backup_category_personal_dictionary,
+                        BackupCategory.TEXT_EXPANDER to R.string.backup_category_text_expander,
+                        BackupCategory.TYPING_HISTORY to R.string.backup_category_typing_history,
                         BackupCategory.CLIPBOARD to R.string.backup_category_clipboard,
+                        BackupCategory.API_KEYS to R.string.backup_category_api_keys,
                         BackupCategory.GENERAL_SETTINGS to R.string.backup_category_general
                     )
                     categories.forEach { (category, stringResId) ->
@@ -106,10 +116,14 @@ fun BackupRestorePreference(setting: Setting) {
                                 .toggleable(
                                     value = selectedCategories.contains(category),
                                     onValueChange = { checked ->
-                                        selectedCategories = if (checked) {
-                                            selectedCategories + category
+                                        if (category == BackupCategory.API_KEYS && checked) {
+                                            showApiKeyWarningDialog = true
                                         } else {
-                                            selectedCategories - category
+                                            selectedCategories = if (checked) {
+                                                selectedCategories + category
+                                            } else {
+                                                selectedCategories - category
+                                            }
                                         }
                                     }
                                 )
@@ -160,6 +174,20 @@ fun BackupRestorePreference(setting: Setting) {
             }
         )
     }
+    if (showApiKeyWarningDialog) {
+        ConfirmationDialog(
+            onDismissRequest = { showApiKeyWarningDialog = false },
+            title = { Text(stringResource(R.string.backup_api_keys_warning_title)) },
+            content = {
+                Text(text = stringResource(R.string.backup_api_keys_warning_message))
+            },
+            confirmButtonText = stringResource(R.string.backup_api_keys_warning_confirm),
+            onConfirmed = {
+                showApiKeyWarningDialog = false
+                selectedCategories = selectedCategories + BackupCategory.API_KEYS
+            }
+        )
+    }
     val currentError = error
     if (currentError != null) {
         InfoDialog(
@@ -190,14 +218,16 @@ private fun backupLauncher(
             }
         }
         val protectedFilesDir = DeviceProtectedUtils.getFilesDir(ctx)
-        val protectedFilesPath = protectedFilesDir.path + File.separator
         val protectedFiles = mutableListOf<File>()
-        protectedFilesDir.walk().forEach { file ->
-            val path = file.path.replace(protectedFilesPath, "")
-            if (file.isFile && backupFilePatterns.any { path.matches(it) }) {
-                val cat = getCategoryForFilePath(path)
-                if (cat == null || selectedCategories.contains(cat)) {
-                    protectedFiles.add(file)
+        if (protectedFilesDir.canonicalPath != filesDir.canonicalPath) {
+            val protectedFilesPath = protectedFilesDir.path + File.separator
+            protectedFilesDir.walk().forEach { file ->
+                val path = file.path.replace(protectedFilesPath, "")
+                if (file.isFile && backupFilePatterns.any { path.matches(it) }) {
+                    val cat = getCategoryForFilePath(path)
+                    if (cat == null || selectedCategories.contains(cat)) {
+                        protectedFiles.add(file)
+                    }
                 }
             }
         }
@@ -206,26 +236,45 @@ private fun backupLauncher(
                 ctx.getActivity()?.contentResolver?.openOutputStream(uri)?.use { os ->
                     val zipStream = ZipOutputStream(os)
                     files.forEach {
-                        val fileStream = FileInputStream(it).buffered()
-                        zipStream.putNextEntry(ZipEntry(it.path.replace(filesPath, "")))
-                        fileStream.copyTo(zipStream, 1024)
-                        fileStream.close()
-                        zipStream.closeEntry()
+                        FileInputStream(it).buffered().use { fileStream ->
+                            zipStream.putNextEntry(ZipEntry(it.path.replace(filesPath, "")))
+                            fileStream.copyTo(zipStream, 1024)
+                            zipStream.closeEntry()
+                        }
                     }
                     protectedFiles.forEach {
-                        val fileStream = FileInputStream(it).buffered()
-                        zipStream.putNextEntry(ZipEntry(it.path.replace(protectedFilesDir.path, "unprotected")))
-                        fileStream.copyTo(zipStream, 1024)
-                        fileStream.close()
-                        zipStream.closeEntry()
+                        FileInputStream(it).buffered().use { fileStream ->
+                            zipStream.putNextEntry(ZipEntry(it.path.replace(protectedFilesDir.path, "unprotected")))
+                            fileStream.copyTo(zipStream, 1024)
+                            zipStream.closeEntry()
+                        }
                     }
                     if (selectedCategories.contains(BackupCategory.CLIPBOARD)) {
                         val dbFile = ctx.getDatabasePath(Database.NAME)
                         if (dbFile.exists()) {
-                            val fileStream = FileInputStream(dbFile).buffered()
-                            zipStream.putNextEntry(ZipEntry(Database.NAME))
-                            fileStream.copyTo(zipStream, 1024)
-                            fileStream.close()
+                            FileInputStream(dbFile).buffered().use { fileStream ->
+                                zipStream.putNextEntry(ZipEntry(Database.NAME))
+                                fileStream.copyTo(zipStream, 1024)
+                                zipStream.closeEntry()
+                            }
+                        }
+                    }
+                    if (selectedCategories.contains(BackupCategory.PERSONAL_DICTIONARY)) {
+                        // the personal dictionary is in the system user dictionary, not in the files of the app
+                        val words = PersonalDictionaryTransfer.readAll(ctx)
+                        if (words.isNotEmpty()) {
+                            zipStream.putNextEntry(ZipEntry(PersonalDictionaryTransfer.BACKUP_ENTRY_NAME))
+                            val writer = zipStream.writer(Charsets.UTF_8) // not closed, this would close the zip
+                            PersonalDictionaryTransfer.write(words.asSequence(), writer)
+                            writer.flush()
+                            zipStream.closeEntry()
+                        }
+                    }
+                    if (selectedCategories.contains(BackupCategory.API_KEYS)) {
+                        val secureSettings = ProofreadService(ctx).getSecureSettings()
+                        if (secureSettings.isNotEmpty()) {
+                            zipStream.putNextEntry(ZipEntry(API_KEYS_FILE_NAME))
+                            settingsToJsonStream(secureSettings, zipStream)
                             zipStream.closeEntry()
                         }
                     }
@@ -288,13 +337,23 @@ private fun restoreLauncher(
                         if (selectedCategories.contains(BackupCategory.LAYOUTS)) {
                             File(filesDir, "layouts").deleteRecursively()
                         }
-                        if (selectedCategories.contains(BackupCategory.DICTIONARY_HISTORY)) {
+                        if (selectedCategories.contains(BackupCategory.DICTIONARIES)) {
                             File(filesDir, "dicts").deleteRecursively()
                             File(filesDir, "blacklists").deleteRecursively()
                             File(deviceProtectedFilesDir, "blacklists").deleteRecursively()
+                        }
+                        if (selectedCategories.contains(BackupCategory.TEXT_EXPANDER)) {
+                            File(filesDir, "text_expander_images").deleteRecursively()
+                            File(deviceProtectedFilesDir, "text_expander_images").deleteRecursively()
+                            helium314.keyboard.latin.utils.TextExpanderImageUtils.clearCache()
+                        }
+                        if (selectedCategories.contains(BackupCategory.TYPING_HISTORY)) {
                             filesDir.listFiles()?.forEach {
                                 if (it.name.startsWith("UserHistoryDictionary")) it.delete()
                             }
+                        }
+                        if (selectedCategories.contains(BackupCategory.API_KEYS)) {
+                            ProofreadService(ctx).clearSecureSettings()
                         }
                         if (selectedCategories.contains(BackupCategory.THEME_APPEARANCE)) {
                             File(filesDir, "custom_font").delete()
@@ -334,6 +393,18 @@ private fun restoreLauncher(
                             } else if (entry.name == Database.NAME) {
                                 if (selectedCategories.contains(BackupCategory.CLIPBOARD)) {
                                     FileUtils.copyStreamToNewFile(zip, restoredDb)
+                                }
+                            } else if (entry.name == API_KEYS_FILE_NAME) {
+                                if (selectedCategories.contains(BackupCategory.API_KEYS)) {
+                                    val apiKeyLines = String(zip.readBytes()).split("\n")
+                                    val restoredMap = readJsonLinesToMap(apiKeyLines)
+                                    ProofreadService(ctx).restoreSecureSettings(restoredMap)
+                                }
+                            } else if (entry.name == PersonalDictionaryTransfer.BACKUP_ENTRY_NAME) {
+                                if (selectedCategories.contains(BackupCategory.PERSONAL_DICTIONARY)) {
+                                    // adds the words that are not in the user dictionary yet, existing words are kept
+                                    val words = PersonalDictionaryTransfer.parse(zip.reader(Charsets.UTF_8).buffered())
+                                    PersonalDictionaryTransfer.insert(ctx, words, skipExisting = true)
                                 }
                             } else if (entry.name == PREFS_FILE_NAME) {
                                 preferenceLines = String(zip.readBytes()).split("\n")
@@ -416,7 +487,7 @@ internal fun restoreMainPreferences(
 }
 
 @Suppress("UNCHECKED_CAST") // it is checked... but whatever (except string set, because can't check for that))
-private fun settingsToJsonStream(settings: Map<String?, Any?>, out: OutputStream) {
+private fun settingsToJsonStream(settings: Map<*, Any?>, out: OutputStream) {
     val booleans = settings.filter { it.key is String && it.value is Boolean } as Map<String, Boolean>
     val ints = settings.filter { it.key is String && it.value is Int } as Map<String, Int>
     val longs = settings.filter { it.key is String && it.value is Long } as Map<String, Long>
@@ -471,15 +542,29 @@ private fun readJsonLinesToSettings(list: List<String>, prefs: SharedPreferences
     }
 }
 
+private fun readJsonLinesToMap(list: List<String>): Map<String, Any> {
+    val result = mutableMapOf<String, Any>()
+    val i = list.iterator()
+    while (i.hasNext()) {
+        when (i.next()) {
+            "boolean settings" -> if (i.hasNext()) result.putAll(Json.decodeFromString<Map<String, Boolean>>(i.next()))
+            "int settings" -> if (i.hasNext()) result.putAll(Json.decodeFromString<Map<String, Int>>(i.next()))
+            "long settings" -> if (i.hasNext()) result.putAll(Json.decodeFromString<Map<String, Long>>(i.next()))
+            "float settings" -> if (i.hasNext()) result.putAll(Json.decodeFromString<Map<String, Float>>(i.next()))
+            "string settings" -> if (i.hasNext()) result.putAll(Json.decodeFromString<Map<String, String>>(i.next()))
+            "string set settings" -> if (i.hasNext()) result.putAll(Json.decodeFromString<Map<String, Set<String>>>(i.next()))
+        }
+    }
+    return result
+}
+
 /**
  * Auxiliary SharedPreferences files (other than the main prefs and protectedPrefs) that
  * should be included in backups. The key is the zip entry name to use, and the value
  * is the SharedPreferences instance to read from / write back into on restore.
  *
- * NOTE: This must NOT include EncryptedSharedPreferences (e.g. "gemini_prefs"), because
- * those values are encrypted with a device-bound master key and would be unreadable on
- * any other device. Plus they typically hold credentials, which we don't want in a plain
- * backup zip.
+ * NOTE: EncryptedSharedPreferences (e.g. "gemini_prefs") credentials are exported to
+ * api_keys.json when the API_KEYS category is explicitly selected by the user.
  */
 private fun auxiliaryPrefsToBackUp(ctx: android.content.Context): Map<String, SharedPreferences> =
     mapOf(
@@ -501,32 +586,47 @@ private fun restoreEntryToDir(zip: ZipInputStream, baseDir: File, entryName: Str
 private const val PREFS_FILE_NAME = "preferences.json"
 private const val PROTECTED_PREFS_FILE_NAME = "protected_preferences.json"
 private const val FLOATING_KEYBOARD_PREFS_FILE_NAME = "floating_keyboard_preferences.json"
+private const val API_KEYS_FILE_NAME = "api_keys.json"
 
-private val backupFilePatterns by lazy { listOf(
-    "blacklists${File.separator}.*\\.txt".toRegex(),
-    "layouts${File.separator}.*${LayoutUtilsCustom.CUSTOM_LAYOUT_PREFIX}+\\..{0,4}".toRegex(), // can't expect a period at the end, as this would break restoring older backups
-    "dicts${File.separator}.*${File.separator}.*user\\.dict".toRegex(),
-    "UserHistoryDictionary.*${File.separator}UserHistoryDictionary.*\\.(body|header)".toRegex(),
-    "custom_background_image.*".toRegex(),
-    "custom_font".toRegex(),
-    "custom_emoji_font".toRegex(),
+private val blacklistsRegex = "blacklists${File.separator}.*\\.txt".toRegex()
+private val textExpanderImagesRegex = "text_expander_images${File.separator}img_.*".toRegex()
+private val layoutsRegex = "layouts${File.separator}.*${LayoutUtilsCustom.CUSTOM_LAYOUT_PREFIX}+\\..{0,4}".toRegex()
+private val dictsRegex = "dicts${File.separator}.*${File.separator}.*\\.dict".toRegex()
+private val historyDictRegex = "UserHistoryDictionary.*${File.separator}UserHistoryDictionary.*\\.(body|header)".toRegex()
+private val bgImgRegex = "custom_background_image.*".toRegex()
+private val fontRegex = "custom_font".toRegex()
+private val emojiFontRegex = "custom_emoji_font".toRegex()
+
+internal val backupFilePatterns by lazy { listOf(
+    blacklistsRegex,
+    textExpanderImagesRegex,
+    layoutsRegex, // can't expect a period at the end, as this would break restoring older backups
+    dictsRegex,
+    historyDictRegex,
+    bgImgRegex,
+    fontRegex,
+    emojiFontRegex,
 ) }
 
 enum class BackupCategory {
     LAYOUTS,
     THEME_APPEARANCE,
-    DICTIONARY_HISTORY,
+    DICTIONARIES,
+    PERSONAL_DICTIONARY,
+    TEXT_EXPANDER,
+    TYPING_HISTORY,
     CLIPBOARD,
+    API_KEYS,
     GENERAL_SETTINGS
 }
 
-private fun getCategoryForPrefKey(key: String): BackupCategory {
+internal fun getCategoryForPrefKey(key: String): BackupCategory {
     if (key.startsWith("layout_")) return BackupCategory.LAYOUTS
     
     val themeKeys = setOf(
         "theme_style", "icon_style", "theme_colors", "theme_colors_night",
         "theme_key_borders", "theme_auto_day_night", "custom_icon_names",
-        "navbar_color", "font_scale", "emoji_font_scale", "narrow_key_gaps",
+        "navbar_color", "font_scale", "secondary_font_scale", "emoji_font_scale", "narrow_key_gaps",
         "narrow_key_gaps_level", "emoji_key_fit", "emoji_skin_tone", "space_bar_text"
     )
     if (themeKeys.contains(key) 
@@ -542,26 +642,27 @@ private fun getCategoryForPrefKey(key: String): BackupCategory {
     }
     
     val dictKeys = setOf(
-        "use_personalized_dicts", "block_potentially_offensive", "next_word_prediction", "first_word_prediction",
+        "use_personalized_dicts", "block_potentially_offensive", "next_word_prediction",
         "suggest_emojis", "inline_emoji_search", "show_emoji_descriptions",
         "auto_correction", "more_auto_correction", "auto_correct_threshold",
         "autocorrect_shortcuts", "backspace_reverts_autocorrect", "suggest_punctuation",
         "add_to_personal_dictionary", "add_to_personal_dict_threshold",
         "auto_correct_aggressiveness"
     )
-    if (dictKeys.contains(key) || key.startsWith("pref_text_expander_")) return BackupCategory.DICTIONARY_HISTORY
+    if (key.startsWith("pref_text_expander_")) return BackupCategory.TEXT_EXPANDER
+    if (dictKeys.contains(key)) return BackupCategory.DICTIONARIES
     
     val clipboardKeys = setOf(
         "enable_clipboard_history", "suggest_screenshots", "compress_screenshots",
         "clipboard_history_retention_time", "clipboard_history_pinned_first",
-        "clipboard_fold_pinned", "clear_clipboard_icon"
+        "clipboard_fold_pinned", "clear_clipboard_icon", "clipboard_skip_sensitive", "clipboard_font_scale"
     )
     if (clipboardKeys.contains(key)) return BackupCategory.CLIPBOARD
     
     return BackupCategory.GENERAL_SETTINGS
 }
 
-private fun getCategoryForFilePath(path: String): BackupCategory? {
+internal fun getCategoryForFilePath(path: String): BackupCategory? {
     if (path.startsWith("layouts${File.separator}") || path.contains("layouts/")) {
         return BackupCategory.LAYOUTS
     }
@@ -570,12 +671,20 @@ private fun getCategoryForFilePath(path: String): BackupCategory? {
     }
     if (path.startsWith("dicts${File.separator}") || path.startsWith("dicts/")
         || path.startsWith("blacklists${File.separator}") || path.startsWith("blacklists/")
-        || path.startsWith("UserHistoryDictionary")
     ) {
-        return BackupCategory.DICTIONARY_HISTORY
+        return BackupCategory.DICTIONARIES
+    }
+    if (path.startsWith("text_expander_images${File.separator}") || path.startsWith("text_expander_images/")) {
+        return BackupCategory.TEXT_EXPANDER
+    }
+    if (path.startsWith("UserHistoryDictionary")) {
+        return BackupCategory.TYPING_HISTORY
     }
     if (path == Database.NAME) {
         return BackupCategory.CLIPBOARD
+    }
+    if (path == API_KEYS_FILE_NAME) {
+        return BackupCategory.API_KEYS
     }
     return null
 }

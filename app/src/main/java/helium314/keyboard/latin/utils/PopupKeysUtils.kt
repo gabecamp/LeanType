@@ -4,6 +4,7 @@ package helium314.keyboard.latin.utils
 import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.internal.KeySpecParser
 import helium314.keyboard.keyboard.internal.KeyboardParams
+import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyLabel
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyLabel.rtlLabel
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.PopupSet
 import helium314.keyboard.latin.common.Constants.Separators
@@ -17,8 +18,8 @@ const val POPUP_KEYS_LABEL_DEFAULT = POPUP_KEYS_NUMBER + Separators.KV + true + 
         Separators.KV + false + Separators.ENTRY + POPUP_KEYS_LAYOUT + Separators.KV + true + Separators.ENTRY +
         POPUP_KEYS_SYMBOLS + Separators.KV + true + Separators.ENTRY + POPUP_KEYS_LANGUAGE + Separators.KV + false
 const val POPUP_KEYS_ORDER_DEFAULT = POPUP_KEYS_LANGUAGE_PRIORITY + Separators.KV + true + Separators.ENTRY + POPUP_KEYS_NUMBER +
-        Separators.KV + true + Separators.ENTRY + POPUP_KEYS_SYMBOLS + Separators.KV + true + Separators.ENTRY +
-        POPUP_KEYS_LAYOUT + Separators.KV + true + Separators.ENTRY + POPUP_KEYS_LANGUAGE + Separators.KV + true
+        Separators.KV + true + Separators.ENTRY + POPUP_KEYS_LAYOUT + Separators.KV + true + Separators.ENTRY +
+        POPUP_KEYS_SYMBOLS + Separators.KV + true + Separators.ENTRY + POPUP_KEYS_LANGUAGE + Separators.KV + true
 
 private val allPopupKeyTypes = listOf(POPUP_KEYS_NUMBER, POPUP_KEYS_LAYOUT, POPUP_KEYS_SYMBOLS, POPUP_KEYS_LANGUAGE, POPUP_KEYS_LANGUAGE_PRIORITY)
 
@@ -43,11 +44,19 @@ fun createPopupKeysArray(popupSet: PopupSet<*>?, params: KeyboardParams, label: 
     }
     if (!popupKeysDelegate.isInitialized() || popupKeys.isEmpty())
         return null
+    if (params.mId.locale.language == "fa" && label == "ا") {
+        popupKeys.remove("&")
+    }
     val fco = popupKeys.firstOrNull { it.startsWith(Key.POPUP_KEYS_FIXED_ORDER) }
-    if (fco != null && fco.substringAfter(Key.POPUP_KEYS_FIXED_ORDER).toIntOrNull() != popupKeys.size - 1) {
-        val fcoExpected = popupKeys.size - popupKeys.count { it.startsWith("!") && it.endsWith("!") } - 1
-        if (fco.substringAfter(Key.POPUP_KEYS_FIXED_ORDER).toIntOrNull() != fcoExpected)
-            popupKeys.remove(fco) // maybe rather adjust the number instead of remove?
+    if (fco != null) {
+        val actualKeyCount = popupKeys.count { !it.startsWith("!") || !it.endsWith("!") }
+        val fcoCols = fco.substringAfter(Key.POPUP_KEYS_FIXED_ORDER).toIntOrNull()
+        if (fcoCols != null && fcoCols >= actualKeyCount - 1 && fcoCols != actualKeyCount) {
+            val tmp = popupKeys.toList()
+            popupKeys.clear()
+            popupKeys.add("${Key.POPUP_KEYS_FIXED_ORDER}$actualKeyCount")
+            popupKeys.addAll(tmp.filterNot { it.startsWith(Key.POPUP_KEYS_FIXED_ORDER) })
+        }
     }
     if (popupKeys.size > 1 && (label == "(" || label == ")")) { // add fixed column order for that case (typically other variants of brackets / parentheses
         // not really fast, but no other way to add first in a LinkedHashSet
@@ -66,6 +75,12 @@ fun createPopupKeysArray(popupSet: PopupSet<*>?, params: KeyboardParams, label: 
 }
 
 fun getHintLabel(popupSet: PopupSet<*>?, params: KeyboardParams, label: String): String? {
+    if (params.mId.isAlphabetKeyboard
+        && (label == "." || label == KeyLabel.PERIOD || label == params.mLocaleKeyboardInfos.labelPeriod)
+        && params.mLocaleKeyboardInfos.labelPeriodHint != null
+    ) {
+        return params.mLocaleKeyboardInfos.labelPeriodHint
+    }
     var hintLabel: String? = null
     val sources = if (params.isHexagonal) {
         listOf(POPUP_KEYS_LAYOUT) + (params.mPopupKeyLabelSources - POPUP_KEYS_LAYOUT)
@@ -76,7 +91,10 @@ fun getHintLabel(popupSet: PopupSet<*>?, params: KeyboardParams, label: String):
         when (type) {
             POPUP_KEYS_NUMBER -> popupSet?.numberLabel?.let { hintLabel = it }
             POPUP_KEYS_LAYOUT -> popupSet?.getPopupKeyLabels(params)?.let { hintLabel = it.firstOrNull() }
-            POPUP_KEYS_SYMBOLS -> popupSet?.symbols?.let { hintLabel = it.firstOrNull() }
+            POPUP_KEYS_SYMBOLS -> popupSet?.symbols?.let {
+                val filtered = if (params.mId.locale.language == "fa" && label == "ا") it.filterNot { s -> s == "&" } else it
+                hintLabel = filtered.firstOrNull()
+            }
             POPUP_KEYS_LANGUAGE -> params.mLocaleKeyboardInfos.getPopupKeys(label)?.let { hintLabel = it.firstOrNull() }
             POPUP_KEYS_LANGUAGE_PRIORITY -> params.mLocaleKeyboardInfos.getPriorityPopupKeys(label)?.let { hintLabel = it.firstOrNull() }
         }

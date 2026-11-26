@@ -7,6 +7,7 @@ import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.Key.KeyParams
 import helium314.keyboard.keyboard.KeyboardId
+import helium314.keyboard.keyboard.internal.KeyboardBottomRowGeometry
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyData
@@ -71,17 +72,12 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
         val keysInRows = createRows(baseKeys)
         val heightRescale: Float
         if (params.mId.isEmojiClipBottomRow) {
+            val dims = KeyboardBottomRowGeometry.getDimensions(context, Settings.getValues())
+            params.mOccupiedHeight = dims.bottomRowAreaHeight
+            params.mTopPadding = 0
+            params.mBottomPadding = dims.bottomPadding
+            params.mBaseHeight = dims.bottomRowKeyHeight + params.mVerticalGap
             heightRescale = 4f
-            // params rescale is not perfect, especially mTopPadding may cause 1 pixel offsets because it's already been converted to int once
-            if (Settings.getValues().mShowsNumberRow) {
-                params.mOccupiedHeight /= 5
-                params.mBaseHeight /= 5
-                params.mTopPadding = (params.mTopPadding / 5.0).roundToInt()
-            } else {
-                params.mOccupiedHeight /= 4
-                params.mBaseHeight /= 4
-                params.mTopPadding = (params.mTopPadding / 4.0).roundToInt()
-            }
         } else if (params.isHexagonal) {
             // Hex rows keep FULL height (1/4 of mBaseHeight each).
             // The interlocking 0.75-pitch is handled in KeyboardBuilder.
@@ -331,6 +327,7 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
             baseRow.forEachIndexed { j, baseKey ->
                 if (baseKey.code == Constants.CODE_SPACE || baseKey.label == KeyLabel.SPACE || baseKey.label == " ") return@forEachIndexed
                 if (baseKey.label in nonSymbolLabels) return@forEachIndexed
+                if (!baseKey.popup.isEmpty()) return@forEachIndexed
                 val symbols = mutableListOf<String>()
                 val symbolKey = symbolsRow?.getOrNull(j)
                 if (symbolKey != null && symbolKey.code != Constants.CODE_SPACE && symbolKey.label != KeyLabel.SPACE && symbolKey.label != " " && symbolKey.label !in nonSymbolLabels) {
@@ -369,14 +366,14 @@ class KeyboardParser(private val params: KeyboardParams, private val context: Co
                             in 1..9 -> row[i] = key.copy(newLabel = localizedNumbers[number - 1], newCode = KeyCode.UNSPECIFIED, newPopup = SimplePopups(listOf(key.label)).merge(key.popup))
                         }
                     }
-                } else {
-                    // add localized numbers to popups on 0-9
+                } else if (Settings.getValues().mLocalizedNumbersInPopups) {
+                    // add localized numbers to popups on 0-9 after symbols
                     for (i in row.indices) {
                         val key = row[i]
                         val number = key.label.toIntOrNull() ?: continue
                         when (number) {
-                            0 -> row[i] = key.copy(newPopup = SimplePopups(listOf(localizedNumbers[9])).merge(key.popup))
-                            in 1..9 -> row[i] = key.copy(newPopup = SimplePopups(listOf(localizedNumbers[number - 1])).merge(key.popup))
+                            0 -> row[i] = key.copy(newPopup = key.popup.merge(SimplePopups(listOf(localizedNumbers[9]))))
+                            in 1..9 -> row[i] = key.copy(newPopup = key.popup.merge(SimplePopups(listOf(localizedNumbers[number - 1]))))
                         }
                     }
                 }

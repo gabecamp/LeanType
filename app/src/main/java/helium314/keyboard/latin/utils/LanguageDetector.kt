@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.view.textclassifier.TextClassificationManager
 import android.view.textclassifier.TextLanguage
+import helium314.keyboard.latin.common.loopOverCodePoints
 import helium314.keyboard.latin.RichInputMethodManager
 
 /**
@@ -73,7 +74,7 @@ object LanguageDetector {
         var japaneseKana = 0
         var cjkHan = 0
 
-        for (cp in text.codePoints()) {
+        loopOverCodePoints(text) { cp, _ ->
             when {
                 ScriptUtils.isLetterPartOfScript(cp, ScriptUtils.SCRIPT_TAMIL) -> tamil++
                 ScriptUtils.isLetterPartOfScript(cp, ScriptUtils.SCRIPT_MALAYALAM) -> malayalam++
@@ -97,6 +98,7 @@ object LanguageDetector {
                 (cp in 0x3040..0x309F) || (cp in 0x30A0..0x30FF) -> japaneseKana++
                 (cp in 0x4E00..0x9FFF) || (cp in 0x3400..0x4DBF) -> cjkHan++
             }
+            false
         }
 
         // Japanese takes precedence if kana is present with Han ideographs
@@ -173,18 +175,35 @@ object LanguageDetector {
             }
         }
 
-        val words = text.lowercase().split(Regex("[^\\p{L}]+")).filter { it.length >= 2 }
-        for (word in words) {
-            if (SPANISH_WORDS.contains(word)) addScore("es", 2)
-            if (FRENCH_WORDS.contains(word)) addScore("fr", 2)
-            if (GERMAN_WORDS.contains(word)) addScore("de", 2)
-            if (ITALIAN_WORDS.contains(word)) addScore("it", 2)
-            if (PORTUGUESE_WORDS.contains(word)) addScore("pt", 2)
-            if (DUTCH_WORDS.contains(word)) addScore("nl", 2)
-            if (TURKISH_WORDS.contains(word)) addScore("tr", 2)
-            if (POLISH_WORDS.contains(word)) addScore("pl", 2)
-            if (ENGLISH_WORDS.contains(word)) addScore("en", 2)
+        val textLower = text.lowercase()
+        val len = textLower.length
+        val wordBuilder = StringBuilder()
+
+        fun processWord() {
+            if (wordBuilder.length >= 2) {
+                val word = wordBuilder.toString()
+                if (SPANISH_WORDS.contains(word)) addScore("es", 2)
+                if (FRENCH_WORDS.contains(word)) addScore("fr", 2)
+                if (GERMAN_WORDS.contains(word)) addScore("de", 2)
+                if (ITALIAN_WORDS.contains(word)) addScore("it", 2)
+                if (PORTUGUESE_WORDS.contains(word)) addScore("pt", 2)
+                if (DUTCH_WORDS.contains(word)) addScore("nl", 2)
+                if (TURKISH_WORDS.contains(word)) addScore("tr", 2)
+                if (POLISH_WORDS.contains(word)) addScore("pl", 2)
+                if (ENGLISH_WORDS.contains(word)) addScore("en", 2)
+            }
+            wordBuilder.clear()
         }
+
+        for (i in 0 until len) {
+            val char = textLower[i]
+            if (char.isLetter()) {
+                wordBuilder.append(char)
+            } else {
+                processWord()
+            }
+        }
+        processWord()
 
         if (scores.isEmpty()) return null
 

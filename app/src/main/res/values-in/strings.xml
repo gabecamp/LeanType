@@ -4,12 +4,10 @@
     modified
     SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 --><resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
-    <string name="use_contacts_dict">"Cari nama kontak"</string>
     <string name="vibrate_on_keypress">Bergetar saat tombol ditekan</string>
     <string name="sound_on_keypress">"Berbunyi jika tombol ditekan"</string>
     <string name="popup_on_keypress">"Muncul saat tombol ditekan"</string>
     <string name="settings_screen_preferences">"Preferensi"</string>
-    <string name="settings_screen_gesture">"Ketikan Gestur"</string>
     <string name="settings_screen_correction">"Koreksi teks"</string>
     <string name="settings_screen_advanced">"Lanjutan"</string>
     <string name="settings_screen_theme">"Tema"</string>
@@ -18,7 +16,6 @@
     <string name="show_language_switch_key">"Tombol pengalih bahasa"</string>
     <string name="abbreviation_unit_milliseconds">%s md</string>
     <string name="settings_system_default">Sistem bawaan</string>
-    <string name="use_contacts_dict_summary">"Menggunakan nama dari Kontak untuk saran dan koreksi"</string>
     <string name="use_personalized_dicts">"Saran hasil personalisasi"</string>
     <string name="use_double_space_period">"Titik spasi ganda"</string>
     <string name="use_double_space_period_summary">"Mengetuk tombol spasi dua kali akan memasukkan titik diikuti satu spasi"</string>
@@ -32,7 +29,6 @@
     <string name="prefs_block_potentially_offensive_summary">"Jangan sarankan kata yang berpotensi menyinggung"</string>
     <string name="autocorrect">"Koreksi otomatis"</string>
     <string name="auto_correction_summary">"Bilah spasi dan tanda baca secara otomatis dikoreksi pada kata yang salah ketik"</string>
-    <string name="auto_correction_threshold_mode_off">"Mati"</string>
     <string name="auto_correction_threshold_mode_modest">"Sederhana"</string>
     <string name="auto_correction_threshold_mode_aggressive">"Agresif"</string>
     <string name="auto_correction_threshold_mode_very_aggressive">"Sangat agresif"</string>
@@ -54,7 +50,6 @@
     <string name="subtype_no_language">"Tidak ada bahasa"</string>
     <string name="subtype_emoji">"Emoji"</string>
     <string name="add">"Tambahkan"</string>
-    <string name="remove">"Hapus"</string>
     <string name="save">"Simpan"</string>
     <string name="subtype_locale">"Bahasa"</string>
     <string name="keyboard_layout_set">"Tata Letak"</string>
@@ -65,7 +60,6 @@
     <string name="prefs_enable_emoji_alt_physical_key_summary">"Tombol Alt fisik menampilkan palet emoji"</string>
     <string name="button_default">"Default"</string>
     <string name="setup_welcome_title">Selamat datang di %s</string>
-    <string name="setup_welcome_additional_description">"dengan Ketikan Gestur"</string>
     <string name="setup_start_action">"Memulai"</string>
     <string name="setup_steps_title">Menyiapkan %s</string>
     <string name="setup_step1_title">Aktifkan %s</string>
@@ -77,8 +71,6 @@
     <string name="setup_step3_title">"Selamat, Anda sudah siap!"</string>
     <string name="setup_step3_instruction">Sekarang Anda bisa mengetik di semua aplikasi favorit Anda dengan %s.</string>
     <string name="setup_finish_action">"Selesai"</string>
-    <string name="show_setup_wizard_icon">"Tampilkan ikon aplikasi"</string>
-    <string name="show_setup_wizard_icon_summary">"Menampillkan ikon aplikasi di peluncur"</string>
     <string name="dictionary_category_title">"Kamus pengaya"</string>
     <string name="dictionary_available">"Kamus yang tersedia"</string>
     <string name="settings">"Setelan"</string>
@@ -90,7 +82,6 @@
     <string name="user_dict_settings_add_shortcut_hint">"Pintasan opsional"</string>
     <string name="user_dict_settings_edit_dialog_title">"Edit kata"</string>
     <string name="user_dict_settings_all_languages">"Untuk semua bahasa"</string>
-    <string name="user_dict_settings_more_languages">"Bahasa lainnya…"</string>
     <string name="prefs_keyboard_height_scale">Skala tinggi keyboard</string>
     <string name="delete_swipe">Gestur hapus</string>
     <string name="delete_swipe_summary">Sentuh dan geser ke kiri pada tombol hapus untuk menghapus beberapa huruf/kata sekaligus</string>
@@ -107,12 +98,10 @@
     <string name="prefs_long_press_keyboard_to_change_lang">Ubah metode masukan dengan tombol spasi</string>
     <string name="incognito">Paksa mode privat</string>
     <string name="show_emoji_key">Tombol emoji</string>
-    <string name="ime_settings">Pengaturan LeanType</string>
-    <string name="settings_category_input">Masukan</string>
+    <string name="ime_settings">LeanType</string>
     <string name="settings_category_additional_keys">Tombol tambahan</string>
     <string name="settings_category_suggestions">Saran</string>
     <string name="settings_category_experimental">Percobaan</string>
-    <string name="settings_category_miscellaneous">Lainnya</string>
     <string name="settings_category_correction">Koreksi</string>
     <string name="more_keys_strip_description">Tombol lainnya</string>
     <string name="prefs_force_incognito_mode_summary">Nonaktifkan pembelajaran kata baru</string>
@@ -220,14 +209,12 @@
     <string name="add_new_dictionary_title">Tambahkan kamus dari file</string>
     <string name="button_select_language">Pilih bahasa</string>
     <string name="replace_dictionary">Ganti kamus</string>
-    <string name="remove_dictionary_message">Yakin ingin menghapus kamus bawaan pengguna \"%s\"?</string>
     <string name="add_dictionary">Pilih kamus yang akan ditambahkan. Kamus dalam format .dict dapat diunduh %s.</string>
     <string name="dictionary_link_text">di sini</string>
     <string name="available_dictionary_experimental">%s (eksperimental)</string>
     <string name="dictionary_file_error">Kesalahan: File yang dipilih bukan file kamus yang valid</string>
     <string name="dictionary_file_wrong_script">Kesalahan: skrip tidak kompatibel dengan papan ketik ini</string>
     <string name="dictionary_load_error">Gagal memuat file kamus</string>
-    <string name="user_dict_add_word_button">Tambahkan kata</string>
     <string name="theme_style">Gaya</string>
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Bulat</string>
     <string name="theme_colors_night">Warna (mode malam)</string>
@@ -250,8 +237,6 @@
 \n%3$s</string>
     <string name="no_dictionary_message">"Tanpa kamus, Anda hanya akan mendapatkan saran untuk teks yang Anda masukkan sebelumnya.&lt;br&gt;\n        Anda bisa mengunduh kamus %1$s, atau memeriksa apakah kamus untuk \"%2$s\" dapat diunduh secara langsung dari %3$s."</string>
     <string name="theme_name_black" tools:keep="@string/theme_name_black">Hitam</string>
-    <string name="setup_step3_action">Mengonfigurasi papan ketik</string>
-    <string name="no_dictionary_dont_show_again_button">Jangan tampilkan lagi</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Cerah</string>
     <string name="user_dict_settings_add_weight_value">Berat:</string>
     <string name="user_dict_word_already_present">Kata ini sudah ada dalam kamus pengguna %s. Silakan ketik kata yang lain.</string>
@@ -306,7 +291,6 @@
     <string name="layout_number_row" tools:keep="@string/layout_number_row">Baris nomor</string>
     <string name="customize_currencies">Sesuaikan mata uang</string>
     <string name="toast_msg_clipboard_copy">Konten disalin</string>
-    <string name="auto_show_toolbar">Bilah alat pertunjukan otomatis</string>
     <string name="subtype_generic_student">%s (Student)</string>
     <string name="layout_functional_keys_symbols_shifted" tools:keep="@string/layout_functional_keys_symbols_shifted">Tombol fungsi (Lebih banyak simbol)</string>
     <string name="center_suggestion_text_to_enter">Selalu gunakan saran pertengahan</string>
@@ -381,7 +365,6 @@
     <string name="label_switch_onehanded_key" tools:keep="@string/label_switch_onehanded_key">Beralih ke sisi mode satu tangan</string>
     <string name="icon_style">Ikon style</string>
     <string name="label_bin" tools:keep="@string/label_bin">bin</string>
-    <string name="custom_subtype">Subtipe khusus</string>
     <string name="settings_screen_secondary_layouts">Tata letak sekunder</string>
     <string name="discussion_section_link">Bagian Diskusi</string>
     <string name="layout_in_use">PERINGATAN: Tata letak sedang digunakan saat ini</string>
@@ -395,7 +378,7 @@
     <string name="prefs_emoji_font_scale">Skala font tampilan emoji</string>
     <string name="prefs_side_padding_scale">Skala bantalan samping</string>
     <string name="number_row_hints">Tampilkan petunjuk pada baris nomor</string>
-    <string name="prefs_language_swipe_distance">Beralih Jarak Gesek Bahasa</string>
+    <string name="prefs_language_swipe_distance">Ambang batas geser horizontal</string>
     <string name="locales_with_dict">Bahasa dengan kamus</string>
     <string name="split" tools:keep="@string/split">Keyboard terpisah</string>
     <string name="get_colors_message">Anda dapat menemukan dan berbagi warna di %s.</string>
@@ -421,7 +404,6 @@
     <string name="backspace_reverts_autocorrect">Backspace mengembalikan koreksi otomatis</string>
     <string name="prefs_emoji_skin_tone">Warna kulit emoji bawaan</string>
     <string name="prefs_emoji_skin_tone_neutral">Netral</string>
-<string name="ime_name">LeanType</string>
     <string name="suggest_emojis">Sarankan emoji</string>
     <string name="suggest_emojis_summary">Gunakan kamus emoji dalam saran normal</string>
     <string name="inline_emoji_search">Pencarian emoji sebaris</string>
@@ -433,14 +415,11 @@
     <string name="settings_category_smart_suggestions">Saran cerdas &amp; alat</string>
     <string name="settings_category_configuration">Konfigurasi</string>
     <string name="settings_category_visuals">Visual &amp; Pratinjau</string>
-    <string name="settings_category_behavior">Perilaku</string>
     <string name="settings_category_gestures_advanced">Gestur Lanjutan</string>
-    <string name="settings_category_touchpad">Touchpad</string>
     <string name="add_to_personal_dict_threshold">Ambang batas pembelajaran</string>
     <string name="add_to_personal_dict_threshold_times_1">Tambahkan setelah mengetik 1 kali</string>
     <string name="add_to_personal_dict_threshold_times_many">Tambahkan setelah mengetik %d kali</string>
     <string name="edit_blocked_words">Kata yang diblokir</string>
-    <string name="blocked_words_summary">Kelola kata yang diblokir dari saran</string>
     <string name="add_blocked_word">Blokir sebuah kata</string>
     <string name="blocked_word_already_present">Kata sudah diblokir</string>
     <string name="clear_all_blocked_words_confirmation">Apakah Anda yakin ingin membuka blokir semua kata?</string>
@@ -454,57 +433,35 @@
     <string name="physical_keyboard_shortcut_alt">Alt + Angka (Alt+1, Alt+2, Alt+3)</string>
     <string name="physical_keyboard_shortcut_ctrl">Ctrl + Angka (Ctrl+1, Ctrl+2, Ctrl+3)</string>
     <string name="physical_keyboard_shortcut_number">Tombol Angka (1, 2, 3 saat menyusun)</string>
-    <string name="large_screen_layout_note">Pengaturan di layar ini berlaku untuk tata letak layar besar</string>
     <string name="auto_correct_aggressiveness_title">Agresivitas koreksi otomatis</string>
-    <string name="auto_correct_aggressiveness_1">Sederhana</string>
-    <string name="auto_correct_aggressiveness_2">Seimbang (Default)</string>
-    <string name="auto_correct_aggressiveness_3">Agresif</string>
-    <string name="auto_correct_aggressiveness_4">Sangat agresif</string>
     <string name="auto_correct_aggressiveness_desc_1">Sederhana\nHanya mengoreksi otomatis kata dengan ejaan yang sangat mirip di kolom input standar.</string>
     <string name="auto_correct_aggressiveness_desc_2">Seimbang (Default)\nKepercayaan koreksi standar di kolom input yang didukung.</string>
     <string name="auto_correct_aggressiveness_desc_3">Agresif\nMemperluas koreksi otomatis ke lebih banyak aplikasi dan kolom teks tanpa bantuan.</string>
     <string name="auto_correct_aggressiveness_desc_4">Sangat agresif\nKoreksi tanpa syarat untuk kecocokan terdekat apa pun di semua kolom.</string>
-    <string name="fine_tune_autocorrect_title">Sesuaikan koreksi otomatis</string>
     <string name="fine_tune_autocorrect_summary">Konfigurasikan pemicu, situasi ekstra, dan ekspansi pintasan</string>
-    <string name="fine_tune_prediction_title">Sesuaikan detail prediksi</string>
     <string name="fine_tune_prediction_summary">Sesuaikan secara manual prioritas kata pribadi, kecocokan konteks, dan awal kalimat</string>
     <string name="prioritize_personal_suggestions">Prioritaskan kata pribadi &amp; yang dipelajari</string>
     <string name="prioritize_personal_suggestions_summary">Berikan prioritas skor lebih tinggi ke kamus pribadi dan kata yang dipelajari selama prediksi kata berikutnya</string>
     <string name="suggestion_balance_title">Keseimbangan saran</string>
     <string name="suggestion_balance_summary">Sesuaikan keseimbangan antara akurasi kamus dan riwayat pengetikan pribadi</string>
-    <string name="suggestion_balance_1">Fokus kamus</string>
-    <string name="suggestion_balance_2">Konservatif</string>
-    <string name="suggestion_balance_3">Seimbang (Default)</string>
-    <string name="suggestion_balance_4">Dipersonalisasi</string>
-    <string name="suggestion_balance_5">Sangat dipersonalisasi</string>
     <string name="suggestion_balance_desc_1">Fokus kamus\nMemprioritaskan kamus bahasa standar; meminimalkan kata yang dipelajari namun tidak terverifikasi.</string>
     <string name="suggestion_balance_desc_2">Konservatif\nPreferensi ringan untuk kamus standar dengan dorongan kata pribadi yang rendah.</string>
     <string name="suggestion_balance_desc_3">Seimbang (Default)\nKeseimbangan standar antara kosakata kamus dan kebiasaan mengetik pribadi.</string>
     <string name="suggestion_balance_desc_4">Dipersonalisasi\nMemprioritaskan kata dan frasa yang sering Anda ketik.</string>
     <string name="suggestion_balance_desc_5">Sangat dipersonalisasi\nSangat menyukai riwayat yang dipelajari dan kata pribadi dibandingkan kosakata standar.</string>
-    <string name="next_word_boost_level">Tingkat dorongan kata yang dipelajari</string>
-    <string name="next_word_boost_level_summary">Atur kekuatan dorongan prioritas skor untuk entri kamus yang dipelajari dan pribadi</string>
     <string name="next_word_strict_ngram">Memerlukan kecocokan konteks untuk kata yang dipelajari</string>
     <string name="next_word_strict_ngram_summary">Hanya sarankan kata yang dipelajari ketika konteks kata sebelumnya cocok</string>
     <string name="immediate_auto_space">Spasi otomatis langsung</string>
     <string name="immediate_auto_space_summary">Terapkan spasi secara instan saat memilih saran untuk mencegah penundaan pada huruf yang diketik berikutnya</string>
-    <string name="pref_foldable_mode_title">Profil layar lipat</string>
-    <string name="pref_foldable_mode_summary">Aktifkan deteksi profil layar otomatis dan penskalaan keyboard terpisah untuk perangkat lipat</string>
-    <string name="first_word_prediction">Saran kata pertama</string>
-    <string name="first_word_prediction_summary">Tampilkan saran ketika tidak ada input di awal kalimat</string>
     <string name="suggest_punctuation">Saran tanda baca</string>
     <string name="suggest_punctuation_summary">Tampilkan tanda baca ketika tidak ada saran lain yang tersedia</string>
     <string name="suggest_screenshots">Sarankan tangkapan layar terbaru</string>
     <string name="suggest_screenshots_summary">Tampilkan tangkapan layar yang baru diambil sebagai saran</string>
-    <string name="auto_read_otp">Baca OTP otomatis dari SMS</string>
-    <string name="auto_read_otp_summary">Tampilkan kode dari SMS masuk sebagai saran yang dapat Anda ketuk untuk disisipkan</string>
-    <string name="spoken_otp_suggestion">Tutup saran OTP</string>
     <string name="compress_screenshots">Kompres saran tangkapan layar</string>
     <string name="compress_screenshots_summary">Kurangi kualitas dan ukuran saran tangkapan layar untuk menghemat ruang</string>
     <string name="clipboard_history_pinned_first">Tampilkan item yang disematkan di atas</string>
     <string name="clipboard_fold_pinned">Lipat item yang disematkan secara default</string>
     <string name="clear_clipboard_icon">Ikon hapus papan klip</string>
-    <string name="clear_clipboard_icon_summary">Pilih gaya ikon untuk tombol hapus papan klip</string>
     <string name="clear_clipboard_icon_bin">Tempat sampah</string>
     <string name="clear_clipboard_icon_sweep">Sapu / Hapus semua</string>
     <string name="clear_clipboard_icon_sweep_slanted">Garis miring</string>
@@ -517,55 +474,35 @@
     <string name="clipboard_no_search_results">Tidak ada hasil yang ditemukan</string>
     <string name="clipboard_clear_all_confirmation">Apakah Anda yakin ingin menghapus semua riwayat?</string>
     <string name="clear_all">Hapus Semua</string>
-    <string name="gesture_method">Metode pengetikan gestur</string>
-    <string name="gesture_method_summary">Pilih algoritma untuk pengetikan geser</string>
-    <string name="gesture_method_native">Pustaka native (memerlukan swypelib)</string>
-    <string name="gesture_method_fallback">Mesin cadangan (Java murni)</string>
     <string name="load_gesture_library_button_download">Unduh pustaka</string>
     <string name="load_gesture_library_downloading">Mengunduh pustaka gestur…</string>
     <string name="load_gesture_library_download_success">Unduhan selesai! Memulai ulang…</string>
     <string name="load_gesture_library_download_failed">Unduhan gagal: %s</string>
     <string name="load_handwriting_plugin">Muat plugin tulisan tangan</string>
-    <string name="load_handwriting_plugin_summary">Sediakan plugin APK untuk mengaktifkan input tulisan tangan</string>
-    <string name="load_handwriting_plugin_message">Sediakan APK plugin tulisan tangan.\n\nPeringatan: memuat kode eksternal dapat menjadi risiko keamanan. Hanya gunakan plugin dari sumber yang Anda percayai.</string>
-    <string name="load_handwriting_plugin_button_load">Muat APK plugin</string>
     <string name="load_handwriting_plugin_button_delete">Hapus plugin</string>
-    <string name="load_handwriting_plugin_success">Plugin tulisan tangan berhasil diimpor</string>
     <string name="load_handwriting_plugin_failed">Gagal memuat APK plugin tulisan tangan</string>
     <string name="load_translation_plugin">Muat plugin terjemahan</string>
-    <string name="load_translation_plugin_summary">Sediakan plugin APK untuk mengaktifkan mesin terjemahan</string>
     <string name="load_translation_plugin_button_delete">Hapus plugin</string>
-    <string name="load_translation_plugin_success">Plugin terjemahan berhasil diimpor</string>
     <string name="load_translation_plugin_failed">Gagal memuat APK plugin terjemahan</string>
     <string name="load_offline_ai_plugin">Plugin AI Offline</string>
     <string name="load_offline_ai_plugin_summary">Sediakan plugin APK untuk mengaktifkan model GGUF di perangkat</string>
     <string name="load_offline_ai_plugin_button_delete">Hapus plugin</string>
-    <string name="load_offline_ai_plugin_success">Plugin AI Offline berhasil diimpor</string>
     <string name="load_offline_ai_plugin_failed">Gagal memuat APK plugin AI Offline</string>
     <string name="ocr">Pengenalan Teks (OCR)</string>
     <string name="ocr_title">Pengenalan Teks (OCR)</string>
     <string name="ocr_settings_title">Pengaturan Pengenalan Teks</string>
-    <string name="ocr_settings_summary">Ekstrak teks dari kamera dan tangkapan layar secara offline</string>
     <string name="load_ocr_plugin">Muat plugin OCR</string>
-    <string name="load_ocr_plugin_summary">Sediakan plugin APK untuk mengaktifkan pengenalan teks di perangkat</string>
     <string name="load_ocr_plugin_button_delete">Hapus plugin</string>
     <string name="load_ocr_plugin_success">Plugin OCR berhasil diimpor</string>
     <string name="load_ocr_plugin_failed">Gagal memuat APK plugin OCR</string>
     <string name="ocr_plugin_required_title">Plugin OCR Diperlukan</string>
     <string name="ocr_plugin_required_summary">Instal APK plugin Pengenalan Teks untuk mengaktifkan OCR kamera dan tangkapan layar.</string>
     <string name="ocr_plugin_open_settings">Buka Pengaturan OCR</string>
-    <string name="ocr_result_title">Teks yang Diekstrak</string>
-    <string name="ocr_insert_button">Sisipkan Teks</string>
-    <string name="ocr_retake_button">Ambil Ulang</string>
-    <string name="ocr_screenshot_button_desc">Ekstrak teks dari tangkapan layar terbaru</string>
     <string name="ocr_flash_button_desc">Alihkan flash kamera</string>
     <string name="ocr_shutter_button_desc">Tangkap teks dari kamera</string>
     <string name="ocr_camera_permission_required">Izin kamera diperlukan untuk jendela bidik OCR</string>
-    <string name="ocr_camera_start_error">Tidak dapat memulai jendela bidik kamera</string>
-    <string name="ocr_no_screenshot_found">Tidak ada tangkapan layar terbaru yang ditemukan</string>
     <string name="ocr_screenshot_load_failed">Gagal memuat gambar tangkapan layar</string>
     <string name="ocr_no_text_detected">Tidak ada teks yang terdeteksi</string>
-    <string name="ocr_processing_text">Mengenali teks…</string>
     <string name="ocr_keep_line_breaks">Pertahankan jeda baris</string>
     <string name="ocr_keep_line_breaks_summary">Pertahankan jeda baris di blok teks yang dikenali</string>
     <string name="ocr_suggest_screenshot_text">Sarankan ekstraksi teks dari tangkapan layar</string>
@@ -639,47 +576,31 @@
     <string name="compact_number_row_in_symbols_summary">Ganti baris pertama simbol alih-alih menambahkan baris terpisah</string>
     <string name="save_subtype_per_app">Ingat bahasa per aplikasi</string>
     <string name="popup_order_and_hint_source">Urutan tombol popup dan sumber petunjuk</string>
-    <string name="popup_keys_language">@string/subtype_locale</string>
     <string name="toolbar_mode">Mode bilah alat</string>
     <string name="toolbar_mode_expandable">Tombol bilah alat dan saran</string>
     <string name="toolbar_mode_toolbar_keys">Hanya tombol bilah alat</string>
     <string name="toolbar_mode_suggestion_strip">Hanya saran</string>
     <string name="toolbar_mode_hidden">Tersembunyi</string>
     <string name="toolbar_hiding_global">Sembunyikan bilah alat papan klip dan emoji juga</string>
-    <string name="paste">@android:string/paste</string>
-    <string name="copy">@android:string/copy</string>
-    <string name="cut">@android:string/cut</string>
     <string name="clipboard_search">Pencarian papan klip</string>
     <string name="download">Unduh</string>
     <string name="downloading">Mengunduh…</string>
     <string name="download_failed">Unduhan gagal</string>
     <string name="installed">Terinstal</string>
     <string name="voice_input_title">Input Suara</string>
-    <string name="offline_voice_title">Input Suara Offline</string>
-    <string name="pref_offline_voice_summary">Diktekan teks secara offline menggunakan model ucapan lokal</string>
     <string name="pref_voice_language_title">Bahasa Pengenalan Suara</string>
     <string name="voice_lang_follow_keyboard">Ikuti bahasa keyboard</string>
     <string name="voice_lang_auto_detect">Deteksi otomatis bahasa yang diucapkan</string>
-    <string name="voice_commands_title">Perintah Suara</string>
-    <string name="voice_commands_summary">Lakukan tindakan pengeditan dengan suara (misalnya &quot;baris baru&quot;, &quot;hapus kata&quot;, &quot;hapus semua&quot;, &quot;kirim&quot;)</string>
-    <string name="voice_smart_punctuation_title">Tanda Baca Lisan Cerdas</string>
-    <string name="voice_smart_punctuation_summary">Ubah kata yang diucapkan (&quot;koma&quot;, &quot;tanda tanya&quot;, &quot;titik&quot;) menjadi simbol tanda baca</string>
     <string name="voice_command_executed">Perintah suara dieksekusi</string>
     <string name="voice_status_connecting">Menghubungkan mesin ucapan…</string>
     <string name="voice_status_listening">Mendengarkan… bicaralah sekarang</string>
     <string name="voice_status_processing">Memproses…</string>
     <string name="voice_action_done">Selesai</string>
-    <string name="voice_action_cancel">Batal</string>
-    <string name="online_voice_title">Suara-ke-Teks Online</string>
-    <string name="pref_online_voice_summary">Diktekan teks secara online menggunakan penyedia AI dan model suara yang Anda konfigurasikan</string>
     <string name="voice_provider_title">Penyedia Input Suara</string>
     <string name="voice_provider_summary">Pilih bagaimana dikte suara diproses</string>
     <string name="voice_provider_offline">Input Suara Offline (Plugin)</string>
-    <string name="voice_provider_offline_summary">Suara-ke-teks Whisper di perangkat yang privat</string>
     <string name="voice_provider_online">Input Suara AI Online</string>
-    <string name="voice_provider_online_summary">Suara-ke-teks AI cloud dengan akurasi tinggi</string>
     <string name="voice_provider_third_party">Input Suara Sistem / Pihak Ketiga</string>
-    <string name="voice_provider_third_party_summary">Gunakan default sistem atau aplikasi ketik suara yang terinstal</string>
     <string name="voice_provider_none">Dinonaktifkan</string>
     <string name="voice_provider_none_summary">Matikan input suara dan sembunyikan tombol mikrofon</string>
     <string name="voice_third_party_app_title">Aplikasi Ketik Suara</string>
@@ -688,32 +609,17 @@
     <string name="voice_open_system_settings_summary">Aktifkan atau konfigurasikan aplikasi ketik suara yang terinstal di Pengaturan Android</string>
     <string name="voice_app_not_enabled">Aplikasi ketik suara terinstal tetapi tidak diaktifkan. Aktifkan di Pengaturan Android → Keyboard di layar.</string>
     <string name="voice_no_app_found">Tidak ada aplikasi ketik suara yang ditemukan. Instal aplikasi seperti FUTO Voice Input atau aktifkan Suara Offline di Pengaturan LeanType.</string>
-    <string name="numpad">@string/layout_numpad</string>
-    <string name="select_all">@android:string/selectAll</string>
     <string name="floating">Mengambang</string>
     <string name="proofread">Koreksi baca</string>
-    <string name="proofread_loading">Mengoreksi baca…</string>
-    <string name="proofread_success">Teks dikoreksi baca</string>
-    <string name="proofread_error">Koreksi baca gagal: %s</string>
-    <string name="proofread_no_text">Tidak ada teks untuk dikoreksi baca</string>
     <string name="api_error_rate_limit">Batas kecepatan tercapai. Harap tunggu sebentar dan coba lagi.</string>
     <string name="api_error_service_unavailable">Layanan sementara tidak tersedia. Silakan coba lagi nanti.</string>
-    <string name="proofread_no_api_key">Kunci API Gemini tidak diatur. Buka Pengaturan → integrasi AI.</string>
     <string name="gemini_api_key_title">Kunci API Gemini</string>
     <string name="gemini_api_key_summary">Masukkan kunci API Google Gemini Anda untuk koreksi baca</string>
     <string name="gemini_api_key_hint">Masukkan kunci API</string>
     <string name="get_api_key">Dapatkan Kunci API</string>
     <string name="gemini_model_title">Model Gemini</string>
     <string name="gemini_model_summary">Pilih model AI untuk koreksi baca</string>
-    <string name="gemini_test_api_key">Uji Kunci API</string>
     <string name="gemini_api_key_valid">Kunci API valid!</string>
-    <string name="gemini_api_key_invalid">Uji kunci API gagal: %s</string>
-    <string name="gemini_testing_api_key">Menguji kunci API…</string>
-    <string name="disable_network_title">Nonaktifkan semua akses jaringan</string>
-    <string name="disable_network_summary">Kunci internal: Memblokir semua permintaan jaringan dari aplikasi ini. Untuk mencabut izin sepenuhnya, gunakan pengaturan Info Aplikasi sistem.</string>
-    <string name="open_app_info">Buka Info Aplikasi Sistem</string>
-    <string name="open_app_info_summary">Kelola izin dan penggunaan baterai di pengaturan Android</string>
-    <string name="gemini_network_disabled">Akses jaringan dinonaktifkan di pengaturan LeanType</string>
     <string name="ai_provider_title">Penyedia AI</string>
     <string name="ai_provider_summary">Pilih layanan AI untuk koreksi baca</string>
     <string name="ai_provider_gemini">Google Gemini</string>
@@ -746,20 +652,12 @@
     <string name="ai_allow_insecure_connections_summary">Izinkan koneksi HTTP dan abaikan kesalahan sertifikat SSL. Peringatan: mengekspos input ke penyadapan jaringan lokal.</string>
     <string name="backup_category_layouts">Tata Letak</string>
     <string name="backup_category_theme">Tema &amp; Latar Belakang Kustom</string>
-    <string name="backup_category_dictionary">Kamus &amp; Riwayat Pengetikan</string>
     <string name="backup_category_clipboard">Riwayat Papan Klip</string>
     <string name="backup_category_general">Pengaturan Umum</string>
     <string name="backup_select_items">Pilih item untuk disertakan:</string>
-    <string name="config_gemini_models_endpoint">https://generativelanguage.googleapis.com/v1beta/models?key=%1$s</string>
-    <string name="config_groq_models_endpoint">https://api.groq.com/openai/v1/models</string>
-    <string name="config_default_hf_endpoint">https://api.openai.com/v1/chat/completions</string>
-    <string name="config_groq_chat_endpoint">https://api.groq.com/openai/v1/chat/completions</string>
-    <string name="config_groq_audio_transcriptions_endpoint">https://api.groq.com/openai/v1/audio/transcriptions</string>
     <string name="offline_keep_model_loaded_title">Biarkan model tetap dimuat</string>
     <string name="offline_keep_model_loaded_summary">Biarkan model AI offline di memori untuk menghindari penundaan pemuatan ulang (menggunakan lebih banyak RAM)</string>
     <string name="translate">Terjemahkan</string>
-    <string name="translate_loading">Menerjemahkan…</string>
-    <string name="translate_success">Teks diterjemahkan</string>
     <string name="translate_error">Terjemahan gagal: %s</string>
     <string name="translate_no_text">Tidak ada teks untuk diterjemahkan</string>
     <string name="translate_target_language_title">Bahasa target terjemahan</string>
@@ -773,7 +671,6 @@
     <string name="translation_engine_title">Mesin Terjemahan</string>
     <string name="translation_engine_summary">Pilih backend untuk terjemahan (Plugin atau AI)</string>
     <string name="pref_translation_mode_title">Mode Terjemahan</string>
-    <string name="pref_translation_mode_summary">Pilih antara terjemahan offline di perangkat dan terjemahan online</string>
     <string name="pref_translation_mode_auto">Otomatis (Offline lebih dulu, Online sebagai cadangan)</string>
     <string name="pref_translation_mode_offline_only">Hanya Offline (Model ML Kit di perangkat)</string>
     <string name="pref_translation_mode_online_only">Hanya Online (Google Web)</string>
@@ -793,19 +690,10 @@
     <string name="toolbar_keys_alignment_left">Kiri</string>
     <string name="toolbar_keys_alignment_center">Tengah</string>
     <string name="toolbar_keys_alignment_right">Kanan</string>
-    <string name="clipboard_keys_alignment">Perataan tombol bilah alat</string>
-    <string name="clipboard_keys_alignment_left">Kiri</string>
-    <string name="clipboard_keys_alignment_center">Tengah</string>
-    <string name="clipboard_keys_alignment_right">Kanan</string>
     <string name="toolbar_long_press_hint">Tampilkan pil petunjuk tekan lama</string>
     <string name="toolbar_long_press_hint_summary">Tampilkan pil pada tombol bilah alat yang memiliki tindakan tekan lama</string>
     <string name="prefs_popup_keys_vertical_offset">Posisi popup tekan lama</string>
     <string name="prefs_narrow_key_gaps_level">Tingkat kesempitan</string>
-    <string name="narrowness_level_low">Terkecil</string>
-    <string name="narrowness_level_medium_low">Kecil</string>
-    <string name="narrowness_level_medium">Sedang</string>
-    <string name="narrowness_level_medium_high">Besar</string>
-    <string name="narrowness_level_high">Terbesar</string>
     <string name="custom_emoji_font">Atur font emoji kustom dari file</string>
     <string name="prefs_use_system_emoji">Gunakan font emoji sistem</string>
     <string name="prefs_use_system_emoji_summary">Gunakan font emoji sistem di pengaturan dan pencarian (memulai ulang aplikasi)</string>
@@ -827,7 +715,6 @@
     <string name="prefs_keypress_sound_style_system">Default sistem</string>
     <string name="prefs_keypress_sound_style_dialog_title">Gaya Suara Tekan Tombol</string>
     <string name="sound_packs_title">Audio Tekan Tombol</string>
-    <string name="sound_pack_import_button">Impor Paket Suara</string>
     <string name="prefs_sound_acoustics_category">Akustik &amp; Pemutaran</string>
     <string name="prefs_sound_pitch_scale">Pergeseran Nada</string>
     <string name="prefs_sound_random_pitch">Variasi nada acak</string>
@@ -852,15 +739,15 @@
     <string name="key_border_radius">Radius sudut tombol</string>
     <string name="key_border_radius_functional">Radius sudut tombol fungsi</string>
     <string name="key_border_radius_action">Radius sudut tombol tindakan</string>
+    <string name="key_preview_width_scale">Lebar pop-up tombol</string>
+    <string name="key_preview_height_scale">Tinggi pop-up tombol</string>
+    <string name="key_preview_radius">Radius sudut pop-up tombol</string>
     <string name="theme_name_mint_and_pink">Mint dan Merah Muda</string>
     <string name="theme_name_leanbitlab_light">LeanBitLab Light</string>
     <string name="theme_name_leanbitlab_dark">LeanBitLab Dark</string>
-    <string name="about_sponsor_link">Sponsori proyek</string>
-    <string name="about_sponsor_link_description">Dukung pengembangan LeanType</string>
     <string name="sponsor_dialog_title">Sponsori proyek ini</string>
     <string name="sponsor_dialog_message">Proyek ini sepenuhnya digerakkan oleh komunitas dan mengandalkan donasi untuk menjaga pengembangan tetap berjalan. Jika Anda merasa keyboard ini berguna, harap pertimbangkan untuk mensponsori!</string>
     <string name="sponsor_dialog_never_show_again">Jangan tampilkan lagi</string>
-    <string name="sponsor_dialog_sponsor">Sponsor</string>
     <string name="sponsor_dialog_not_now">Tidak sekarang</string>
     <string name="about_features_link">Buka FEATURES.md</string>
     <string name="about_features_link_description">Daftar fitur utama dan manual keyboard</string>
@@ -868,13 +755,11 @@
     <string name="updates_check_title">Periksa pembaruan</string>
     <string name="updates_checking">Memeriksa pembaruan…</string>
     <string name="updates_up_to_date">Anda menggunakan versi terbaru</string>
-    <string name="updates_available">Versi baru tersedia: %s</string>
     <string name="updates_auto_check_title">Periksa pembaruan otomatis</string>
     <string name="updates_auto_check_summary">Periksa rilis baru secara berkala di latar belakang</string>
     <string name="updates_frequency_title">Frekuensi pemeriksaan</string>
-    <string name="updates_changelog_title">Catatan perubahan</string>
     <string name="updates_support_title">Dukung pengembangan</string>
-    <string name="updates_support_summary">LeanType 100% gratis, sumber terbuka, dan independen. Dukungan Anda secara langsung membantu kami melanjutkan pengembangan aktif!</string>
+    <string name="updates_support_summary" formatted="false">LeanType 100% gratis, sumber terbuka, dan independen. Dukungan Anda secara langsung membantu kami melanjutkan pengembangan aktif!</string>
     <string name="updates_github_sponsor_title">GitHub Sponsors</string>
     <string name="updates_github_sponsor_desc">Sponsori bulanan atau satu kali melalui GitHub Sponsors</string>
     <string name="updates_opencollective_title">Donasi di Open Collective</string>
@@ -888,16 +773,10 @@
     <string name="social_x">X</string>
     <string name="social_youtube">YouTube</string>
     <string name="libraries_hub_title">Pustaka</string>
-    <string name="libraries_hub_summary">Kelola pustaka pengetikan gestur, kamus, dan pustaka emoji.</string>
-    <string name="libraries_hub_gesture_title">Pustaka Pengetikan Gestur</string>
-    <string name="libraries_hub_dictionary_title">Kamus Utama</string>
     <string name="libraries_hub_emoji_title">Pustaka Emoji</string>
     <string name="libraries_hub_handwriting_title">Plugin Input Tulisan Tangan</string>
     <string name="pref_handwriting_language_title">Bahasa Tulisan Tangan</string>
-    <string name="pref_handwriting_language_summary">Pilih bahasa khusus untuk pengenalan tulisan tangan</string>
     <string name="handwriting_lang_follow_keyboard">Ikuti bahasa keyboard</string>
-    <string name="libraries_hub_dict_guide_title">Panduan Pemuatan Kamus</string>
-    <string name="libraries_hub_dict_guide_text">Untuk menambahkan kamus baru:\n1. Dapatkan file .dict untuk bahasa Anda.\n2. Ketuk &quot;Kelola Kamus&quot;.\n3. Gunakan tombol plus (+) untuk mengimpor file.</string>
     <string name="libraries_status_active">Aktif</string>
     <string name="libraries_status_not_installed">Tidak Terinstal</string>
     <string name="log_options_title">Opsi log</string>
@@ -914,7 +793,6 @@
     <string name="settings_screen_ai_integration">Integrasi AI</string>
     <string name="custom_ai_keys_title">Tombol AI Kustom</string>
     <string name="custom_ai_keys_summary">Sesuaikan tombol bilah alat bernomor dengan prompt Anda sendiri</string>
-    <string name="label_language_switch_key">@string/show_language_switch_key</string>
     <string name="space_swipe_hide_keyboard_entry">Sembunyikan keyboard</string>
     <string name="space_swipe_touchpad_mode_entry">Mode touchpad</string>
     <string name="touchpad_sensitivity">Sensitivitas touchpad</string>
@@ -927,8 +805,6 @@
     <string name="auto_show_toolbar_select_summary">Tampilkan bilah alat saat memilih teks</string>
     <string name="auto_show_toolbar_no_suggestions">Tampilkan bilah alat otomatis saat tidak ada saran</string>
     <string name="auto_show_toolbar_no_suggestions_summary">Tampilkan bilah alat saat tidak ada saran kata yang tersedia</string>
-    <string name="toolbar_swipe_down_dismiss">Geser ke bawah untuk menutup</string>
-    <string name="toolbar_swipe_down_dismiss_summary">Geser ke bawah pada bilah alat untuk menyembunyikan keyboard</string>
     <string name="auto_hide_pinned_keys">Sembunyikan tombol yang disematkan secara otomatis</string>
     <string name="auto_hide_pinned_keys_summary">Sembunyikan tombol yang disematkan saat bilah alat diperluas</string>
     <string name="remember_toolbar_state">Ingat status bilah alat</string>
@@ -938,17 +814,12 @@
     <string name="offline_model_title">Model Offline</string>
     <string name="offline_model_summary">Kelola LLM lokal</string>
     <string name="offline_max_tokens_title">Token Maks AI Offline</string>
-    <string name="offline_max_tokens_summary">Panjang maksimum koreksi yang dihasilkan</string>
     <string name="offline_max_tokens_custom_option">Kustom…</string>
     <string name="offline_max_tokens_custom_desc">Kustom (%1$d token)</string>
     <string name="offline_temp_title">Temperatur</string>
-    <string name="offline_temp_summary">Mengontrol keacakan: lebih rendah lebih fokus dan deterministik</string>
     <string name="offline_top_p_title">Top-P (Nucleus Sampling)</string>
-    <string name="offline_top_p_summary">Mengontrol keragaman kosakata: lebih rendah memotong opsi yang kurang mungkin</string>
     <string name="offline_top_k_title">Top-K</string>
-    <string name="offline_top_k_summary">Membatasi pilihan ke K token yang paling mungkin</string>
     <string name="offline_min_p_title">Min-P</string>
-    <string name="offline_min_p_summary">Ambang batas probabilitas minimum relatif terhadap token yang paling mungkin</string>
     <string name="offline_show_thinking_title">Tampilkan Pemikiran</string>
     <string name="offline_show_thinking_summary">Tampilkan proses penalaran dan token pemikiran internal jika model menghasilkannya</string>
     <string name="cloud_ai_max_tokens_title">Token Maks AI Cloud</string>
@@ -961,8 +832,6 @@
     <string name="floating_keyboard_drag_handle">Seret untuk memindahkan keyboard</string>
     <string name="floating_keyboard_resize_handle">Seret untuk mengubah ukuran keyboard</string>
     <string name="floating_keyboard_dock_handle">Sandarkan keyboard</string>
-    <string name="persist_floating_keyboard_title">Pertahankan keyboard mengambang</string>
-    <string name="persist_floating_keyboard_summary">Jangan sembunyikan keyboard mengambang saat input selesai</string>
     <string name="remember_floating_keyboard_title">Ingat mode mengambang</string>
     <string name="remember_floating_keyboard_summary">Buka kembali keyboard dalam mode mengambang saat pengetikan dimulai lagi jika sebelumnya mengambang</string>
     <string name="persist_text_edit_mode_title">Pertahankan mode pengeditan teks</string>
@@ -983,19 +852,14 @@
     <string name="text_expander_custom_shortcuts_title">Pintasan Kustom</string>
     <string name="text_expander_add_shortcut">Tambahkan Pintasan</string>
     <string name="text_expander_edit_shortcut">Edit Pintasan</string>
-    <string name="text_expander_quick_guide">💡 Panduan Fitur Cepat</string>
-    <string name="text_expander_template_placeholders_title">Placeholder Template yang Didukung:</string>
     <string name="text_expander_prefix_title">Awalan (opsional)</string>
     <string name="text_expander_shortcut_title">Pintasan (misalnya \'brb\')</string>
     <string name="text_expander_regex_pattern_title">Pola Regex</string>
     <string name="text_expander_regex_title">Ekspresi Reguler</string>
     <string name="text_expander_regex_invalid">⚠️ Pola ekspresi reguler tidak valid</string>
     <string name="text_expander_template_title">Ekspansi Template</string>
-    <string name="text_expander_template_hint">Segera kembali! atau Email saya adalah %clipboard%</string>
+    <string name="text_expander_template_hint" formatted="false">Segera kembali! atau Email saya adalah %clipboard%</string>
     <string name="text_expander_quick_placeholders_title">Placeholder Cepat (ketuk untuk menyisipkan di kursor):</string>
-    <string name="text_expander_save">Simpan</string>
-    <string name="text_expander_add">Tambahkan</string>
-    <string name="text_expander_delete">Hapus</string>
     <string name="custom_ai_keys_what_are_keywords">Apa itu Kata Kunci?</string>
     <string name="custom_ai_keys_keywords_description">Kata kunci (seperti #proofread atau #summarize) bertindak sebagai instruksi cepat untuk AI. Pilih saat mengonfigurasi tombol untuk menentukan perilakunya. Anda juga harus menambahkan prompt kustom Anda sendiri untuk membuat tombol.</string>
     <string name="custom_ai_keys_show_tags_title">Tampilkan tag di keyboard</string>
@@ -1006,13 +870,10 @@
     <string name="custom_ai_keys_prompt_label">Prompt Kustom untuk Tombol %1$d</string>
     <string name="custom_ai_keys_tag_label">Tag / Label (misalnya \'Prancis\', \'Tata Bahasa\', \'Tulis Ulang\')</string>
     <string name="custom_ai_keys_selected_functions">Fungsi Kata Kunci yang Dipilih:</string>
-    <string name="settings_category_app_profiles">Profil aplikasi</string>
     <string name="settings_category_window_modes">Mode jendela &amp; mengambang</string>
     <string name="settings_category_key_appearance">Tampilan tombol &amp; petunjuk</string>
     <string name="app_quirks_title">Profil Aplikasi</string>
     <string name="app_quirks_summary">Perilaku keyboard per aplikasi, kompatibilitas web, dan inkognito otomatis</string>
-    <string name="app_quirks_search_hint">Cari aplikasi berdasarkan nama atau paket</string>
-    <string name="app_quirks_empty">Tidak ada aplikasi yang ditemukan</string>
     <string name="app_quirks_force_web_editor">Kompatibilitas Editor Web</string>
     <string name="app_quirks_force_web_editor_summary">Paksa backspace aman-web, sinkronisasi batch, dan bypass cache untuk kolom teks</string>
     <string name="app_quirks_force_incognito">Inkognito Otomatis</string>
@@ -1030,8 +891,8 @@
     <string name="app_quirks_enter_action_next">Paksa Berikutnya</string>
     <string name="app_quirks_enter_action_done">Paksa Selesai</string>
     <string name="app_quirks_badge_web">Web</string>
-    <string name="app_quirks_badge_incognito">Inkognito</string>
-    <string name="app_quirks_badge_non_incognito">Non-Inkognito</string>
+    <string name="app_quirks_badge_incognito">Samaran</string>
+    <string name="app_quirks_badge_non_incognito">Bukan samaran</string>
     <string name="app_quirks_badge_action">Tindakan</string>
     <string name="app_quirks_badge_no_enter">Penghapusan No-Enter</string>
     <string name="app_quirks_badge_default">Profil Default</string>
@@ -1043,9 +904,9 @@
     <string name="app_quirks_allow_symbol_composing_summary">Simpan simbol seperti garis bawah di dalam kata yang sedang disusun alih-alih langsung di-commit (memperbaiki kolom variabel Tasker)</string>
     <string name="app_quirks_disable_auto_space">Nonaktifkan Spasi Otomatis</string>
     <string name="app_quirks_disable_auto_space_summary">Jangan pernah menyisipkan spasi otomatis sebelum atau setelah tanda baca dan simbol</string>
-    <string name="app_quirks_badge_direct_commit">Commit Langsung</string>
-    <string name="app_quirks_badge_symbol_composing">Penyusunan Simbol</string>
-    <string name="app_quirks_badge_no_auto_space">Tanpa Spasi Otomatis</string>
+    <string name="app_quirks_badge_direct_commit">Kirim langsung</string>
+    <string name="app_quirks_badge_symbol_composing">Penyusunan simbol</string>
+    <string name="app_quirks_badge_no_auto_space">Tanpa spasi otomatis</string>
     <string name="app_quirks_allow_type_null">Izinkan di Kolom Non-Editable</string>
     <string name="app_quirks_allow_type_null_summary">Biarkan keyboard tetap tersedia bahkan ketika aplikasi tidak menentukan kolom teks yang dapat diedit (InputType.TYPE_NULL)</string>
     <string name="app_quirks_badge_allow_type_null">TYPE_NULL</string>
@@ -1110,5 +971,799 @@
     <string name="caps_control_off">Mati</string>
     <string name="caps_control_paused_auto_cap">Disimpan aktif; memerlukan kapitalisasi otomatis</string>
     <string name="caps_control_no_uppercase">Disimpan aktif; bahasa ini tidak memiliki huruf besar</string>
-</resources>
+<string name="glide_typing_no_dict_warning_title">Kamus diperlukan untuk pengetikan geser</string>
+    <string name="glide_typing_no_dict_warning_summary">Pengetikan geser tidak dapat mengenali kata tanpa kamus terpasang. Silakan unduh atau impor kamus untuk bahasa Anda.</string>
+    <string name="glide_typing_no_dict_warning_toast">Pengetikan geser memerlukan kamus. Silakan unduh di pengaturan Kamus.</string>
+    <string name="download_dictionaries_button">Unduh kamus</string>
+    <string name="pref_voice_auto_retry_title">Coba lagi otomatis pengetikan suara yang gagal</string>
+    <string name="pref_voice_auto_retry_summary">Mencoba kembali transkripsi secara otomatis saat terjadi gangguan jaringan sementara</string>
+    <string name="voice_no_internet_warning">Tidak ada koneksi internet</string>
+    <string name="voice_retry_button">Coba lagi</string>
+    <string name="select_color_strip_background">Latar belakang bilah alat</string>
+    <string name="select_color_toolbar_key">Ikon bilah alat</string>
+    <string name="welcome_tagline">Papan ketik pribadi Anda yang dapat disesuaikan</string>
+    <string name="setup_step_previous">Sebelumnya</string>
+    <string name="setup_step3_title_languages">Pilihan Bahasa &amp; Masukan</string>
+    <string name="setup_step3_instruction_languages">Konfigurasikan bahasa pengetikan Anda.</string>
+    <string name="setup_typing_languages_title">Bahasa Pengetikan</string>
+    <string name="setup_enabled_languages_title">Bahasa yang Diaktifkan:</string>
+    <string name="setup_choose_languages_button">Pilih Bahasa</string>
+    <string name="setup_step4_title_libraries">Pustaka</string>
+    <string name="setup_step4_instruction_libraries">Unduh pustaka emoji dan gestur untuk meningkatkan pengetikan dan saran.</string>
+    <string name="setup_enable_gesture_typing">Aktifkan Pengetikan Geser</string>
+    <string name="setup_gesture_typing_summary">Geser di atas tombol untuk mengetik kata</string>
+    <string name="setup_step5_title_offline_ai">Integrasi AI Offline</string>
+    <string name="setup_step5_instruction_offline_ai">Konfigurasikan model GGUF AI di perangkat untuk pemeriksaan tata bahasa dan terjemahan lokal tanpa internet.</string>
+    <string name="setup_step5_title_cloud_ai">Integrasi AI</string>
+    <string name="setup_step5_instruction_cloud_ai">Konfigurasikan layanan cloud AI (kompatibel dengan Groq, Gemini, atau OpenAI) untuk pemeriksaan dan penulisan ulang cerdas.</string>
+    <string name="setup_offline_ai_plugin_active">Plugin aktif (versi %s)</string>
+    <string name="setup_offline_ai_plugin_needed">Diperlukan untuk inferensi GGUF di perangkat - ketuk untuk mengunduh atau memuat</string>
+    <string name="setup_gguf_model_title">Model GGUF (.gguf)</string>
+    <string name="setup_gguf_model_summary">Opsional - pilih berkas model GGUF lokal</string>
+    <string name="setup_remove_model">Hapus Model</string>
+    <string name="setup_remove_model_summary">Bongkar model dan bersihkan pilihan</string>
+    <string name="setup_offline_lite_active">Edisi Offline Lite aktif.\nTanpa proses latar belakang AI atau jejak jaringan.</string>
+    <string name="setup_step6_title_screenshots">Saran Tangkapan Layar</string>
+    <string name="setup_step6_instruction_screenshots">Sarankan tangkapan layar yang baru diambil di bilah saran. Catatan: Izin ini juga memungkinkan penyimpanan tangkapan layar ke papan klip.</string>
+    <string name="setup_step7_title_height">Tinggi Papan Ketik</string>
+    <string name="setup_step7_instruction_height" formatted="false">Sesuaikan tinggi papan ketik. Disarankan: 77% untuk tombol yang lebih persegi, 100% untuk tombol yang lebih tinggi.</string>
+    <string name="setup_step0_headline">Selamat datang di pengalaman mengetik yang lebih baik</string>
+    <string name="setup_step0_subtitle">LeanType dirancang dari awal untuk privasi, kecepatan, dan kustomisasi mendalam.</string>
+    <string name="setup_step0_feature1_title" formatted="false">100% Pribadi &amp; Aman</string>
+    <string name="setup_step0_feature1_desc">Nol telemetri, pelacakan jaringan, atau pencatatan cloud. Pengetikan Anda tetap berada di perangkat Anda.</string>
+    <string name="setup_step0_feature2_title">Sangat Dapat Disesuaikan</string>
+    <string name="setup_step0_feature2_desc">Sesuaikan tata letak, tema papan ketik, ukuran, gestur, dan pengetikan multibahasa sesuai preferensi Anda.</string>
+    <string name="setup_step0_feature3_title">Produktivitas Cerdas</string>
+    <string name="setup_step0_feature3_desc">Saran kata cepat, pengelola papan klip, masukan suara, dan pintasan pengeditan lengkap.</string>
+    <string name="text_expander_no_shortcuts_title">Belum ada pintasan yang dikonfigurasi.</string>
+    <string name="text_expander_no_shortcuts_desc">Ketuk tombol mengambang \'Tambah Pintasan\' di sudut bawah untuk membuat templat ekspansi teks cerdas pertama Anda dengan cepat.</string>
+    <string name="updates_new_update_title">Pembaruan Baru Tersedia</string>
+    <string name="updates_new_update_desc">Versi %s siap untuk dipasang</string>
+    <string name="updates_view_release">Lihat Rilis</string>
+    <string name="updates_installed_version">Terpasang: v%1$s (%2$s)</string>
+    <string name="updates_badge_update">Pembaruan</string>
+    <string name="updates_badge_latest">Terbaru</string>
+    <string name="updates_badge_current">Saat Ini</string>
+    <string name="updates_whats_new_title">Yang Baru di v%s</string>
+    <string name="updates_frequency_daily">Harian</string>
+    <string name="updates_frequency_weekly">Mingguan</string>
+    <string name="updates_frequency_monthly">Bulanan</string>
+    <string name="updates_network_error">Kesalahan jaringan saat memeriksa pembaruan</string>
+    <string name="updates_update_available">Pembaruan tersedia: %s</string>
+    <string name="sponsor_github_button">Sponsori di GitHub</string>
+    <string name="sponsor_opencollective_button">Donasi di Open Collective</string>
+    <string name="emoji_dict_download_desc">Unduh atau muat berkas kamus emoji untuk bahasa saat ini (%s) untuk mengaktifkan saran emoji.</string>
+    <string name="emoji_dict_loaded_success">Kamus emoji berhasil dimuat</string>
+    <string name="emoji_dict_load_failed">Gagal memuat kamus emoji dari berkas</string>
+    <string name="emoji_dict_download_failed">Gagal mengunduh kamus emoji</string>
+    <string name="word_learning_category">Pembelajaran kata</string>
+    <string name="dictionary_installed_on_device">Terpasang di perangkat</string>
+    <string name="dictionary_available_in_repo">Tersedia di repositori kamus</string>
+    <string name="dictionary_download_from_github">Unduh dari GitHub</string>
+    <string name="dictionary_no_active">Tidak ada kamus aktif</string>
+    <string name="downloading_in_browser_import">Mengunduh di peramban… impor kamus setelah selesai</string>
+    <string name="personal_dict_import_gboard">Impor Kamus Gboard</string>
+    <string name="personal_dict_imported_count">Berhasil mengimpor %1$d kata</string>
+    <string name="personal_dict_import_failed">Impor gagal: %1$s</string>
+    <string name="libraries_active_engines_title">Mesin &amp; Kemampuan Aktif</string>
+    <string name="libraries_storage_category_title">Penyimpanan &amp; Pemeliharaan</string>
+    <string name="libraries_documentation_title">Dokumentasi</string>
+    <string name="libraries_features_guide_title">Panduan Fitur</string>
+    <string name="libraries_features_guide_desc">Lihat panduan features.md terperinci di GitHub</string>
+    <string name="libraries_storage_cache_title">Penyimpanan &amp; Cache</string>
+    <string name="libraries_storage_cache_desc">Periksa dan hapus plugin, model offline, kamus, dan cache</string>
+    <string name="libraries_requires_android">Memerlukan Android %s</string>
+    <string name="voice_provider_online_ai">AI Online</string>
+    <string name="voice_provider_system_third_party">Sistem / Pihak Ketiga</string>
+    <string name="storage_overview_title">Ikhtisar Penyimpanan</string>
+    <string name="storage_internal_data">Data Internal</string>
+    <string name="storage_cache">Cache</string>
+    <string name="storage_total_used">Total Digunakan</string>
+    <string name="storage_clear_cache_button">Hapus Cache</string>
+    <string name="storage_prune_files_button">Pangkas File Usang</string>
+    <string name="storage_installed_plugins">Plugin Terpasang (%d)</string>
+    <string name="storage_no_plugins">Tidak ada plugin dinamis yang terpasang</string>
+    <string name="storage_translation_models">Model Terjemahan (%d)</string>
+    <string name="storage_no_translation_models">Tidak ada model terjemahan yang diunduh</string>
+    <string name="storage_handwriting_models">Model Tulisan Tangan (%d)</string>
+    <string name="storage_no_handwriting_models">Tidak ada model tulisan tangan yang diunduh</string>
+    <string name="storage_cached_dictionaries">Kamus (%d)</string>
+    <string name="storage_no_dictionaries">Tidak ada kamus tersimpan yang ditemukan</string>
+    <string name="storage_cache_temp_files">Cache &amp; Berkas Sementara (%d)</string>
+    <string name="storage_cache_clean">Cache bersih</string>
+    <string name="storage_delete_confirm_title">Konfirmasi Penghapusan</string>
+    <string name="storage_delete_confirm_message">Apakah Anda yakin ingin menghapus %1$s (%2$s) ini? Ini akan mengosongkan %3$s.</string>
+    <string name="storage_deleted_item">Dihapus %s</string>
+    <string name="storage_clear_cache_title">Hapus Cache Aplikasi</string>
+    <string name="storage_clear_cache_message">Apakah Anda yakin ingin menghapus cache unduhan sementara dan berkas persiapan? Ini tidak akan menghapus model atau pengaturan yang telah diunduh.</string>
+    <string name="storage_cache_cleared_freed">Cache dibersihkan (%s dikosongkan)</string>
+    <string name="storage_prune_confirm_title">Pangkas Berkas Redundan</string>
+    <string name="storage_prune_confirm_message">Ini akan memindai folder model duplikat redundan, berkas zip usang, dan cache kamus yang tidak digunakan serta menghapusnya dengan aman.</string>
+    <string name="storage_prune_complete_freed">Pembersihan selesai (%s dikosongkan)</string>
+    <string name="storage_button_clear">Hapus</string>
+    <string name="storage_button_prune">Pangkas</string>
+    <string name="translation_plugin_management">Manajemen Plugin</string>
+    <string name="translation_offline_models">Model Offline</string>
+    <string name="translation_engine_mlkit">Plugin Terjemahan (ML Kit)</string>
+    <string name="translation_engine_local_gguf">AI Bawaan (GGUF Lokal)</string>
+    <string name="translation_engine_cloud_ai">AI Bawaan (Gemini/Groq/OpenAI)</string>
+    <string name="translation_custom_language_button">+ Bahasa Kustom</string>
+    <string name="translation_add_custom_language_title">Tambah Bahasa Kustom</string>
+    <string name="translation_custom_lang_name_hint">Nama Bahasa (mis. Sanskerta)</string>
+    <string name="translation_custom_lang_code_hint">Kode Bahasa (mis. sa)</string>
+    <string name="translation_plugin_update_available_dialog">Pembaruan tersedia untuk plugin terjemahan!\nVersi lokal: %1$s\nVersi terbaru: %2$s\n\nApakah Anda ingin mengunduh dan memperbarui?</string>
+    <string name="translation_plugin_active_warning">Plugin terjemahan aktif (versi %s).\n\nPeringatan: memuat kode eksternal dapat menimbulkan risiko keamanan. Hanya gunakan plugin dari sumber tepercaya.</string>
+    <string name="translation_plugin_download_dialog_msg">Unduh atau muat Plugin Terjemahan LeanType resmi (APK) untuk mengaktifkan terjemahan mesin saraf offline yang didukung oleh ML Kit.\n\nPeringatan: memuat kode eksternal dapat menimbulkan risiko keamanan. Hanya gunakan plugin dari sumber tepercaya.</string>
+    <string name="translation_plugin_loaded_restarting">Plugin terjemahan dimuat. Memulai ulang...</string>
+    <string name="translation_plugin_removed_restarting">Plugin terjemahan dihapus. Memulai ulang...</string>
+    <string name="translation_plugin_open_browser_toast">Membuka rilis GitHub di peramban… unduh APK dan gunakan \'Muat dari berkas\'</string>
+    <string name="translation_import_model_title">Impor Model Terjemahan</string>
+    <string name="translation_imported_model">Model terjemahan berhasil diimpor untuk %s</string>
+    <string name="translation_import_failed">Gagal mengimpor model terjemahan</string>
+    <string name="translation_model_browser_note">Unduh model di peramban, lalu impor berkas .zip</string>
+    <string name="translation_model_app_note">Unduh di aplikasi atau impor berkas .zip</string>
+    <string name="translation_import_zip_button">Impor .zip</string>
+    <string name="translation_model_builtin">Bawaan</string>
+    <string name="translation_model_downloaded_offline_ready">Diunduh (Siap offline)</string>
+    <string name="translation_model_removed">Model %s dihapus</string>
+    <string name="translation_model_remove_failed">Gagal menghapus model</string>
+    <string name="translation_model_downloading_in_browser">Mengunduh di peramban… impor .zip setelah selesai</string>
+    <string name="translation_model_url_not_available">URL unduhan tidak tersedia</string>
+    <string name="handwriting_models_title">Model Tulisan Tangan</string>
+    <string name="handwriting_import_model_title">Impor Model Tulisan Tangan</string>
+    <string name="handwriting_import_files_button">Impor Berkas</string>
+    <string name="handwriting_browser_download_note">Unduh model di peramban, lalu impor</string>
+    <string name="handwriting_app_download_note">Unduh di aplikasi atau impor berkas</string>
+    <string name="handwriting_status_ready_full">Siap (Lengkap: Model + FST)</string>
+    <string name="handwriting_status_ready">Siap</string>
+    <string name="handwriting_status_missing_fst">Kamus tidak ada (FST)</string>
+    <string name="handwriting_status_missing_model">Model neural tidak ada</string>
+    <string name="handwriting_status_not_downloaded">Belum diunduh</string>
+    <string name="handwriting_downloaded_model">%s diunduh</string>
+    <string name="handwriting_download_failed">Pengunduhan gagal</string>
+    <string name="handwriting_imported_model">Model tulisan tangan diimpor untuk %s</string>
+    <string name="handwriting_import_failed">Gagal mengimpor berkas model</string>
+    <string name="background_services_title">Layanan Latar Belakang</string>
+    <string name="background_services_subtitle">Kelola pendengar latar belakang dan penguncian memori.</string>
+    <string name="bg_service_spellchecker_title">Layanan Pemeriksa Ejaan</string>
+    <string name="bg_service_spellchecker_desc">Pemeriksa ejaan sistem &amp; cache kamus.</string>
+    <string name="bg_service_spellchecker_stopped">Pemeriksa ejaan dihentikan &amp; memori dikosongkan</string>
+    <string name="bg_service_clipboard_title">Pendengar Papan Klip</string>
+    <string name="bg_service_clipboard_desc">Mendengarkan perubahan papan klip utama sistem.</string>
+    <string name="bg_service_clipboard_stopped">Pendengar papan klip dihentikan</string>
+    <string name="bg_service_appsync_title">Sinkronisasi Peluncur Aplikasi</string>
+    <string name="bg_service_appsync_desc">Memantau pemasangan aplikasi untuk saran nama aplikasi.</string>
+    <string name="bg_service_appsync_stopped">Pendengar sinkronisasi aplikasi dihentikan</string>
+    <string name="bg_service_stop_free_memory">Hentikan &amp; Kosongkan Memori</string>
+    <string name="status_active">AKTIF</string>
+    <string name="status_listening">MENDENGARKAN</string>
+    <string name="status_disabled">DINONAKTIFKAN</string>
+    <string name="custom_ai_1">AI Kustom 1</string>
+    <string name="custom_ai_2">AI Kustom 2</string>
+    <string name="custom_ai_3">AI Kustom 3</string>
+    <string name="custom_ai_4">AI Kustom 4</string>
+    <string name="custom_ai_5">AI Kustom 5</string>
+    <string name="custom_ai_6">AI Kustom 6</string>
+    <string name="custom_ai_7">AI Kustom 7</string>
+    <string name="custom_ai_8">AI Kustom 8</string>
+    <string name="custom_ai_9">AI Kustom 9</string>
+    <string name="custom_ai_10">AI Kustom 10</string>
+    <string name="custom_ai_key_format">Tombol %1$d</string>
+    <string name="custom_ai_key_not_set">Tombol AI kustom belum diatur. Tekan lama untuk mengonfigurasi.</string>
+    <string name="proofread_output_truncated">Keluaran pemeriksaan terpotong oleh model; penggantian dibatalkan.</string>
+    <string name="translation_output_truncated">Keluaran terjemahan terpotong oleh model; penggantian dibatalkan.</string>
+    <string name="translation_unchanged">Terjemahan tidak berubah atau identik dengan teks sumber.</string>
+    <string name="error_getting_suggestions">Kesalahan mendapatkan saran</string>
+    <string name="ai_error_format">Kesalahan AI: %s</string>
+    <string name="suggestion_word_removed">\"%1$s\" dihapus</string>
+    <string name="key_set">Tombol diatur</string>
+    <string name="key_not_set">Belum diatur</string>
+    <string name="default_proofreading">Default (Pemeriksaan tata bahasa)</string>
+    <string name="search_languages_placeholder">Cari bahasa…</string>
+    <string name="search_placeholder">Cari…</string>
+    <string name="custom_ai_keyword_editor_label">Edit teks</string>
+    <string name="custom_ai_keyword_proofread_label">Perbaiki tata bahasa</string>
+    <string name="custom_ai_keyword_paraphrase_label">Tulis ulang</string>
+    <string name="custom_ai_keyword_summarize_label">Ringkas</string>
+    <string name="custom_ai_keyword_expand_label">Perluas</string>
+    <string name="custom_ai_keyword_toneshift_label">Sesuaikan nada</string>
+    <string name="custom_ai_keyword_generate_label">Buat teks</string>
+    <string name="custom_ai_keyword_outputonly_label">Hanya hasil</string>
+    <string name="custom_ai_keyword_append_label">Tambahkan hasil di akhir</string>
+    <string name="custom_ai_keyword_showthought_label">Tampilkan penalaran</string>
+    <string name="custom_ai_keyword_editor_desc">Pengeditan dan pemformatan teks bentuk bebas sesuai prompt.</string>
+    <string name="custom_ai_keyword_proofread_desc">Memperbaiki tata bahasa, ejaan, dan tanda baca.</string>
+    <string name="custom_ai_keyword_paraphrase_desc">Menulis ulang teks dengan tetap mempertahankan arti aslinya.</string>
+    <string name="custom_ai_keyword_summarize_desc">Meringkas teks menjadi poin-poin terpentingnya.</string>
+    <string name="custom_ai_keyword_expand_desc">Mengembangkan teks dengan menambahkan lebih banyak detail.</string>
+    <string name="custom_ai_keyword_toneshift_desc">Mengubah nada bahasa (mis. profesional, santai).</string>
+    <string name="custom_ai_keyword_generate_desc">Menghasilkan teks baru sepenuhnya tanpa memperhatikan teks yang dipilih.</string>
+    <string name="custom_ai_keyword_outputonly_desc">Hanya mengembalikan teks yang dimodifikasi, tanpa basa-basi percakapan.</string>
+    <string name="custom_ai_keyword_append_desc">Menambahkan hasil di bagian akhir teks asli.</string>
+    <string name="custom_ai_keyword_showthought_desc">Menyertakan proses penalaran AI bersama dengan hasil.</string>
+    <string name="label_select">Pilih</string>
+    <string name="label_all">Semua</string>
+    <string name="label_word">Kata</string>
+    <string name="next_step">Berikutnya</string>
+    <string name="button_load_from_file">Muat dari berkas</string>
+<string name="handwriting_plugin_update_available_dialog">Pembaruan tersedia untuk plugin tulisan tangan!
+Versi lokal: %1$s
+Versi terbaru: %2$s
 
+Apakah Anda ingin mengunduh dan memperbarui?</string>
+    <string name="handwriting_plugin_active_warning">Plugin tulisan tangan aktif (versi %s).
+
+Peringatan: memuat kode eksternal dapat berisiko terhadap keamanan. Gunakan hanya plugin dari sumber tepercaya.</string>
+    <string name="handwriting_plugin_download_dialog_version_msg">Unduh plugin tulisan tangan terbaru (versi %s) dari GitHub, atau muat APK dari penyimpanan lokal.
+
+Peringatan: memuat kode eksternal dapat berisiko terhadap keamanan. Gunakan hanya plugin dari sumber tepercaya.</string>
+    <string name="handwriting_plugin_download_dialog_msg">Unduh plugin tulisan tangan dari GitHub, atau muat APK dari penyimpanan lokal.
+
+Peringatan: memuat kode eksternal dapat berisiko terhadap keamanan. Gunakan hanya plugin dari sumber tepercaya.</string>
+    <string name="handwriting_plugin_loaded_restarting">Plugin tulisan tangan dimuat. Memulai ulang...</string>
+    <string name="handwriting_plugin_removed_restarting">Plugin tulisan tangan dihapus. Memulai ulang...</string>
+    <string name="handwriting_plugin_open_browser_toast">Membuka rilis GitHub di browser… unduh APK lalu gunakan \'Muat dari file\'</string>
+    <string name="ocr_plugin_update_available_dialog">Pembaruan tersedia untuk plugin OCR!
+Versi lokal: %1$s
+Versi terbaru: %2$s
+
+Apakah Anda ingin mengunduh dan memperbarui?</string>
+    <string name="ocr_plugin_active_warning">Plugin OCR aktif (versi %s).
+
+Peringatan: memuat kode eksternal dapat berisiko terhadap keamanan. Gunakan hanya plugin dari sumber tepercaya.</string>
+    <string name="ocr_plugin_download_dialog_version_msg">Unduh plugin OCR terbaru (versi %s) dari GitHub, atau muat APK dari penyimpanan lokal.
+
+Peringatan: memuat kode eksternal dapat berisiko terhadap keamanan. Gunakan hanya plugin dari sumber tepercaya.</string>
+    <string name="ocr_plugin_download_dialog_msg">Unduh plugin OCR dari GitHub, atau muat APK dari penyimpanan lokal.
+
+Peringatan: memuat kode eksternal dapat berisiko terhadap keamanan. Gunakan hanya plugin dari sumber tepercaya.</string>
+    <string name="ocr_plugin_button_update_version">Perbarui ke %s</string>
+    <string name="ocr_plugin_button_download_version">Unduh plugin (%s)</string>
+    <string name="ocr_plugin_button_download">Unduh plugin</string>
+    <string name="ocr_plugin_button_load_storage">Muat APK dari penyimpanan</string>
+    <string name="ocr_plugin_removed_restarting">Plugin OCR dihapus. Memulai ulang...</string>
+    <string name="ocr_plugin_open_browser_toast">Membuka rilis GitHub di browser… unduh APK lalu gunakan \'Muat APK dari penyimpanan\'</string>
+    <string name="ocr_plugin_downloading">Mengunduh plugin...</string>
+    <string name="ocr_plugin_active_status">Aktif</string>
+    <string name="ocr_plugin_active_version_status">Aktif v%s</string>
+    <string name="offline_ai_plugin_update_available_dialog">Pembaruan tersedia untuk plugin AI offline!
+Versi lokal: %1$s
+Versi terbaru: %2$s
+
+Apakah Anda ingin memperbarui?</string>
+    <string name="offline_ai_plugin_active_desc">Plugin AI offline aktif (versi %s).
+
+Memungkinkan inferensi GGUF / llama.cpp di perangkat untuk koreksi teks dan penulisan ulang.</string>
+    <string name="offline_ai_plugin_download_dialog_version_msg">Unduh plugin AI offline terbaru (versi %s) dari GitHub, atau muat APK dari penyimpanan lokal.</string>
+    <string name="offline_ai_plugin_download_dialog_msg">Unduh plugin AI offline dari GitHub, atau muat APK dari penyimpanan lokal untuk mengaktifkan koreksi GGUF lokal.</string>
+    <string name="offline_ai_plugin_loaded_restarting">Plugin AI offline dimuat. Memulai ulang...</string>
+    <string name="offline_ai_plugin_removed_restarting">Plugin AI offline dihapus. Memulai ulang...</string>
+    <string name="offline_ai_plugin_open_browser_toast">Membuka rilis GitHub di browser… unduh APK lalu gunakan \'Muat dari file\'</string>
+    <string name="gesture_lib_loaded_restarting">Pustaka gestur dimuat. Memulai ulang...</string>
+    <string name="gesture_lib_removed_restarting">Pustaka gestur dihapus. Memulai ulang...</string>
+    <string name="gesture_lib_open_browser_toast">Membuka browser untuk mengunduh pustaka… gunakan \'Muat dari file\' setelah mengunduh</string>
+    <string name="button_download_in_browser">Unduh di browser</string>
+    <string name="plugin_download_failed_format">Gagal mengunduh: %s</string>
+    <string name="open_browser_failed_format">Gagal membuka browser: %s</string>
+    <string name="storage_item_temporary_cache_name">Cache sementara</string>
+    <string name="storage_item_temporary_cache_desc">Persiapan unduhan model, ekstraksi sementara, dan log kerusakan</string>
+    <string name="storage_item_code_cache_name">Cache kode</string>
+    <string name="storage_item_code_cache_desc">Kode dex yang dioptimalkan dan cache kompilasi</string>
+    <string name="storage_item_plugin_translation_name">Plugin penerjemahan</string>
+    <string name="storage_item_plugin_translation_desc">Runtime dinamis untuk penerjemahan offline ML Kit</string>
+    <string name="storage_item_plugin_handwriting_name">Plugin tulisan tangan</string>
+    <string name="storage_item_plugin_handwriting_desc">Mesin pengenalan Digital Ink</string>
+    <string name="storage_item_plugin_ocr_name">Plugin pengenalan teks (OCR)</string>
+    <string name="storage_item_plugin_ocr_desc">Mesin pengenalan teks OCR untuk kamera dan gambar</string>
+    <string name="storage_item_plugin_offline_ai_name">Plugin AI offline</string>
+    <string name="storage_item_plugin_offline_ai_desc">Mesin koreksi teks dengan LLM di perangkat</string>
+    <string name="storage_item_trans_model_desc">File model penerjemahan offline</string>
+    <string name="storage_item_hw_model_desc">Model pengenalan Digital Ink</string>
+    <string name="storage_item_dict_desc">Kamus daftar kata yang di-cache</string>
+    <string name="storage_type_plugin">plugin</string>
+    <string name="storage_type_translation_model">model penerjemahan</string>
+    <string name="storage_type_handwriting_model">model tulisan tangan</string>
+    <string name="storage_type_dictionary">kamus</string>
+    <string name="storage_type_cache">item cache</string>
+    <string name="voice_plugin_not_installed">Plugin suara belum terpasang. Harap pasang plugin suara terlebih dahulu.</string>
+    <string name="voice_model_installed_success">Model %s berhasil dipasang!</string>
+    <string name="voice_plugin_import_failed">Gagal mengimpor model ke plugin suara. Pastikan plugin suara diperbarui.</string>
+    <string name="voice_opening_browser_for">Membuka browser untuk %s</string>
+    <string name="voice_whisper_models_title">Model Whisper</string>
+    <string name="voice_custom_model_title">Model GGML kustom</string>
+    <string name="voice_loaded_external_model">Model eksternal dimuat</string>
+    <string name="voice_imported_and_ready">Diimpor dan siap</string>
+    <string name="voice_load_external_bin">Muat file .bin eksternal</string>
+    <string name="voice_custom_model_removed">Model kustom dihapus</string>
+    <string name="voice_model_replace">Ganti</string>
+    <string name="voice_model_removed">Model %s dihapus</string>
+    <string name="voice_model_name_format">Model %s</string>
+    <string name="voice_model_downloaded_format">Diunduh (%s)</string>
+    <string name="button_import">Impor</string>
+    <string name="sound_pack_browser_note">Unduh di browser, lalu impor file .zip</string>
+    <string name="sound_pack_app_note">Unduh di aplikasi atau impor file .zip</string>
+    <string name="sound_pack_import_zip">Impor .zip</string>
+    <string name="search_sound_pack_placeholder">Cari paket suara…</string>
+    <string name="sound_pack_default_system_desc">Suara ketukan tombol default sistem</string>
+    <string name="sound_pack_installed_title">Paket suara terpasang</string>
+    <string name="sound_pack_available_title">Paket suara tersedia</string>
+    <string name="sound_pack_imported_success">Paket suara berhasil diimpor</string>
+    <string name="sound_pack_import_failed">Gagal mengimpor paket suara (harus berisi file audio yang valid atau pack.json)</string>
+<string name="sound_pack_downloaded_activated">%s diunduh &amp; diaktifkan</string>
+    <string name="sound_pack_download_failed">Gagal mengunduh %s</string>
+    <string name="sound_pack_deleted_format">%s dihapus</string>
+    <string name="sound_pack_downloading_in_browser_toast">Mengunduh di browser… impor .zip setelah selesai</string>
+    <string name="sound_pack_preview">Pratinjau</string>
+<string name="app_slogan">Papan ketik sumber terbuka dengan fitur canggih.</string>
+    <string name="debug_settings_title">Pengaturan debug</string>
+    <string name="prefs_show_debug_settings">Aktifkan pengaturan debug</string>
+    <string name="prefs_debug_settings_enabled">Pengaturan debug diaktifkan. Temukan di pengaturan lanjutan.</string>
+    <string name="prefs_debug_mode">Mode debug</string>
+    <string name="prefs_show_suggestion_infos">Tampilkan info saran</string>
+    <string name="prefs_force_non_distinct_multitouch">Paksa multitouch non-berbeda</string>
+    <string name="sliding_key_input_preview">Tampilkan indikator geser</string>
+    <string name="sliding_key_input_preview_summary">Tampilkan petunjuk visual saat menggeser dari tombol Shift atau Simbol</string>
+    <string name="prefs_dump_dynamic_dicts">Ekspor kamus</string>
+    <string name="debug_dump_dict_format">Ekspor kamus %s</string>
+    <string name="debug_dumping_dict_toast_format">Mengekspor kamus %s ke logcat…</string>
+    <string name="background_services_summary">Kelola layanan latar belakang aktif, kunci memori, dan pengamat</string>
+    <string name="sound_pack_category_title">Paket Suara</string>
+    <string name="sound_pack_active_info_title">Info Paket Aktif</string>
+    <string name="plugin_management_category">Manajemen Plugin</string>
+    <string name="handwriting_plugin_title">Plugin Tulisan Tangan</string>
+    <string name="configuration_category">Konfigurasi</string>
+    <string name="offline_models_category">Model Offline</string>
+    <string name="handwriting_models_management_desc">Unduh dan kelola model pengenalan offline</string>
+    <string name="ocr_plugin_title">APK Plugin OCR</string>
+    <string name="plugin_active_version_format">Plugin aktif (versi %s)</string>
+    <string-array name="cloud_ai_max_tokens_entries">
+        <item>Ringkas (1024 token)</item>
+        <item>Standar (2048 token)</item>
+        <item>Besar (4096 token)</item>
+        <item>Sangat Besar (8192 token)</item>
+    </string-array>
+    <string-array name="offline_max_tokens_entries">
+        <item>Sangat Cepat (12 token)</item>
+        <item>Cepat (20 token)</item>
+        <item>Seimbang (32 token)</item>
+        <item>Akurat (64 token)</item>
+        <item>Mendalam (128 token)</item>
+    </string-array>
+    <string name="prefs_haptic_engine">Mesin umpan balik haptik</string>
+    <string name="haptic_engine_system">Default sistem (Tampilan asli)</string>
+    <string name="haptic_engine_primitives">Primitif modern (Efek getaran)</string>
+    <string name="haptic_engine_oneshot">One-shot lawas (Getaran pulsa)</string>
+    <string name="center_typed_word">Selalu tampilkan kata yang diketik di tengah</string>
+    <string name="center_typed_word_summary">Kata yang Anda ketikkan tetap berada di tengah, koreksi otomatis ditampilkan di sebelahnya</string>
+    <string name="clipboard_select_items">Pilih klip</string>
+    <string name="clipboard_selected_count">%1$d dipilih</string>
+    <string name="clipboard_action_select_all">Pilih semua</string>
+    <string name="clipboard_action_deselect_all">Batalkan pilihan semua</string>
+    <string name="clipboard_action_pin">Pin</string>
+    <string name="clipboard_action_unpin">Membuka peniti</string>
+    <string name="clipboard_action_select">Memilih</string>
+    <string name="clipboard_items_deleted">%1$d item dihapus</string>
+    <string name="shift_recapitalizes_word">Shift mengubah kapitalisasi kata yang diketik</string>
+    <string name="shift_recapitalizes_word_summary">Menekan shift di akhir kata akan memutar huruf kecil, huruf kapital, dan huruf besar (dengan caps lock)</string>
+    <string name="action_back">Kembali</string>
+    <string name="touchpad_close">Tutup mode panel sentuh</string>
+    <string name="text_expander_greeting_morning">Selamat pagi</string>
+    <string name="text_expander_greeting_afternoon">Selamat siang</string>
+    <string name="text_expander_greeting_evening">Selamat malam</string>
+    <string name="text_expander_greeting_night">Selamat malam</string>
+    <string name="dictionaries_screen_summary">Kelola kamus utama, pribadi, dan yang dapat diunduh</string>
+    <string name="crash_reports_dialog_title">Laporan Kerusakan Ditemukan</string>
+    <string name="crash_reports_dialog_message">File laporan kerusakan ditemukan dari sesi sebelumnya.</string>
+    <string name="crash_report_save">Simpan ke file</string>
+    <string name="crash_report_share">Bagikan</string>
+    <string name="button_ignore">Mengabaikan</string>
+    <string name="voice_plugin_title">Plugin Suara</string>
+    <string name="voice_plugin_view_update_github">Lihat Pembaruan di GitHub</string>
+    <string name="voice_plugin_download_github">Unduh Plugin dari GitHub</string>
+    <string name="voice_plugin_connect">Menghubungkan</string>
+    <string name="voice_plugin_uninstall">Copot pemasangan</string>
+    <string name="voice_plugin_update_available_msg">Pembaruan tersedia untuk plugin suara!\nVersi terinstal:%1$s\nVersi terbaru:%2$s\n\nKunjungi halaman rilis GitHub untuk mengunduh dan memperbarui.</string>
+    <string name="voice_plugin_active_msg">Plugin Voice aktif (versi%1$s).\n\nLeanType Voice Plugin menangani inferensi ucapan-ke-teks Whisper berperforma tinggi di perangkat.</string>
+    <string name="voice_plugin_disconnected_msg">Plugin suara diinstal pada perangkat ini, namun saat ini terputus.\n\nKetuk Sambungkan untuk membuat sambungan.</string>
+    <string name="voice_plugin_download_latest_msg">Unduh plugin suara terbaru (versi%1$s) dari GitHub untuk mengaktifkan pengetikan suara offline cepat dan pribadi.</string>
+    <string name="voice_plugin_download_required_msg">Masukan suara offline memerlukan LeanType Voice Plugin (com.leanbitlab.leantype.voice.offline).\n\nUnduh plugin suara dari GitHub untuk mengaktifkan dikte offline cepat dan pribadi.</string>
+    <string name="voice_plugin_status_update_available">Pembaruan tersedia (%1$s→%2$s)</string>
+    <string name="voice_plugin_status_active">Aktif (%1$s)</string>
+    <string name="voice_plugin_status_disconnected">Terpasang (Terputus)</string>
+    <string name="voice_plugin_status_not_installed">Tidak dipasang</string>
+    <string name="voice_open_settings_error">Tidak dapat membuka pengaturan:%s</string>
+    <string name="permissions_category">Izin</string>
+    <string name="mic_permission_title">Izin Mikrofon</string>
+    <string name="mic_permission_granted">Izin diberikan</string>
+    <string name="mic_permission_prompt">Ketuk untuk memberikan izin mikrofon untuk dikte suara</string>
+    <string name="voice_engine_models_category">Mesin &amp; Model</string>
+    <string name="voice_speech_language_category">Bahasa Pidato</string>
+    <string name="voice_badge_ready">Siap</string>
+    <string name="voice_badge_loading">Memuat…</string>
+    <string name="voice_badge_error">Kesalahan</string>
+    <string name="voice_badge_no_model">Tidak ada modelnya</string>
+    <string name="voice_badge_connecting">Menghubungkan…</string>
+    <string name="voice_badge_disconnected">Terputus</string>
+    <string name="voice_manage_download_models">Kelola &amp; Unduh Model</string>
+    <string name="voice_dictation_behavior_category">Dikte &amp; Perilaku</string>
+    <string name="voice_smart_punctuation_setting_title">Tanda Baca Cerdas</string>
+    <string name="voice_smart_punctuation_setting_desc">Secara otomatis menambahkan tanda baca dan kapitalisasi kalimat</string>
+    <string name="voice_silence_timeout_title">Batas Waktu Diam</string>
+    <string name="voice_silence_timeout_2s">2 detik (Tercepat)</string>
+    <string name="voice_silence_timeout_3s">3 detik</string>
+    <string name="voice_silence_timeout_5s">5 detik (Disarankan)</string>
+    <string name="voice_silence_timeout_7s">7 detik</string>
+    <string name="voice_silence_timeout_10s">10 detik</string>
+    <string name="voice_silence_timeout_15s">15 detik</string>
+    <string name="voice_silence_timeout_never">Tidak pernah (Dengarkan sampai mikrofon diketuk)</string>
+    <string name="voice_mic_sensitivity_title">Sensitivitas Mikrofon</string>
+    <string name="voice_mic_sensitivity_high">Tinggi (Ruang tenang / Bisikan)</string>
+    <string name="voice_mic_sensitivity_normal">Standar (Disarankan)</string>
+    <string name="voice_mic_sensitivity_low">Rendah (Lingkungan bising / Di dalam mobil)</string>
+    <string name="voice_max_duration_title">Durasi Perekaman Maks</string>
+    <string name="voice_max_duration_15s">15 detik</string>
+    <string name="voice_max_duration_30s">30 detik (Bawaan)</string>
+    <string name="voice_max_duration_60s">60 detik</string>
+    <string name="voice_max_duration_unlimited">Tak terbatas</string>
+    <string name="voice_performance_advanced_category">Performa &amp; Tingkat Lanjut</string>
+    <string name="voice_cpu_threads_title">Thread Inferensi CPU</string>
+    <string name="voice_cpu_threads_2">2 thread (Penghemat baterai)</string>
+    <string name="voice_cpu_threads_4">4 utas (Disarankan)</string>
+    <string name="voice_cpu_threads_6">6 thread (Kinerja tinggi)</string>
+    <string name="voice_cpu_threads_8">8 thread (Kecepatan maksimum)</string>
+    <string name="voice_custom_prompt_title">Perintah Kosakata &amp; Konteks</string>
+    <string name="voice_custom_prompt_desc">Panduan Whisper dengan istilah teknis, nama, bahasa gaul, atau jargon</string>
+    <string name="voice_whisper_keep_loaded_title">Tetap Bisikan Dimuat</string>
+    <string name="voice_keep_loaded_always">Selalu simpan dalam ingatan</string>
+    <string name="voice_keep_loaded_15m">Simpan dalam memori selama 15 menit</string>
+    <string name="voice_keep_loaded_5m">Simpan dalam memori selama 5 menit</string>
+    <string name="voice_keep_loaded_1m">Simpan dalam memori selama 1 menit</string>
+    <string name="voice_keep_loaded_never">Bongkar segera setelah sesi</string>
+    <string name="voice_ai_provider_model_title">Penyedia AI &amp; Model Suara</string>
+    <string name="voice_whisper_import_dispatched">Impor model bisikan dikirim</string>
+    <string name="voice_model_import_failed_format">Impor model gagal:%s</string>
+    <string name="voice_model_multilingual">Multibahasa</string>
+    <string name="app_quirks_hide_suggestion_strip">Sembunyikan strip saran</string>
+    <string name="app_quirks_hide_suggestion_strip_summary">Sembunyikan saran kata dan strip kandidat saat mengetik di aplikasi ini</string>
+    <string name="app_quirks_hide_toolbar">Sembunyikan bilah alat</string>
+    <string name="app_quirks_hide_toolbar_summary">Sembunyikan tombol toolbar, tindakan, dan tombol perluas saat mengetik di aplikasi ini</string>
+    <string name="app_quirks_badge_no_suggestions">Tidak Ada Saran</string>
+    <string name="app_quirks_badge_no_toolbar">Tanpa bilah alat</string>
+    <string name="app_quirks_always_show_suggestions">Selalu tampilkan saran</string>
+    <string name="app_quirks_always_show_suggestions_summary">Abaikan permintaan aplikasi ini untuk menonaktifkan saran</string>
+    <string name="app_quirks_badge_always_suggestions">Selalu Saran</string>
+    <string name="app_quirks_use_selection_replacement">Penggantian kata berdasarkan pilihan</string>
+    <string name="app_quirks_use_selection_replacement_summary">Ganti kata dengan memilih dan melakukan alih-alih membuat rentang (memperbaiki Chrome Omnibox)</string>
+    <string name="app_quirks_badge_selection_replacement">Seleksi Ganti</string>
+    <string name="gif">GIF</string>
+    <string name="gif_search_hint">Telusuri GIF</string>
+    <string name="gif_no_results">Tidak ada hasil</string>
+    <string name="gif_error_plugin_not_installed">Plugin GIF tidak diinstal</string>
+    <string name="gif_error_untrusted">Tanda tangan plugin GIF tidak dipercaya</string>
+    <string name="gif_error_host_too_old">Perbarui papan ketik</string>
+    <string name="gif_error_plugin_too_old">Perbarui plugin GIF</string>
+    <string name="gif_error_unavailable">Plugin GIF tidak merespons</string>
+    <string name="gif_error_not_configured">Tambahkan kunci API Anda di pengaturan</string>
+    <string name="gif_error_rate_limited">Tarif terbatas, coba lagi sebentar lagi</string>
+    <string name="gif_error_timeout">Waktu habis</string>
+    <string name="gif_error_busy">Plugin GIF sibuk, coba lagi</string>
+    <string name="gif_error_generic">Tidak dapat memuat GIF</string>
+    <string name="gif_settings_title">Pencarian GIF</string>
+    <string name="gif_plugin_status_title">Status Pengaya</string>
+    <string name="gif_plugin_not_installed_desc">Plugin GIF menyediakan pencarian dan penyisipan untuk GIPHY, Klipy, dan penyedia lainnya tanpa memberikan akses jaringan ke keyboard.</string>
+    <string name="gif_plugin_untrusted_desc">Tanda tangan plugin GIF yang diinstal tidak cocok dengan sertifikat tepercaya.</string>
+    <string name="gif_plugin_unavailable_desc">Layanan plugin GIF tidak merespons. Silakan luncurkan plugin satu kali atau verifikasi izinnya.</string>
+    <string name="gif_download_plugin">Unduh plugin</string>
+    <string name="gif_providers_title">Penyedia yang Tersedia</string>
+    <string name="gif_dialog_title">Konfigurasikan Kunci API</string>
+    <string name="gif_provider_configured">Dikonfigurasi</string>
+    <string name="gif_provider_not_configured">Kunci API diperlukan</string>
+    <string name="gif_enter_api_key">Masukkan kunci API</string>
+    <string name="gif_connecting">Menghubungkan…</string>
+    <string name="gif_api_key_saved">Kunci API disimpan</string>
+    <string name="gif_api_key_cleared">Kunci API dihapus</string>
+    <string name="gif_provider_active">Aktif</string>
+    <string name="gif_search_clear">Hapus pencarian</string>
+    <string name="gif_retry">Mencoba kembali</string>
+    <string name="gif_open_settings">Buka Pengaturan</string>
+    <string name="gif_no_results_query">GIF tidak ditemukan untuk \"%s\"</string>
+    <string name="gif_category_gifs">GIF</string>
+    <string name="gif_category_stickers">Stiker</string>
+    <string name="gif_category_memes">Meme</string>
+    <string name="gif_category_emojis">Emoji</string>
+    <string name="gif_enable">Aktifkan</string>
+    <string name="gif_disable">Nonaktifkan</string>
+    <string name="gif_switched_to">Beralih ke %s</string>
+    <string name="gif_disabled_message">Pencarian GIF dinonaktifkan</string>
+    <string name="app_quirks_filter_all">Tampilkan semua aplikasi</string>
+    <string name="app_quirks_badge_custom">Kustom</string>
+    <string name="label_forward_delete_key">Hapus maju</string>
+    <string name="forward_delete">Hapus maju</string>
+    <string name="openai_use_max_completion_tokens_title">Gunakan max_completion_tokens</string>
+    <string name="openai_use_max_completion_tokens_summary">Kirim max_completion_tokens alih-alih max_tokens untuk model yang lebih baru (mis. o1, o3, GPT-5/6)</string>
+    <string name="voice_keep_screen_on_title">Tetap nyalakan layar</string>
+    <string name="voice_keep_screen_on_summary">Cegah batas waktu layar saat pengetikan suara aktif</string>
+    <string name="gif_category_recent">Terbaru</string>
+    <string name="gif_no_recent_items">Tidak ada item terbaru</string>
+    <string name="gif_manage_local_media">Kelola media lokal</string>
+
+    <string name="full_keyboard_swipe_gesture">Gestur usap seluruh keyboard</string>
+    <string name="full_keyboard_swipe_gesture_summary">Usap horizontal di keyboard untuk menjalankan tindakan (otomatis menonaktifkan pengetikan gestur)</string>
+    <string name="backup_category_dictionaries">Kamus</string>
+    <string name="backup_category_typing_history">Mengetik Sejarah</string>
+    <string name="backup_category_api_keys">Kunci API</string>
+    <string name="backup_api_keys_warning_title">Peringatan Keamanan</string>
+    <string name="backup_api_keys_warning_message">Kunci API adalah kredensial sensitif. Menyertakannya akan menyimpannya sebagai teks biasa yang tidak terenkripsi di file cadangan. Siapa pun yang memiliki akses ke file ini akan memiliki akses ke kunci API Anda.</string>
+    <string name="backup_api_keys_warning_confirm">Sertakan Kunci API</string>
+    <string name="gif_get_api_key">Dapatkan kunci API</string>
+    <string name="gif_provider_disabled">Dinonaktifkan</string>
+    <string name="translation_custom_language_label">Nama atau kode bahasa (misalnya Esperanto, Malayalam, de)</string>
+    <string name="translation_custom_target_language_title">Bahasa Target Khusus</string>
+    <string name="offline_system_instruction_title">Instruksi Sistem</string>
+    <string name="offline_translate_system_instruction_title">Terjemahkan Instruksi Sistem</string>
+    <string name="cjk_candidate_prev_page">Kandidat sebelumnya</string>
+    <string name="cjk_candidate_next_page">Kandidat selanjutnya</string>
+    <string name="cjk_settings_title">Masukan CJK</string>
+    <string name="cjk_plugin_management">Manajemen Plugin</string>
+    <string name="load_cjk_plugin">Muat plugin pendamping CJK</string>
+    <string name="load_cjk_plugin_button_delete">Hapus plugin</string>
+    <string name="load_cjk_plugin_success">Plugin CJK berhasil diimpor</string>
+    <string name="load_cjk_plugin_failed">Gagal memuat APK plugin CJK</string>
+    <string name="cjk_plugin_active_status">Pluginnya aktif</string>
+    <string name="cjk_plugin_active_version_status">Plugin aktif (v%s)</string>
+    <string name="cjk_plugin_downloading">Mengunduh plugin CJK…</string>
+    <string name="cjk_plugin_update_available_dialog">Pembaruan tersedia untuk plugin CJK!\nVersi lokal:%1$s\nVersi terbaru:%2$s\n\nApakah Anda ingin mengunduh dan memperbarui?</string>
+    <string name="cjk_plugin_active_warning">Plugin pendamping CJK aktif (versi%s).\n\nPeringatan: memuat kode eksternal dapat menimbulkan risiko keamanan. Hanya gunakan plugin dari sumber yang Anda percayai.</string>
+    <string name="cjk_plugin_download_dialog_msg">Unduh atau muat plugin pendamping LeanType CJK (APK) resmi untuk mengaktifkan masukan Pinyin Cina dan Romaji-Kana-Kanji Jepang.\n\nPeringatan: memuat kode eksternal dapat menimbulkan risiko keamanan. Hanya gunakan plugin dari sumber yang Anda percayai.</string>
+    <string name="cjk_plugin_download_dialog_version_msg">Unduh atau muat plugin LeanType CJK (%s) untuk mengaktifkan masukan Pinyin China dan input Romaji-Kana-Kanji Jepang.\n\nPeringatan: memuat kode eksternal dapat menimbulkan risiko keamanan. Hanya gunakan plugin dari sumber yang Anda percayai.</string>
+    <string name="cjk_plugin_button_download">Unduh &amp; Instal</string>
+    <string name="cjk_plugin_button_download_version">Unduh &amp; Pasang (%s)</string>
+    <string name="cjk_plugin_button_update_version">Perbarui ke%s</string>
+    <string name="cjk_plugin_button_load_storage">Muat dari penyimpanan (APK)</string>
+    <string name="cjk_plugin_loaded_restarting">Plugin CJK dimuat. Memulai ulang...</string>
+    <string name="cjk_plugin_removed_restarting">Plugin CJK dihapus. Memulai ulang...</string>
+    <string name="cjk_plugin_open_browser_toast">Membuka rilis GitHub di browser… unduh APK dan gunakan \'Muat dari penyimpanan\'</string>
+    <string name="cjk_supported_languages_title">Bahasa yang Didukung</string>
+    <string name="cjk_lang_chinese_title">Cina (Pinyin)</string>
+    <string name="cjk_lang_chinese_summary">Penguraian kode Pinyin kalimat lengkap dengan resolusi kandidat multi-karakter</string>
+    <string name="cjk_lang_japanese_title">Jepang (Romaji ke Kana/Kanji)</string>
+    <string name="cjk_lang_japanese_summary">Transliterasi Hepburn/Kunrei Romaji dengan kamus SKK 297k kata</string>
+    <string name="cjk_lang_korean_title">Korea (Hangul)</string>
+    <string name="cjk_lang_korean_summary">Penggabung Hangul asli untuk tata letak 2-Bulshik dan Sebeolsik</string>
+    <string name="cjk_engine_options_title">Utilitas Mesin</string>
+    <string name="cjk_mock_engine_title">Aktifkan Mesin Mock (Debug)</string>
+    <string name="cjk_mock_engine_summary">Gunakan mesin tiruan bawaan ketika plugin pendamping tidak diinstal</string>
+    <string name="cjk_clear_user_dict_title">Hapus Riwayat Pengguna CJK</string>
+    <string name="cjk_clear_user_dict_summary">Reset peringkat kandidat yang dipelajari dan cache kamus pengguna</string>
+    <string name="cjk_clear_user_dict_success">Riwayat pengguna CJK dihapus</string>
+    <string name="backspace_repeat_deletes_words">Menahan hapus akan menghapus seluruh kata</string>
+    <string name="backspace_repeat_deletes_words_summary">Setelah menahan tombol hapus sejenak, hapus kata demi kata dengan kecepatan yang semakin meningkat</string>
+    <string name="clipboard_skip_sensitive">Jangan menyimpan kata sandi dan kode</string>
+    <string name="clipboard_skip_sensitive_summary">Entri yang ditandai sebagai rahasia (misalnya dari pengelola kata sandi) dan kode sekali pakai dengan 4 hingga 8 digit tidak ditambahkan ke riwayat. Menempel masih berfungsi</string>
+    <string name="prefs_secondary_font_scale">Skala font karakter sekunder</string>
+    <string name="clipboard_font_scale">Skala font riwayat papan klip</string>
+    <string name="openai_omit_temperature_title">Abaikan suhu</string>
+    <string name="openai_omit_temperature_summary">Jangan kirim parameter suhu (diperlukan untuk model Claude dan penalaran yang lebih baru)</string>
+    <string name="floating_keyboard_landscape_title">Mode mengambang dalam lanskap</string>
+    <string name="floating_keyboard_landscape_summary">Secara otomatis beralih ke keyboard mengambang ketika dalam orientasi lanskap</string>
+    <string name="keycodes_reference_title">Referensi kode kunci &amp; tindakan</string>
+    <string name="keycodes_reference_summary">Lihat nilai kode kunci lengkap untuk tata letak khusus dan pintasan bilah alat</string>
+    <string name="keycodes_reference_button">Kode kunci</string>
+    <string name="keycodes_link_text">Panduan Kode Kunci</string>
+    <string name="message_keycodes_reference">Referensi kode kunci &amp; tindakan:%s</string>
+    <string name="updates_plugins_title">Plugin pendamping</string>
+    <string name="updates_plugin_update_available">Versi baru%stersedia</string>
+    <string name="fine_tune_theme_summary">Sesuaikan radius sudut, warna bilah navigasi, keburaman latar belakang, dan ikon khusus</string>
+    <string name="fine_tune_key_previews_summary">Konfigurasikan ukuran pratinjau popup, radius, offset vertikal, dan kecepatan animasi</string>
+    <string name="fine_tune_keyboard_layout_summary">Menyesuaikan padding samping dan bawah, mempersempit celah tombol, spasi terpisah, dan skala font</string>
+    <string name="fine_tune_haptics_summary">Konfigurasikan pemilihan mesin haptik, amplitudo getaran, dan pengesampingan Jangan Ganggu</string>
+    <string name="fine_tune_additional_keys_summary">Konfigurasikan digit yang dilokalkan, baris nomor simbol, tombol sakelar, dan perilaku popup</string>
+    <string name="fine_tune_clipboard_summary">Sesuaikan urutan item yang disematkan, pelipatan, dan ukuran font papan klip</string>
+    <string name="fine_tune_toolbar_summary">Konfigurasikan perluasan otomatis, pengetikan sembunyikan otomatis, penyelarasan tombol, dan mode keyboard perangkat keras</string>
+    <string name="fine_tune_gesture_summary">Konfigurasikan posisi pratinjau mengambang, kecepatan jejak fadeout, dan pengetikan isyarat yang memperhatikan ruang</string>
+    <string name="fine_tune_swipes_summary">Konfigurasikan tindakan gesek vertikal, jarak gesek, sensitivitas, dan pengaturan panel sentuh</string>
+    <string name="fine_tune_advanced_summary">Konfigurasikan tata letak keyboard perangkat keras, deteksi URL, dan tanda eksperimental</string>
+    <string name="fine_tune_foldable_title">Layar lipat &amp; besar</string>
+    <string name="fine_tune_foldable_summary">Konfigurasikan tinggi keyboard, tata letak terpisah, dan bantalan saat dibuka</string>
+    <string name="unfolded_keyboard_height_scale">Ketinggian keyboard terbuka</string>
+    <string name="unfolded_bottom_padding_scale">Bantalan bawah terbuka</string>
+    <string name="unfolded_split_keyboard">Pisahkan keyboard saat dibuka</string>
+    <string name="unfolded_split_spacer_scale">Skala pengatur jarak terpisah yang terbuka</string>
+    <string name="fine_tune_autocorrect_title">Koreksi otomatis</string>
+    <string name="fine_tune_prediction_title">Detail prediksi</string>
+    <string name="fine_tune_theme_title">Tema dan batasan</string>
+    <string name="fine_tune_key_previews_title">Popup dan pratinjau utama</string>
+    <string name="fine_tune_keyboard_layout_title">Ukuran dan font keyboard</string>
+    <string name="fine_tune_haptics_title">Haptik dan getaran</string>
+    <string name="fine_tune_additional_keys_title">Kunci sekunder dan tata letak</string>
+    <string name="fine_tune_clipboard_title">Perilaku papan klip</string>
+    <string name="fine_tune_toolbar_title">Perilaku bilah alat</string>
+    <string name="fine_tune_gesture_title">Ketikan isyarat</string>
+    <string name="fine_tune_swipes_title">Gesek gerakan dan touchpad</string>
+    <string name="fine_tune_advanced_title">Keyboard fisik dan eksperimental</string>
+    <string name="layout_symbols_cjk">Simbol (Cina / CJK)</string>
+    <string name="import_blocked_words">Impor kata-kata yang diblokir</string>
+    <string name="export_blocked_words">Ekspor kata-kata yang diblokir</string>
+    <string name="blocked_words_imported_count">Mengimpor%1$dkata yang diblokir (%2$dduplikat dilewati)</string>
+    <string name="blocked_words_exported_count">Mengekspor%1$dkata-kata yang diblokir</string>
+    <string name="blocked_words_no_words_to_export">Tidak ada kata-kata yang diblokir untuk diekspor</string>
+    <string name="blocked_words_import_failed">Gagal mengimpor kata-kata yang diblokir:%1$s</string>
+    <string name="blocked_words_export_failed">Gagal mengekspor kata-kata yang diblokir:%1$s</string>
+    <string name="select_import_language">Pilih bahasa default untuk kata-kata yang diimpor tanpa tag bahasa:</string>
+    <string name="select_file">Pilih berkas</string>
+    <string name="clear_learned_words_title">Kata-kata yang dipelajari dengan jelas</string>
+    <string name="clear_learned_words_summary">Hapus semua kata dan saran kata berikutnya yang dipelajari dari mengetik</string>
+    <string name="clear_learned_words_confirmation">Apakah Anda yakin ingin menghapus semua kata dan saran yang dipelajari?</string>
+    <string name="clear_learned_words_success">Kata-kata yang dipelajari dibersihkan</string>
+    <string name="space_swipe_delete_word_entry">Hapus kata</string>
+    <string name="personal_dict_export">Ekspor kamus</string>
+    <string name="personal_dict_exported_count">Mengekspor%1$dkata</string>
+    <string name="personal_dict_export_failed">Ekspor gagal:%1$s</string>
+    <string name="auto_pair_symbols_title">Simbol pasangan otomatis</string>
+    <string name="auto_pair_symbols_summary">Secara otomatis menyisipkan tanda kurung tutup, tanda kutip, dan tanda judul</string>
+    <string name="font_style">Gaya Font</string>
+    <string name="style_active_indicator">Gaya aktif:%s</string>
+    <string name="style_active_none">Tidak ada (Teks biasa)</string>
+    <string name="style_plain">Normal</string>
+    <string name="setup_skip_action">Lewati ke pengaturan</string>
+    <string name="setup_wizard_title">Panduan pengaturan</string>
+    <string name="setup_not_active_title">Aktifkan %s</string>
+    <string name="setup_not_active_summary">Ketuk untuk menyelesaikan pengaturan keyboard</string>
+    <string name="setup_welcome_summary"></string>
+    <string name="localized_numbers_in_popups"></string>
+    <string name="localized_numbers_in_popups_summary">Tampilkan digit yang dilokalkan dalam popup baris nomor ketika baris nomor menggunakan digit Latin</string>
+    <string name="text_expander_suggestions_title">Tampilkan di saran</string>
+    <string name="text_expander_suggestions_summary">Tampilkan cuplikan teks yang dapat diperluas di strip saran saat mengetik.</string>
+    <string name="text_expander_suggestions_only_title">Hanya saran (tidak ada perluasan otomatis)</string>
+    <string name="text_expander_suggestions_only_summary">Perluas teks hanya ketika dipilih dari saran, mencegah penyisipan otomatis.</string>
+    <string name="portrait">Potret</string>
+    <string name="proofread_error">Pengoreksian gagal:%s</string>
+    <string name="proofread_no_text">Tidak ada teks untuk dikoreksi</string>
+    <string name="proofread_no_api_key">Kunci API Gemini tidak disetel. Buka Pengaturan → Integrasi AI.</string>
+    <string name="restart_ime_title">Mulai ulang papan ketik</string>
+    <string name="restart_ime_summary">Muat ulang semua model, plugin, dan layanan latar belakang</string>
+    <string name="restart_ime_dialog_title">Proses memuat ulang</string>
+    <string name="restart_ime_dialog_message">Ini akan menghentikan proses keyboard dan meluncurkan kembali Pengaturan. Semua model, plugin, dan layanan latar belakang akan dimuat ulang dengan rapi.</string>
+    <string name="restart_ime_confirm">Mulai ulang sekarang</string>
+    <string name="text_expander_all_as_text">Editor massal</string>
+    <string name="text_expander_all_title">Editor massal</string>
+    <string name="text_expander_shortcuts_count">%d pintasan</string>
+    <string name="text_expander_all_hint">Format: === pintasan === diikuti teks ekspansi</string>
+    <string name="text_expander_save_file">Simpan sebagai file</string>
+    <string name="text_expander_load_file">Muat dari file</string>
+    <string name="text_expander_file_name">teks_shortcuts.txt</string>
+    <string name="text_expander_file_error">Tidak dapat membaca atau menulis file</string>
+    <string name="text_expander_restore_previous">Pulihkan sebelumnya</string>
+    <string name="text_expander_restore_previous_confirm">Kembalikan pintasan seperti sebelum penyimpanan terakhir? Status saat ini dipertahankan, sehingga Anda dapat beralih kembali.</string>
+    <string name="text_expander_no_changes">Tidak ada perubahan</string>
+    <string name="text_expander_saved">Disimpan</string>
+    <string name="text_expander_save_question">Simpan perubahan?</string>
+    <string name="text_expander_changes">%1$dbaru,%2$ddiubah,%3$ddihapus</string>
+    <string name="text_expander_changes_deleted">Dihapus:%s</string>
+    <string name="text_expander_errors_title">Mohon dikoreksi</string>
+    <string name="text_expander_error_text_before">Baris%d: teks sebelum baris === shortcut === pertama</string>
+    <string name="text_expander_error_empty_shortcut">Baris%d: pintasan tidak ada</string>
+    <string name="text_expander_error_space">Baris%1$d: tidak boleh ada spasi di \"%2$s\"</string>
+    <string name="text_expander_error_empty_text">Baris%1$d: tidak ada teks untuk \"%2$s\"</string>
+    <string name="text_expander_error_duplicate">Baris%1$d: \"%2$s\" muncul dua kali</string>
+    <string name="text_expander_error_regex">Baris%1$d: regex tidak valid \"%2$s\"</string>
+    <string name="text_expander_discard_title">Hapus perubahan Anda?</string>
+    <string name="text_expander_discard">Membuang</string>
+    <string name="text_expander_options_category">Konfigurasi</string>
+    <string name="text_expander_tools_category">Manajemen &amp; Alat</string>
+    <string name="text_expander_guide_title">Panduan Online &amp; Referensi Sintaks</string>
+    <string name="text_expander_guide_summary">Panduan lengkap untuk placeholder dinamis, pola regex, dan pengubah</string>
+    <string name="text_expander_all_as_text_summary">Edit, ekspor, dan impor pintasan dalam teks biasa</string>
+    <string name="text_expander_attach_image">Lampirkan foto atau gambar</string>
+    <string name="text_expander_attach_image_desc">Pilih foto, diagram, atau gambar dari penyimpanan</string>
+    <string name="text_expander_change_image">Ganti foto</string>
+    <string name="text_expander_remove_image">Hapus foto</string>
+    <string name="text_expander_image_shortcut_badge">Foto</string>
+    <string name="text_expander_image_optional_label">Keterangan atau label opsional</string>
+    <string name="text_expander_delete_confirm_title">Hapus pintasan</string>
+    <string name="text_expander_delete_confirm_message">Apakah Anda yakin ingin menghapus \"%s\"?</string>
+    <string name="text_expander_create_first_button">Buat Pintasan</string>
+    <string name="text_expander_file_too_large">Gambar yang dipilih melebihi batas ukuran maksimum (20 MB)</string>
+    <string name="text_expander_image_attached">Foto terlampir</string>
+    <string name="active_keyboards_title">Keyboard Aktif</string>
+    <string name="add_language_title">Tambahkan bahasa</string>
+    <string name="add_language_summary">Kelola dan aktifkan bahasa pengetikan</string>
+    <string name="auto_correct_indicator_underline_title">Garis bawah indikator koreksi otomatis</string>
+    <string name="auto_correct_indicator_underline_summary">Tampilkan garis bawah di bawah kata-kata yang akan dikoreksi otomatis saat mengetik</string>
+    <string name="after_keyboard_reopen">Membuka kembali keyboard</string>
+    <string name="text_expander_image_missing">File gambar tidak ditemukan. Edit pintasan untuk memasangkannya kembali.</string>
+    <string name="text_expander_image_missing_short">Gambar hilang - ketuk untuk memasang kembali</string>
+    <string name="text_expander_image_load_failed">Tidak dapat memuat atau memproses gambar yang dipilih</string>
+    <string name="text_expander_image_processing">Mempersiapkan gambar…</string>
+    <string name="voice_max_duration_10m">10 menit</string>
+    <string name="text_expander_prefix_autocomplete_title">Pintasan pelengkapan otomatis</string>
+    <string name="text_expander_prefix_autocomplete_summary">Menyarankan kecocokan sebagian untuk pintasan teks dan gambar tanpa awalan setelah mengetik 2+ karakter (pintasan yang diawali juga dilengkapi secara otomatis).</string>
+    <string name="unfolded_side_padding_scale">Bantalan samping terbuka</string>
+    <string name="voice_futo_models_title">Model Suara FUTO (ACFT)</string>
+    <string name="button_browse">Jelajahi</string>
+    <string name="voice_transcribe_while_speaking_title">Transkripsikan sambil berbicara</string>
+    <string name="voice_piecewise_field_changed">Dikte berhenti: kolom teks berubah, sisanya tidak disisipkan</string>
+    <string name="settings_search_show_in_screen">Tampilkan di layarnya</string>
+    <string name="custom_text_styles_title">Gaya teks khusus</string>
+    <string name="custom_text_styles_summary">Satu gaya per baris. Format: Nama: diberi gaya A-Z a-z 0-9 (52 atau 62 karakter).</string>
+    <string name="voice_transcribe_while_speaking_summary">Penantian yang lebih singkat untuk dikte yang panjang</string>
+    <string name="backup_category_personal_dictionary">Kamus Pribadi</string>
+    <string name="backup_category_text_expander">Ekspander Teks</string>
+    <string name="gif_pack_close">Tutup paket</string>
+    <string name="settings_screen_gestures_swipes">Gerakan &amp; gesekan</string>
+    <string name="settings_category_input_sound_vibration">Input, suara &amp; getaran</string>
+    <string name="settings_category_size_layout_fonts">Ukuran, tata letak &amp; font</string>
+    <string name="settings_group_keyboard">Papan ketik</string>
+    <string name="settings_group_typing">Mengetik</string>
+    <string name="settings_group_extras">Ekstra</string>
+    <string name="settings_group_system">Sistem</string>
+    <string-array name="translate_language_names">
+        <item>Inggris</item>
+        <item>Spanyol</item>
+        <item>Prancis</item>
+        <item>Jerman</item>
+        <item>Italia</item>
+        <item>Portugis</item>
+        <item>Tionghoa (Sederhana)</item>
+        <item>Tionghoa (Tradisional)</item>
+        <item>Jepang</item>
+        <item>Korea</item>
+        <item>Arab</item>
+        <item>Rusia</item>
+        <item>Hindi</item>
+        <item>Bengali</item>
+        <item>Indonesia</item>
+        <item>Belanda</item>
+        <item>Turki</item>
+        <item>Polandia</item>
+        <item>Ukraina</item>
+        <item>Swedia</item>
+        <item>Denmark</item>
+        <item>Norwegia</item>
+        <item>Finlandia</item>
+        <item>Yunani</item>
+        <item>Ibrani</item>
+        <item>Thai</item>
+        <item>Vietnam</item>
+        <item>Tamil</item>
+        <item>Telugu</item>
+        <item>Marathi</item>
+        <item>Gujarat</item>
+        <item>Kannada</item>
+        <item>Malayalam</item>
+        <item>Urdu</item>
+        <item>Persia</item>
+        <item>Swahili</item>
+        <item>Rumania</item>
+        <item>Cheska</item>
+        <item>Hungaria</item>
+        <item>Filipino (Tagalog)</item>
+        <item>Melayu</item>
+        <item>Serbia</item>
+        <item>Kroasia</item>
+        <item>Bulgaria</item>
+        <item>Slovak</item>
+        <item>Sloven</item>
+        <item>Lituavi</item>
+        <item>Latvi</item>
+        <item>Esti</item>
+        <item>Katalan</item>
+        <item>Basque</item>
+    </string-array>
+    <string name="language_pack_title">Terjemahan aplikasi</string>
+    <string name="language_pack_installed">%s: terpasang</string>
+    <string name="language_pack_missing">%s: belum terpasang, aplikasi menampilkan bahasa Inggris</string>
+    <string name="language_pack_dialog_title">Terjemahan untuk %s</string>
+    <string name="language_pack_dialog_message">Untuk menjaga ukuran aplikasi tetap kecil, terjemahannya diunduh secara terpisah. Unduh terjemahan untuk %s atau impor dari file.</string>
+    <string name="language_pack_download">Unduh terjemahan</string>
+    <string name="language_pack_import">Impor dari file</string>
+    <string name="language_pack_remove">Hapus terjemahan</string>
+    <string name="language_pack_download_failed">Pengunduhan gagal. Belum ada terjemahan untuk versi aplikasi ini.</string>
+    <string name="language_pack_wrong_build">File terjemahan ini dibuat untuk versi aplikasi yang berbeda.</string>
+    <string name="language_pack_invalid">File ini bukan file terjemahan.</string>
+    <string name="storage_language_packs">Terjemahan aplikasi (%d)</string>
+    <string name="storage_item_language_pack_desc">Terjemahan aplikasi yang diunduh (string UI)</string>
+    <string name="storage_type_language_pack">terjemahan aplikasi</string>
+    <string name="ocr_camera_failed">Kamera gagal dimulai. Ketuk untuk mencoba lagi.</string>
+    <string name="handwriting_not_recognized">Tulisan tangan tidak dapat dikenali. Coba lagi.</string>
+</resources>

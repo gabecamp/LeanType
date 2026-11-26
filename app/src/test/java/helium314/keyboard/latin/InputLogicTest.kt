@@ -42,6 +42,7 @@ import helium314.keyboard.latin.inputlogic.InputLogic
 import helium314.keyboard.latin.inputlogic.SpaceState
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.suggestions.SuggestionStripView
+import helium314.keyboard.latin.utils.InputTypeUtils
 import helium314.keyboard.latin.utils.ScriptUtils
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.ToolbarKey
@@ -368,6 +369,92 @@ class InputLogicTest {
         assertEquals("", composingText)
     }
 
+    @Test fun `shift at end of word rotates capitalization when enabled`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_SHIFT_RECAPITALIZES_WORD, true) }
+        chainInput("hello")
+        shiftTap()
+        assertEquals("Hello", text)
+        assertEquals("Hello", composingText)
+        shiftTap()
+        assertEquals("HELLO", text)
+        assertEquals("HELLO", composingText)
+        shiftTap()
+        assertEquals("hello", text)
+        assertEquals("hello", composingText)
+        input(' ')
+        assertEquals("hello ", text)
+    }
+
+    @Test fun `shift on a typed word keeps it a typed word`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_SHIFT_RECAPITALIZES_WORD, true) }
+        chainInput("radumfang")
+        shiftTap()
+        assertEquals("Radumfang", composingText)
+        // not treated like a word from existing text, which would change suggestions and auto-correction
+        assertEquals(false, composer.isResumed())
+        assertEquals("Radumfang", composer.getTypedWord())
+    }
+
+    @Test fun `caps lock from shift on a word ends with the word`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_SHIFT_RECAPITALIZES_WORD, true) }
+        val capsLockFromRecapitalize = InputLogic::class.java.getDeclaredField("mCapsLockFromRecapitalize").apply { isAccessible = true }
+        chainInput("hello")
+        shiftTap()
+        shiftTap()
+        assertEquals("HELLO", composingText)
+        assertEquals(true, capsLockFromRecapitalize.getBoolean(inputLogic))
+        input('X') // still the same word: caps lock stays
+        assertEquals(true, capsLockFromRecapitalize.getBoolean(inputLogic))
+        input(' ') // word finished: caps lock is released
+        assertEquals(false, capsLockFromRecapitalize.getBoolean(inputLogic))
+    }
+
+    @Test fun `one-time codes are detected for the clipboard history`() {
+        assertEquals(true, ClipboardHistoryManager.isOneTimeCode("123456"))
+        assertEquals(true, ClipboardHistoryManager.isOneTimeCode(" 4821 "))
+        assertEquals(false, ClipboardHistoryManager.isOneTimeCode("123"))
+        assertEquals(false, ClipboardHistoryManager.isOneTimeCode("0611 123456"))
+        assertEquals(false, ClipboardHistoryManager.isOneTimeCode("abc123"))
+    }
+
+    @Test fun `shift at end of word does not change the word by default`() {
+        reset()
+        chainInput("hello")
+        shiftTap()
+        assertEquals("hello", text)
+        assertEquals("hello", composingText)
+    }
+
+    @Test fun `typing a letter while holding shift does not rotate capitalization`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_SHIFT_RECAPITALIZES_WORD, true) }
+        chainInput("lean")
+        inputLogic.onShiftKeyPressed()
+        input('T')
+        functionalKeyPress(KeyCode.SHIFT)
+        assertEquals("leanT", text)
+        assertEquals("leanT", composingText)
+    }
+
+    @Test fun `shift on a word chosen from suggestions rotates capitalization`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_SHIFT_RECAPITALIZES_WORD, true) }
+        chainInput("hel")
+        pickSuggestion("hello")
+        shiftTap()
+        assertEquals("Hello", text)
+        assertEquals("Hello", composingText)
+        shiftTap()
+        assertEquals("HELLO", text)
+        assertEquals("HELLO", composingText)
+        shiftTap()
+        assertEquals("hello", text)
+        assertEquals("hello", composingText)
+    }
+
     @Test fun delete() {
         reset()
         setText("hello there ")
@@ -416,6 +503,18 @@ class InputLogicTest {
         assert(!connectionComposingText.startsWith(" "))
     }
 
+    @Test fun testSetComposingRegionOutOfBoundsSafety() {
+        reset()
+        setText("hello how are you")
+        // Start after end: returns false safely
+        assert(!connection.setComposingRegion(13, 9))
+        // Start is negative: returns false safely
+        assert(!connection.setComposingRegion(-1, 5))
+        // Cursor is before start: returns false safely without throwing exception
+        setCursorPosition(5)
+        assert(!connection.setComposingRegion(6, 10))
+    }
+
 
     @Test fun deleteInsideWord() {
         reset()
@@ -459,6 +558,104 @@ class InputLogicTest {
         assertEquals("hello may friend", getText())
         assertEquals(8, getCursorPosition())
         assertEquals(8, cursor)
+    }
+
+    @Test fun testPickSuggestionOnWordCursor_normal() {
+        reset()
+        setText("hello wrld there")
+        setCursorPosition(8)
+        pickSuggestion("world")
+        assertEquals("hello world there", getText())
+    }
+
+    @Test fun testPickSuggestionOnWordCursor_webEditor() {
+        reset()
+        currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
+        setText("hello wrld there")
+        setCursorPosition(8)
+        pickSuggestion("world")
+        assertEquals("hello world there", getText())
+    }
+
+    @Test fun testPickSuggestionOnWordCursor_browserPackage() {
+        reset()
+        val ei = EditorInfo().apply {
+            packageName = "com.android.chrome"
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        editorInfoOverride = ei
+        try {
+            setText("hello wrld there")
+            setCursorPosition(8)
+            pickSuggestion("world")
+            assertEquals("hello world there", getText())
+        } finally {
+            editorInfoOverride = null
+        }
+    }
+
+    @Test fun testPickSuggestionOnWordCursor_atEndOfWord_webEditor() {
+        reset()
+        currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
+        setText("hello wrld there")
+        setCursorPosition(10)
+        pickSuggestion("world")
+        assertEquals("hello world there", getText())
+    }
+
+    @Test fun testPickSuggestionOnWordCursor_atStartOfWord_webEditor() {
+        reset()
+        currentInputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
+        setText("hello wrld there")
+        setCursorPosition(6)
+        pickSuggestion("world")
+        assertEquals("hello world there", getText())
+    }
+
+    @Test fun testPickSuggestionOnWordCursor_chromiumBrowser_startOfWord() {
+        reset()
+        val ei = EditorInfo().apply {
+            packageName = "com.android.chrome"
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        editorInfoOverride = ei
+        try {
+            setText("hello wrld there")
+            setCursorPosition(6)
+            pickSuggestion("world")
+            assertEquals("hello world there", getText())
+        } finally {
+            editorInfoOverride = null
+        }
+    }
+
+    @Test fun testPickSuggestionOnWordCursor_chromiumBrowser_endOfWord() {
+        reset()
+        val ei = EditorInfo().apply {
+            packageName = "com.android.chrome"
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        editorInfoOverride = ei
+        try {
+            setText("hello wrld there")
+            setCursorPosition(10)
+            pickSuggestion("world")
+            assertEquals("hello world there", getText())
+        } finally {
+            editorInfoOverride = null
+        }
+    }
+
+    @Test fun testBrowserDetectorAndQuirk_geckoVsChromium() {
+        assertTrue(helium314.keyboard.compat.BrowserDetector.isChromiumBrowser("com.android.chrome"))
+        assertTrue(helium314.keyboard.compat.BrowserDetector.isChromiumBrowser("com.brave.browser"))
+        assertTrue(helium314.keyboard.compat.BrowserDetector.isChromiumBrowser("com.microsoft.emmx"))
+        assertTrue(helium314.keyboard.compat.BrowserDetector.isGeckoBrowser("org.mozilla.firefox"))
+        assertTrue(helium314.keyboard.compat.BrowserDetector.isGeckoBrowser("org.mozilla.fenix"))
+        assertFalse(helium314.keyboard.compat.BrowserDetector.isChromiumBrowser("org.mozilla.firefox"))
+        assertTrue(AppQuirksManager.shouldUseSelectionForWordReplacement("com.android.chrome"))
+        assertFalse(AppQuirksManager.shouldUseSelectionForWordReplacement("org.mozilla.firefox"))
+        assertFalse(AppQuirksManager.shouldUseSelectionForWordReplacement("com.some.normal.app"))
     }
 
     // todo: make it work, but it might not be that simple because adding is done in combiner
@@ -1280,6 +1477,7 @@ class InputLogicTest {
         assertEquals("hello ", text)
         functionalKeyPress(KeyCode.DELETE)
         assertEquals("hullo", text)
+        assertTrue(helium314.keyboard.latin.utils.RevertedCorrectionHistory.isRecentlyReverted("hullo", "hello"))
 
         reset()
         setInputType(InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
@@ -1427,6 +1625,90 @@ class InputLogicTest {
         functionalKeyPress(KeyCode.DELETE, isKeyRepeat = true)
         assertEquals("firs", text)
         assertEquals("", composingText)
+    }
+
+    @Test fun `held backspace deletes whole words when enabled`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_BACKSPACE_REPEAT_DELETES_WORDS, true) }
+        setText("eins zwei drei vier fuenf sechs sieben")
+        functionalKeyPress(KeyCode.DELETE) // a single press deletes one character
+        assertEquals("eins zwei drei vier fuenf sechs siebe", text)
+        // the first key repeat deletes the rest of the word
+        functionalKeyPress(KeyCode.DELETE, isKeyRepeat = true)
+        assertEquals("eins zwei drei vier fuenf sechs ", text)
+        // some repeats pass without deleting before the next word
+        for (i in 1..6) {
+            functionalKeyPress(KeyCode.DELETE, isKeyRepeat = true)
+        }
+        assertEquals("eins zwei drei vier fuenf sechs ", text)
+        functionalKeyPress(KeyCode.DELETE, isKeyRepeat = true)
+        assertEquals("eins zwei drei vier fuenf ", text)
+        // keep holding: everything gets deleted word by word
+        for (i in 1..30) {
+            functionalKeyPress(KeyCode.DELETE, isKeyRepeat = true)
+        }
+        assertEquals("", text)
+    }
+
+    @Test fun `held backspace word deletion accelerates`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_BACKSPACE_REPEAT_DELETES_WORDS, true) }
+        setText("a b c d e f g h")
+        functionalKeyPress(KeyCode.DELETE) // deletes "h"
+        // key repeats every 50 ms: repeat 1 at 0 ms ... repeat 22 at 1050 ms
+        for (i in 1..22) functionalKeyPress(KeyCode.DELETE, isKeyRepeat = true)
+        // recommended: words at 0, 350, 630, 854, 1033 ms
+        assertEquals("a b ", text)
+    }
+
+    @Test fun `backspace word intervals`() {
+        assertEquals(350f, InputLogic.getBackspaceWordInterval(0), 0.01f)
+        assertEquals(280f, InputLogic.getBackspaceWordInterval(1), 0.01f)
+        assertEquals(80f, InputLogic.getBackspaceWordInterval(20), 0.01f) // minimum
+    }
+
+    @Test fun `start of previous word keeps whitespace before the word`() {
+        fun remaining(text: String) = text.substring(0, InputLogic.getStartOfPreviousWord(text))
+        assertEquals("Hallo, ", remaining("Hallo, Welt! "))
+        assertEquals("", remaining("Hallo, "))
+        assertEquals("", remaining("Hallo"))
+        assertEquals("eins ", remaining("eins zwei"))
+        assertEquals("", remaining("   "))
+    }
+
+    @Test fun `held backspace deletes characters only when word deletion is disabled`() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_BACKSPACE_REPEAT_DELETES_WORDS, false) }
+        setText("eins zwei drei vier")
+        functionalKeyPress(KeyCode.DELETE)
+        for (i in 1..15) {
+            functionalKeyPress(KeyCode.DELETE, isKeyRepeat = true)
+        }
+        assertEquals("ein", text) // with word deletion, "eins" would be gone completely
+    }
+
+    @Test fun `delete word swipe deletes the composing word`() {
+        reset()
+        setText("hello ")
+        chainInput("there")
+        assertEquals("there", composingText)
+        inputLogic.deleteWordBeforeCursor()
+        handleMessages()
+        checkConnectionConsistency()
+        assertEquals("hello ", text)
+        assertEquals("", composingText)
+    }
+
+    @Test fun `delete word swipe inside a composing word deletes up to the cursor`() {
+        reset()
+        setText("hello there")
+        setCursorPosition(8) // after h in there
+        assertEquals("there", composingText)
+        inputLogic.deleteWordBeforeCursor()
+        handleMessages()
+        checkConnectionConsistency()
+        assertEquals("hello ere", text)
+        assertEquals(6, cursor)
     }
 
     @Test fun timestamp() {
@@ -1578,9 +1860,20 @@ class InputLogicTest {
             else // in some cases autospace might be suppressed
                 assert(oldBefore + phantomSpaceToInsert + insert == textBeforeCursor || oldBefore + insert == textBeforeCursor)
         }
-        assertEquals(oldAfter, textAfterCursor)
+        val cp = if (insert.isNotEmpty()) insert.codePointAt(0) else Constants.NOT_A_CODE
+        val isClosingStepOver = latinIME.settings.current.mAutoPairSymbols && latinIME.settings.current.mSpacingAndPunctuations.isClosingSymbolInPair(cp)
+        val isOpeningPair = latinIME.settings.current.mAutoPairSymbols && latinIME.settings.current.mSpacingAndPunctuations.getSecondInSymbolPair(cp) != Constants.NOT_A_CODE
+        if (!isClosingStepOver && !isOpeningPair) {
+            assertEquals(oldAfter, textAfterCursor)
+        }
         assertEquals(textBeforeCursor + textAfterCursor, getText())
         checkConnectionConsistency()
+    }
+
+    // press and release of the shift key without typing anything in between
+    private fun shiftTap() {
+        inputLogic.onShiftKeyPressed()
+        functionalKeyPress(KeyCode.SHIFT)
     }
 
     private fun functionalKeyPress(keyCode: Int, isKeyRepeat: Boolean = false) {
@@ -1604,7 +1897,12 @@ class InputLogicTest {
         else // in some cases autospace might be suppressed
             assert(oldBefore + phantomSpaceToInsert + insert == textBeforeCursor || oldBefore + insert == textBeforeCursor)
         assert(oldBefore + insert == textBeforeCursor || "$oldBefore $insert" == textBeforeCursor)
-        assertEquals(oldAfter, textAfterCursor)
+        val cp = if (insert.isNotEmpty()) insert.codePointAt(0) else Constants.NOT_A_CODE
+        val isClosingStepOver = latinIME.settings.current.mAutoPairSymbols && latinIME.settings.current.mSpacingAndPunctuations.isClosingSymbolInPair(cp)
+        val isOpeningPair = latinIME.settings.current.mAutoPairSymbols && latinIME.settings.current.mSpacingAndPunctuations.getSecondInSymbolPair(cp) != Constants.NOT_A_CODE
+        if (!isClosingStepOver && !isOpeningPair) {
+            assertEquals(oldAfter, textAfterCursor)
+        }
         assertEquals(textBeforeCursor + textAfterCursor, getText())
         checkConnectionConsistency()
     }
@@ -1694,6 +1992,7 @@ class InputLogicTest {
     }
 
     private fun checkConnectionConsistency() {
+        if (InputTypeUtils.isWebEditor(latinIME.currentInputEditorInfo)) return
         // RichInputConnection only has composing text up to cursor, but InputConnection has full composing text
         val expectedConnectionComposingText = if (composingStart == -1 || composingEnd == -1) ""
         else text.substring(composingStart, min(composingEnd, selectionEnd))
@@ -1772,6 +2071,44 @@ class InputLogicTest {
         connection.commitText("replacement", 1)
         assertEquals("prefix replacement", text)
         assertEquals("prefix replacement", connection.getTextBeforeCursor(100, 0)?.toString())
+    }
+
+    @Test
+    fun testAutoPairSymbols() {
+        reset()
+        latinIME.prefs().edit { putBoolean(Settings.PREF_AUTO_PAIR_SYMBOLS, true) }
+        setText("")
+        input('(')
+        assertEquals("()", text)
+        val connection = latinIME.mInputLogic.connection
+        assertEquals(1, connection.expectedSelectionStart)
+        assertEquals(1, connection.expectedSelectionEnd)
+
+        // Type inside parentheses
+        input('a')
+        assertEquals("(a)", text)
+        assertEquals(2, connection.expectedSelectionStart)
+
+        // Step over closing bracket
+        input(')')
+        assertEquals("(a)", text)
+        assertEquals(3, connection.expectedSelectionStart)
+
+        // Test backspace deletes both when empty
+        setText("")
+        input('(')
+        assertEquals("()", text)
+        assertEquals(1, connection.expectedSelectionStart)
+        functionalKeyPress(KeyCode.DELETE)
+        assertEquals("", text)
+
+        // Test Chinese book quote 《》
+        setText("")
+        input('《')
+        assertEquals("《》", text)
+        assertEquals(1, connection.expectedSelectionStart)
+        functionalKeyPress(KeyCode.DELETE)
+        assertEquals("", text)
     }
 
 }

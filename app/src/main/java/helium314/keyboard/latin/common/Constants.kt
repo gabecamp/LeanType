@@ -10,14 +10,18 @@ object Links {
     const val DICTIONARY_NORMAL_SUFFIX = "dictionaries/"
     const val DICTIONARY_EXPERIMENTAL_SUFFIX = "dictionaries_experimental/"
     const val DICTIONARY_EMOJI_CLDR_SUFFIX = "emoji_cldr_signal_dictionaries/"
+    val USER_AGENT = "HeliboardL/${BuildConfig.VERSION_NAME} (Android)"
     // LeanBitBoard fork repo
-    const val GITHUB = "https://github.com/LeanBitLab/HeliboardL"
+    const val GITHUB = "https://github.com/LeanBitLab/LeanType"
     const val LICENSE = "$GITHUB/blob/main/LICENSE"
     const val SPONSOR = "https://github.com/sponsors/LeanBitLab"
     const val OPEN_COLLECTIVE = "https://opencollective.com/leanbitlab-org"
-    const val GITHUB_RELEASES_API = "https://api.github.com/repos/LeanBitLab/HeliboardL/releases/latest"
-    const val GITHUB_RELEASES_PAGE = "https://github.com/LeanBitLab/HeliboardL/releases"
+    const val GITHUB_RELEASES_API = "https://api.github.com/repos/LeanBitLab/LeanType/releases/latest"
+    const val GITHUB_RELEASES_PAGE = "$GITHUB/releases"
     const val FEATURES_URL = "$GITHUB/blob/main/docs/FEATURES.md"
+    const val KEYCODES_URL = "$FEATURES_URL#30-comprehensive-keycodes--actions-reference"
+    const val TEXT_EXPANDER_GUIDE_URL = "$FEATURES_URL#12-versatile-text-expander--modifiers"
+    const val CUSTOM_TEXT_STYLES_GUIDE_URL = "$FEATURES_URL#46-custom-text-styles"
     // Original HeliBoard wiki and community links
     const val ORIGINAL_GITHUB = "https://github.com/Helium314/HeliBoard"
     const val LAYOUT_WIKI_URL = "$ORIGINAL_GITHUB/wiki/2.-Layouts"
@@ -27,6 +31,10 @@ object Links {
     // Voice Plugin Links
     const val VOICE_PLUGIN_REPO = "https://github.com/LeanBitLab/LeanType-Voice-Plugin"
     const val VOICE_PLUGIN_RELEASES_API = "https://api.github.com/repos/LeanBitLab/LeanType-Voice-Plugin/releases/latest"
+    const val VOICE_PLUGIN_MODELS_URL = "$VOICE_PLUGIN_REPO/blob/master/docs/MODELS.md"
+    // GIF Plugin Links
+    const val GIF_PLUGIN_REPO = "https://github.com/LeanBitLab/LeanType-Gif-Plugin"
+    const val GIF_PLUGIN_RELEASES_API = "https://api.github.com/repos/LeanBitLab/LeanType-Gif-Plugin/releases/latest"
     // Social & Official Links
     const val OFFICIAL_SITE = "https://leanbitlab.github.io/LeanBitLab/"
     const val TELEGRAM = "https://t.me/LeanBitLab"
@@ -113,6 +121,9 @@ object Constants {
 
             /** Overrides the general "localized number row" setting */
             const val LOCALIZED_NUMBER_ROW = "LocalizedNumberRow"
+
+            /** Overrides the general "localized numbers in popups" setting */
+            const val LOCALIZED_NUMBERS_IN_POPUPS = "LocalizedNumbersInPopups"
         }
     }
 

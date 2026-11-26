@@ -133,10 +133,19 @@ class StringUtilsTest {
         assertEquals("\uD83D\uDD75\uD83C\uDFFC", getFullEmojiAtEnd("🕵🏼"))
     }
 
+    @Test fun emojiAtEndIsNotWholeTextForSymbolRuns() {
+        // everything before the cursor "might be emoji", but these are letters and symbols: delete only the last one
+        assertEquals("ⓩ", getFullEmojiAtEnd("ⒶⒷⒸⓩ"))
+        assertEquals("ⓩ", getFullEmojiAtEnd("name: ⒶⒷⒸⓩ"))
+        assertEquals("\uD83C\uDD29", getFullEmojiAtEnd("\uD83C\uDD10\uD83C\uDD11\uD83C\uDD29")) // parenthesized capital letters
+        assertEquals("→", getFullEmojiAtEnd("→→→"))
+        assertEquals("∑", getFullEmojiAtEnd("∑∑∑"))
+    }
+
     @Test fun isEmojiDetectsAllAvailableEmojis() {
         val ctx = ApplicationProvider.getApplicationContext<App>()
         val allEmojis = ctx.assets.list("emoji")!!.flatMap {
-            if (it == "minApi.txt" || it == "EMOTICONS.txt") return@flatMap emptyList()
+            if (it == "minApi.txt" || it == "EMOTICONS.txt" || it == "UNICODE_SYMBOLS.txt") return@flatMap emptyList()
             ctx.assets.open("emoji/$it").reader().readLines()
         }.flatMap { it.splitOnWhitespace() }
 

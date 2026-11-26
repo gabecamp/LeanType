@@ -4,12 +4,10 @@
     modified
     SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 --><resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
-    <string name="use_contacts_dict">"Anvend kontaktnavne"</string>
     <string name="vibrate_on_keypress">Vibrer ved tastetryk</string>
     <string name="sound_on_keypress">"Lyd ved tastetryk"</string>
     <string name="popup_on_keypress">"Pop op ved tastetryk"</string>
     <string name="settings_screen_preferences">"Præferencer"</string>
-    <string name="settings_screen_gesture">"Glidende indtastning"</string>
     <string name="settings_screen_correction">Tekstkorrektion</string>
     <string name="settings_screen_advanced">"Avanceret"</string>
     <string name="settings_screen_theme">"Tema"</string>
@@ -18,7 +16,6 @@
     <string name="show_language_switch_key">Tast til sprogskift</string>
     <string name="abbreviation_unit_milliseconds">%s ms</string>
     <string name="settings_system_default">"Systemstandard"</string>
-    <string name="use_contacts_dict_summary">"Brug navne fra Kontakter til forslag og rettelser"</string>
     <string name="use_personalized_dicts">Personlige forslag</string>
     <string name="use_double_space_period">"To mellemrum for punktum"</string>
     <string name="use_double_space_period_summary">"To tryk på mellemrumstasten indsætter et punktum og et mellemrum"</string>
@@ -32,7 +29,6 @@
     <string name="prefs_block_potentially_offensive_summary">"Foreslå ikke potentielt stødende ord"</string>
     <string name="autocorrect">"Automatisk rettelse"</string>
     <string name="auto_correction_summary">Mellemrumstast og skilletegn retter automatisk forkerte ord</string>
-    <string name="auto_correction_threshold_mode_off">"Fra"</string>
     <string name="auto_correction_threshold_mode_modest">"Moderat"</string>
     <string name="auto_correction_threshold_mode_aggressive">Aggressiv</string>
     <string name="auto_correction_threshold_mode_very_aggressive">"Maksimal"</string>
@@ -54,7 +50,6 @@
     <string name="subtype_no_language">"Intet sprog"</string>
     <string name="subtype_emoji">"Emoji"</string>
     <string name="add">"Tilføj"</string>
-    <string name="remove">"Fjern"</string>
     <string name="save">"Gem"</string>
     <string name="subtype_locale">"Sprog"</string>
     <string name="keyboard_layout_set">"Layout"</string>
@@ -65,7 +60,6 @@
     <string name="prefs_enable_emoji_alt_physical_key_summary">Alt-tast på fysisk tastatur viser emoji-paletten</string>
     <string name="button_default">"Standard"</string>
     <string name="setup_welcome_title">Velkommen til%s</string>
-    <string name="setup_welcome_additional_description">"med glidende indtastning"</string>
     <string name="setup_start_action">Kom i gang</string>
     <string name="setup_steps_title">%s konfigureres</string>
     <string name="setup_step1_title">Aktivér%s</string>
@@ -77,8 +71,6 @@
     <string name="setup_step3_title">Tillykke, du er klar!</string>
     <string name="setup_step3_instruction">Nu kan du skrive i alle dine favoritapps med %s.</string>
     <string name="setup_finish_action">"Afslut"</string>
-    <string name="show_setup_wizard_icon">"Vis appikon"</string>
-    <string name="show_setup_wizard_icon_summary">Vis applikationsikon i launcheren</string>
     <string name="dictionary_category_title">"Ekstra ordbøger"</string>
     <string name="dictionary_available">Ordbog tilgængelig</string>
     <string name="settings">"Indstillinger"</string>
@@ -90,7 +82,6 @@
     <string name="user_dict_settings_add_shortcut_hint">"Valgfri genvej"</string>
     <string name="user_dict_settings_edit_dialog_title">"Rediger ord"</string>
     <string name="user_dict_settings_all_languages">Til alle sprog</string>
-    <string name="user_dict_settings_more_languages">"Flere sprog…"</string>
     <string name="settings_category_clipboard_history">Historik for udklipsholder</string>
     <string name="settings_category_correction">Rettelser</string>
     <string name="settings_category_suggestions">Forslag</string>
@@ -115,10 +106,8 @@
     <string name="autospace_after_punctuation_summary">Indsæt automatisk mellemrum efter skilletegn, når du skriver et nyt ord</string>
     <string name="autospace_after_punctuation">Auto-mellemrum efter skilletegn</string>
     <string name="subtype_akkhor_bn_BD">%s (Akkhor)</string>
-    <string name="ime_settings">LeanType-indstillinger</string>
-    <string name="settings_category_input">Input</string>
+    <string name="ime_settings">LeanType</string>
     <string name="settings_category_additional_keys">Yderligere taster</string>
-    <string name="settings_category_miscellaneous">Diverse</string>
     <string name="delete_swipe">Swipe-sletning</string>
     <string name="delete_swipe_summary">Udfør et swipe fra slet-tasten for at vælge og fjerne større dele af teksten på én gang</string>
     <string name="incognito">Gennemtving inkognitotilstand</string>
@@ -161,7 +150,6 @@
     <string name="layout_functional_keys" tools:keep="@string/layout_functional_keys">Funktionelle taster</string>
     <string name="dictionary_file_wrong_script">Fejl: Scriptet er ikke kompatibelt med dette tastatur</string>
     <string name="customize_currencies">Tilpas valutaer</string>
-    <string name="remove_dictionary_message">Fjern brugertilføjet ordbog \"%s\"?</string>
     <string name="dictionary_link_text">her</string>
     <string name="language_switch_key_behavior">Sprogskifte-tastens adfærd</string>
     <string name="backup_restore_title">Backup og gendannelse</string>
@@ -208,8 +196,6 @@
     <string name="prefs_bottom_padding_scale">Skala for padding i bunden</string>
     <string name="layout_functional_keys_symbols" tools:keep="@string/layout_functional_keys_symbols">Funktionelle taster (symboler)</string>
     <string name="layout_functional_keys_symbols_shifted" tools:keep="@string/layout_functional_keys_symbols_shifted">Funktionelle taster (flere symboler)</string>
-    <string name="setup_step3_action">Konfigurer tastaturet</string>
-    <string name="user_dict_add_word_button">Tilføj et ord</string>
     <string name="theme_style">Stil</string>
     <string name="theme_colors_night">Farver (nat)</string>
     <string name="layout_error">Layoutfejl: %s</string>
@@ -241,7 +227,6 @@
     <string name="dictionary_settings_category">Ordbøger</string>
     <string name="internal_dictionary_summary">Intern hovedordbog</string>
     <string name="replace_dictionary">Erstat ordbog</string>
-    <string name="no_dictionary_dont_show_again_button">Vis ikke igen</string>
     <string name="add_dictionary">Vælg en ordbog at tilføje. Ordbøger i .dict-format kan hentes %s.</string>
     <string name="dictionary_load_error">Fejl under indlæsning af ordbogsfil</string>
     <string name="backup_error">Backup-fejl: %s</string>
@@ -273,7 +258,6 @@
     <string name="icon_style">Ikonstil</string>
     <string name="toast_msg_clipboard_copy">Indhold kopieret</string>
     <string name="theme_name_user" tools:keep="@string/theme_name_user">Brugerdefineret</string>
-    <string name="auto_show_toolbar">Auto-vis værktøjslinje</string>
     <string name="dialog_close">Luk</string>
     <string name="settings_screen_appearance">Udseende</string>
     <string name="select_color_key">Tastetekst</string>

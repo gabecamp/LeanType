@@ -4,6 +4,7 @@ package helium314.keyboard.latin.ai
 import android.content.Context
 import android.net.Uri
 import dalvik.system.DexClassLoader
+import helium314.keyboard.compat.contentLengthLongCompat
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
 import java.io.File
@@ -70,7 +71,7 @@ object OfflineAiLoader {
                 }
 
                 if (status == java.net.HttpURLConnection.HTTP_OK) {
-                    val totalBytes = redirectConn.contentLengthLong
+                    val totalBytes = redirectConn.contentLengthLongCompat()
                     redirectConn.inputStream.use { input ->
                         java.io.FileOutputStream(tempFile).use { output ->
                             helium314.keyboard.latin.common.FileUtils.copyStreamWithProgress(input, output, totalBytes, onProgress = onProgress)
@@ -151,27 +152,27 @@ object OfflineAiLoader {
     private fun extractNativeLibs(apkFile: File, destDir: File) {
         if (!destDir.exists()) destDir.mkdirs()
         try {
-            val zip = java.util.zip.ZipFile(apkFile)
-            val targetAbi = getTargetAbi()
-            val entries = zip.entries()
-            while (entries.hasMoreElements()) {
-                val entry = entries.nextElement()
-                if (entry.name.startsWith("lib/$targetAbi/") && entry.name.endsWith(".so")) {
-                    val libName = entry.name.substringAfterLast("/")
-                    val outFile = File(destDir, libName)
-                    if (!outFile.exists() || outFile.length() != entry.size) {
-                        zip.getInputStream(entry).use { input ->
-                            java.io.FileOutputStream(outFile).use { output ->
-                                input.copyTo(output)
+            java.util.zip.ZipFile(apkFile).use { zip ->
+                val targetAbi = getTargetAbi()
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (entry.name.startsWith("lib/$targetAbi/") && entry.name.endsWith(".so")) {
+                        val libName = entry.name.substringAfterLast("/")
+                        val outFile = File(destDir, libName)
+                        if (!outFile.exists() || outFile.length() != entry.size) {
+                            zip.getInputStream(entry).use { input ->
+                                java.io.FileOutputStream(outFile).use { output ->
+                                    input.copyTo(output)
+                                }
                             }
                         }
+                        outFile.setReadable(true, false)
+                        outFile.setExecutable(true, false)
+                        outFile.setReadOnly()
                     }
-                    outFile.setReadable(true, false)
-                    outFile.setExecutable(true, false)
-                    outFile.setReadOnly()
                 }
             }
-            zip.close()
         } catch (e: Exception) {
             Log.e(TAG, "Error extracting native libs from plugin APK", e)
         }
@@ -283,6 +284,24 @@ object OfflineAiLoader {
             Log.i(TAG, "Plugin removed successfully")
         } catch (e: Exception) {
             Log.e(TAG, "Error removing plugin", e)
+        }
+    }
+
+    @Volatile
+    var isBusy: Boolean = false
+
+    fun onTrimMemory() {
+        if (isBusy) {
+            Log.i(TAG, "Skipping memory trim: offline AI is currently busy")
+            return
+        }
+        try {
+            if (activeProvider?.isModelLoaded() == true) {
+                Log.i(TAG, "Trimming memory: unloading idle offline AI model")
+                activeProvider?.unloadModel()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error trimming offline AI model memory", e)
         }
     }
 

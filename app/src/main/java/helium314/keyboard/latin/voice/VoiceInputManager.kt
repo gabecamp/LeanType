@@ -22,12 +22,15 @@ import com.leanbitlab.leantype.voice.VoiceSessionConfig
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
+import helium314.keyboard.latin.utils.InputTypeUtils
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.NetworkUtils
 import helium314.keyboard.latin.utils.ProofreadService
 import helium314.keyboard.latin.utils.prefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
@@ -53,7 +56,57 @@ class VoiceInputManager(
 
     interface VoiceInputListener {
         fun onStateChanged(state: VoiceState)
-        fun onError(message: String)
+        fun onError(message: String, canRetry: Boolean = true)
+        fun onScreenKeepAliveChanged(keepAlive: Boolean) {}
+    }
+
+    data class CachedVoiceAudio(
+        val wavBytes: ByteArray,
+        val languageTag: String,
+        val timestamp: Long = System.currentTimeMillis()
+    )
+
+    var lastFailedOnlineAudio: CachedVoiceAudio? = null
+        private set
+
+    @Volatile
+    var currentAudioLevel: Float = 0f
+        private set
+
+    @Volatile
+    var isKeepScreenOnLeaseActive: Boolean = false
+        private set
+
+    fun clearFailedAudio() {
+        lastFailedOnlineAudio = null
+    }
+
+    private fun isNetworkAvailable(): Boolean = NetworkUtils.isNetworkAvailable(ims)
+
+    private fun isNetworkException(t: Throwable): Boolean {
+        var cur: Throwable? = t
+        while (cur != null) {
+            if (cur is java.net.UnknownHostException ||
+                cur is java.net.ConnectException ||
+                cur is java.net.SocketTimeoutException ||
+                cur is java.net.SocketException ||
+                cur is java.net.NoRouteToHostException
+            ) {
+                return true
+            }
+            val msg = cur.message.orEmpty()
+            if (msg.contains("Unable to resolve host", ignoreCase = true) ||
+                msg.contains("Network is unreachable", ignoreCase = true) ||
+                msg.contains("Failed to connect", ignoreCase = true) ||
+                msg.contains("No address associated with hostname", ignoreCase = true) ||
+                msg.contains("Connection refused", ignoreCase = true) ||
+                msg.contains("route to host", ignoreCase = true)
+            ) {
+                return true
+            }
+            cur = cur.cause
+        }
+        return !isNetworkAvailable()
     }
 
     private var state = VoiceState.IDLE
@@ -68,16 +121,21 @@ class VoiceInputManager(
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastPartialText: String? = null
+    private var connectingTimeoutRunnable: Runnable? = null
     private var handshakeTimeoutRunnable: Runnable? = null
+    private var processingTimeoutRunnable: Runnable? = null
+    // start of the current recording, the time for processing depends on its length
+    private var recordingStartedAt = 0L
     private var needsCapitalStart = true
     private var sessionEmittedText = ""
 
     private var isCurrentSessionOnline = false
     private val onlineAudioBuffer = ByteArrayOutputStream()
     private var onlineTranscriptionJob: Job? = null
-    private val coroutineScope = CoroutineScope(Dispatchers.Main)
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private var listener: VoiceInputListener? = null
+    var onOfflineSessionIdle: (() -> Unit)? = null
 
     fun setListener(listener: VoiceInputListener?) {
         this.listener = listener
@@ -111,14 +169,16 @@ class VoiceInputManager(
             stopVoice()
             return
         }
+        // a new session must not let a later Retry resend older audio
+        clearFailedAudio()
 
         if (state != VoiceState.IDLE && state != VoiceState.ERROR) {
             Log.w(TAG, "Resetting previous state $state for new voice session")
-            cancelVoice()
+            cancelVoice(notifyIdle = false)
         }
 
         if (!canStartVoice()) {
-            notifyError("Voice input not available or permission missing")
+            notifyError("Voice input not available or permission missing", canRetry = false)
             return
         }
 
@@ -140,13 +200,14 @@ class VoiceInputManager(
                 ProofreadService.AIProvider.OPENAI -> !service.getHuggingFaceToken().isNullOrBlank()
             }
             if (!hasKey) {
-                notifyError("API key for ${provider.name} not configured. Set it in Settings → AI Integration")
+                notifyError("API key for ${provider.name} not configured. Set it in Settings → AI Integration", canRetry = false)
                 return
             }
             startOnlineVoice()
             return
         }
 
+        pluginManager.cancelScheduledUnbind()
         val isConnected = pluginManager.isPluginConnected()
         Log.i(TAG, "startVoice: isConnected=$isConnected")
 
@@ -156,11 +217,14 @@ class VoiceInputManager(
         needsCapitalStart = true
         sessionEmittedText = ""
         isCurrentSessionOnline = false
+        isKeepScreenOnLeaseActive = true
 
         if (!isConnected) {
             updateState(VoiceState.CONNECTING_PLUGIN)
+            scheduleConnectingTimeout(sessionId)
             pluginManager.setConnectionListener(object : VoicePluginManager.PluginConnectionListener {
                 override fun onPluginConnected(info: com.leanbitlab.leantype.voice.VoiceEngineInfo?) {
+                    cancelConnectingTimeout()
                     mainHandler.post {
                         if (activeSessionId == sessionId && state == VoiceState.CONNECTING_PLUGIN) {
                             initiateSessionHandshake(sessionId)
@@ -169,6 +233,7 @@ class VoiceInputManager(
                 }
 
                 override fun onPluginDisconnected() {
+                    cancelConnectingTimeout()
                     mainHandler.post {
                         if (activeSessionId == sessionId) {
                             notifyError("Plugin disconnected unexpectedly")
@@ -181,6 +246,7 @@ class VoiceInputManager(
 
             val bound = pluginManager.bindIfNeeded()
             if (!bound) {
+                cancelConnectingTimeout()
                 notifyError("Failed to bind to voice plugin")
                 updateState(VoiceState.ERROR)
                 return
@@ -191,11 +257,18 @@ class VoiceInputManager(
     }
 
     private fun startOnlineVoice() {
+        if (!isNetworkAvailable()) {
+            val warningMsg = ims.getString(R.string.voice_no_internet_warning)
+            notifyError(warningMsg)
+            updateState(VoiceState.ERROR)
+            return
+        }
         val sessionId = UUID.randomUUID().toString()
         activeSessionId = sessionId
         needsCapitalStart = true
         sessionEmittedText = ""
         isCurrentSessionOnline = true
+        isKeepScreenOnLeaseActive = true
         synchronized(onlineAudioBuffer) {
             onlineAudioBuffer.reset()
         }
@@ -210,7 +283,46 @@ class VoiceInputManager(
         }
     }
 
+    private fun userVoicePrompt(): String? =
+        ims.prefs().getString(VoiceConstants.PREF_VOICE_CUSTOM_PROMPT, "")?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun buildSessionConfig(sessionId: String, prompt: String?): VoiceSessionConfig {
+        val prefLang = ims.prefs().getString(VoiceConstants.PREF_VOICE_LANGUAGE, VoiceConstants.VOICE_LANG_FOLLOW_KEYBOARD)
+            ?: VoiceConstants.VOICE_LANG_FOLLOW_KEYBOARD
+        val languageTag = when (prefLang) {
+            VoiceConstants.VOICE_LANG_AUTO -> "auto"
+            VoiceConstants.VOICE_LANG_FOLLOW_KEYBOARD, "" -> {
+                try {
+                    RichInputMethodManager.getInstance().currentSubtypeLocale.toLanguageTag()
+                } catch (_: Exception) {
+                    java.util.Locale.getDefault().toLanguageTag()
+                }
+            }
+            else -> prefLang
+        }
+
+        val threads = ims.prefs().getString(VoiceConstants.PREF_VOICE_CPU_THREADS, "4")?.toIntOrNull() ?: 4
+
+        return VoiceSessionConfig(
+            sessionId = sessionId,
+            mode = VoiceConstants.MODE_ACCURATE,
+            languageTag = languageTag,
+            sampleRate = SAMPLE_RATE,
+            enablePartial = true,
+            maxSegmentMs = 5000,
+            hybridTimeoutMs = 0,
+            hybridFallbackToVosk = false,
+            cpuThreads = threads,
+            customPrompt = prompt
+        )
+    }
+
     private fun initiateSessionHandshake(sessionId: String) {
+        // transcribe the recording in pieces while still speaking
+        if (ims.prefs().getBoolean(VoiceConstants.PREF_VOICE_TRANSCRIBE_WHILE_SPEAKING, false)) {
+            startPiecewiseRecording()
+            return
+        }
         if (state == VoiceState.CONNECTING_PLUGIN) {
             updateState(VoiceState.STARTING_SESSION)
         }
@@ -227,35 +339,7 @@ class VoiceInputManager(
             return
         }
 
-        val prefLang = ims.prefs().getString(VoiceConstants.PREF_VOICE_LANGUAGE, VoiceConstants.VOICE_LANG_FOLLOW_KEYBOARD)
-            ?: VoiceConstants.VOICE_LANG_FOLLOW_KEYBOARD
-        val languageTag = when (prefLang) {
-            VoiceConstants.VOICE_LANG_AUTO -> "auto"
-            VoiceConstants.VOICE_LANG_FOLLOW_KEYBOARD, "" -> {
-                try {
-                    RichInputMethodManager.getInstance().currentSubtypeLocale.toLanguageTag()
-                } catch (_: Exception) {
-                    java.util.Locale.getDefault().toLanguageTag()
-                }
-            }
-            else -> prefLang
-        }
-
-        val threads = ims.prefs().getString(VoiceConstants.PREF_VOICE_CPU_THREADS, "4")?.toIntOrNull() ?: 4
-        val customPrompt = ims.prefs().getString(VoiceConstants.PREF_VOICE_CUSTOM_PROMPT, "")?.trim()?.takeIf { it.isNotEmpty() }
-
-        val config = VoiceSessionConfig(
-            sessionId = sessionId,
-            mode = VoiceConstants.MODE_ACCURATE,
-            languageTag = languageTag,
-            sampleRate = SAMPLE_RATE,
-            enablePartial = true,
-            maxSegmentMs = 5000,
-            hybridTimeoutMs = 0,
-            hybridFallbackToVosk = false,
-            cpuThreads = threads,
-            customPrompt = customPrompt
-        )
+        val config = buildSessionConfig(sessionId, userVoicePrompt())
 
         val callback = object : IVoiceCallback.Stub() {
             override fun onSessionStarted() {
@@ -268,7 +352,7 @@ class VoiceInputManager(
             }
 
             override fun onPartial(text: String?) {
-                Log.i(TAG, "Received onPartial from plugin: '$text'")
+                Log.i(TAG, "Received onPartial from plugin: ${text?.length ?: 0} chars")
                 mainHandler.post {
                     if (activeSessionId == sessionId && isRecording.get()) {
                         syncRecognizedText(text.orEmpty(), isFinal = false)
@@ -277,7 +361,7 @@ class VoiceInputManager(
             }
 
             override fun onFinal(text: String?) {
-                Log.i(TAG, "Received onFinal: '$text' (isRecording=${isRecording.get()})")
+                Log.i(TAG, "Received onFinal: ${text?.length ?: 0} chars (isRecording=${isRecording.get()})")
                 mainHandler.post {
                     if (activeSessionId == sessionId) {
                         syncRecognizedText(text.orEmpty(), isFinal = true)
@@ -287,6 +371,7 @@ class VoiceInputManager(
                             Log.i(TAG, "Final session commit complete, transitioning to IDLE")
                             cleanupSession()
                             updateState(VoiceState.IDLE)
+                            onOfflineSessionIdle?.invoke()
                         } else {
                             Log.i(TAG, "Segment refined & committed. Continuing continuous recording.")
                         }
@@ -302,6 +387,7 @@ class VoiceInputManager(
                         notifyError(message ?: "Voice error ($code)")
                         cleanupSession()
                         updateState(VoiceState.ERROR)
+                        onOfflineSessionIdle?.invoke()
                     }
                 }
             }
@@ -314,6 +400,7 @@ class VoiceInputManager(
                         if (state != VoiceState.ERROR) {
                             updateState(VoiceState.IDLE)
                         }
+                        onOfflineSessionIdle?.invoke()
                     }
                 }
             }
@@ -327,6 +414,7 @@ class VoiceInputManager(
                 pluginManager.cancelSession()
                 cleanupSession()
                 updateState(VoiceState.ERROR)
+                onOfflineSessionIdle?.invoke()
             }
         }
         handshakeTimeoutRunnable?.let {
@@ -388,36 +476,26 @@ class VoiceInputManager(
         val bufferSize = maxOf(minBufSize * 4, FRAME_SIZE_BYTES * 8, 8192)
 
         val sources = intArrayOf(
+            MediaRecorder.AudioSource.VOICE_RECOGNITION,
             MediaRecorder.AudioSource.MIC,
-            MediaRecorder.AudioSource.DEFAULT,
-            MediaRecorder.AudioSource.VOICE_RECOGNITION
+            MediaRecorder.AudioSource.DEFAULT
         )
         var record: AudioRecord? = null
         for (source in sources) {
             try {
-                val candidate = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    val audioFormat = AudioFormat.Builder()
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .setSampleRate(SAMPLE_RATE)
-                        .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
-                        .build()
-                    val builder = AudioRecord.Builder()
-                        .setAudioSource(source)
-                        .setAudioFormat(audioFormat)
-                        .setBufferSizeInBytes(bufferSize)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        builder.setContext(ims)
-                    }
-                    builder.build()
-                } else {
-                    AudioRecord(
-                        source,
-                        SAMPLE_RATE,
-                        AudioFormat.CHANNEL_IN_MONO,
-                        AudioFormat.ENCODING_PCM_16BIT,
-                        bufferSize
-                    )
+                val audioFormat = AudioFormat.Builder()
+                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setSampleRate(SAMPLE_RATE)
+                    .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
+                    .build()
+                val builder = AudioRecord.Builder()
+                    .setAudioSource(source)
+                    .setAudioFormat(audioFormat)
+                    .setBufferSizeInBytes(bufferSize)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    builder.setContext(ims)
                 }
+                val candidate = builder.build()
                 if (candidate.state == AudioRecord.STATE_INITIALIZED) {
                     Log.i(TAG, "AudioRecord initialized successfully with source: $source")
                     record = candidate
@@ -448,16 +526,18 @@ class VoiceInputManager(
 
         isRecording.set(true)
         val isOnline = isCurrentSessionOnline
-        val writePfd = if (!isOnline) {
+        val piecewise = piecewiseActive
+        val generation = piecewiseGeneration
+        val writePfd = if (!isOnline && !piecewise) {
             audioPipeWriteSide ?: return false
         } else null
 
-        val silenceTimeoutSec = ims.prefs().getString(VoiceConstants.PREF_VOICE_SILENCE_TIMEOUT_SECONDS, "5")?.toIntOrNull() ?: 5
+        val silenceTimeoutSec = ims.prefs().getString(VoiceConstants.PREF_VOICE_SILENCE_TIMEOUT_SECONDS, "3")?.toIntOrNull() ?: 3
         val silenceTimeoutMs = if (silenceTimeoutSec > 0) silenceTimeoutSec * 1000L else 0L
         val initialTimeoutMs = if (silenceTimeoutSec > 0) maxOf(silenceTimeoutSec * 2000L, 6000L) else 0L
 
-        val maxDurationSec = ims.prefs().getString(VoiceConstants.PREF_VOICE_MAX_DURATION_SECONDS, "30")?.toIntOrNull() ?: 30
-        val maxDurationMs = if (maxDurationSec > 0) maxDurationSec * 1000L else 0L
+        val maxDurationSec = resolveMaxDurationSec(ims.prefs().getString(VoiceConstants.PREF_VOICE_MAX_DURATION_SECONDS, null))
+        val maxDurationMs = maxDurationSec * 1000L
 
         val sensitivity = ims.prefs().getString(VoiceConstants.PREF_VOICE_MIC_SENSITIVITY, "normal")
         val speechRmsThreshold = when (sensitivity) {
@@ -471,8 +551,16 @@ class VoiceInputManager(
             var outputStream: FileOutputStream? = null
             var totalBytesWritten = 0L
             val sessionStartTime = System.currentTimeMillis()
+            recordingStartedAt = sessionStartTime
             var lastSpeechTime = sessionStartTime
             var hasSpoken = false
+            var ambientNoiseRms = speechRmsThreshold * 0.5
+            // transcribe while speaking: the audio since the last cut, given to Whisper at a pause
+            val piece = if (piecewise) ByteArrayOutputStream() else null
+            var pieceHasSpeech = false
+            var pieceLastSpeech = 0L
+            var pieceSpeechMs = 0
+            var pieceLastSpeechEnd = 0 // bytes of the piece up to the end of the last speech frame
 
             try {
                 if (!isOnline && writePfd != null) {
@@ -485,6 +573,8 @@ class VoiceInputManager(
                             synchronized(onlineAudioBuffer) {
                                 onlineAudioBuffer.write(buffer, 0, read)
                             }
+                        } else if (piece != null) {
+                            piece.write(buffer, 0, read)
                         } else {
                             outputStream?.write(buffer, 0, read)
                             outputStream?.flush()
@@ -498,35 +588,88 @@ class VoiceInputManager(
                             break
                         }
 
-                        if (silenceTimeoutMs > 0L) {
-                            var sum = 0.0
-                            var sampleCount = 0
-                            var i = 0
-                            while (i < read - 1) {
-                                val sample = ((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)).toShort()
-                                sum += sample.toDouble() * sample.toDouble()
-                                sampleCount++
-                                i += 2
-                            }
-                            val rms = if (sampleCount > 0) kotlin.math.sqrt(sum / sampleCount) else 0.0
-                            if (rms > speechRmsThreshold) {
-                                lastSpeechTime = now
-                                hasSpoken = true
-                            }
+                        var sum = 0.0
+                        var sampleCount = 0
+                        var i = 0
+                        while (i < read - 1) {
+                            val sample = ((buffer[i + 1].toInt() shl 8) or (buffer[i].toInt() and 0xFF)).toShort()
+                            sum += sample.toDouble() * sample.toDouble()
+                            sampleCount++
+                            i += 2
+                        }
+                        val rms = if (sampleCount > 0) kotlin.math.sqrt(sum / sampleCount) else 0.0
 
+                        // Normalize RMS for live audio visualizer (typical speech RMS: 100 - 3000)
+                        val rawNormalized = if (rms > 40.0) {
+                            ((rms - 40.0) / 1400.0).coerceIn(0.0, 1.0)
+                        } else {
+                            0.0
+                        }
+                        currentAudioLevel = kotlin.math.sqrt(rawNormalized).toFloat()
+
+                        // Adaptively track noise floor to avoid background noise holding silence or screen-on leases
+                        val effectiveSpeechThreshold = maxOf(speechRmsThreshold, ambientNoiseRms * 1.75 + 30.0)
+                        val isSpeech = rms > effectiveSpeechThreshold
+                        if (isSpeech) {
+                            lastSpeechTime = now
+                            hasSpoken = true
+                        } else {
+                            ambientNoiseRms = 0.95 * ambientNoiseRms + 0.05 * rms
+                        }
+
+                        if (piece != null) {
+                            // same speech detection as the silence timeout, so pauses are found in noisy places too
+                            if (isSpeech) {
+                                pieceHasSpeech = true
+                                pieceLastSpeech = now
+                                pieceSpeechMs += read / BYTES_PER_MS
+                                pieceLastSpeechEnd = piece.size()
+                            }
+                            val pieceMs = piece.size() / BYTES_PER_MS
+                            val atPause = pieceHasSpeech && now - pieceLastSpeech >= PIECE_PAUSE_MS
+                            // a piece needs some seconds of speech: Whisper invents text for very short ones
+                            if ((atPause && pieceMs >= PIECE_MIN_MS) || pieceMs >= PIECE_MAX_MS) {
+                                val bytes = trimTrailingSilence(piece.toByteArray(), pieceLastSpeechEnd)
+                                piece.reset()
+                                val enoughSpeech = pieceSpeechMs >= PIECE_MIN_SPEECH_MS
+                                pieceHasSpeech = false
+                                pieceSpeechMs = 0
+                                pieceLastSpeechEnd = 0
+                                if (enoughSpeech) mainHandler.post { onPieceRecorded(bytes, generation) }
+                            }
+                        }
+
+                        val keepScreenOnActive = shouldKeepRecordingScreenOn(now - lastSpeechTime)
+                        if (keepScreenOnActive != isKeepScreenOnLeaseActive) {
+                            isKeepScreenOnLeaseActive = keepScreenOnActive
+                            mainHandler.post {
+                                if (state == VoiceState.RECORDING) {
+                                    listener?.onScreenKeepAliveChanged(keepScreenOnActive)
+                                }
+                            }
+                        }
+
+                        if (silenceTimeoutMs > 0L) {
                             if (hasSpoken && (now - lastSpeechTime > silenceTimeoutMs)) {
                                 Log.i(TAG, "Silence timeout (${silenceTimeoutMs}ms) detected after speech. Stopping voice input.")
                                 mainHandler.post { stopVoice() }
                                 break
                             } else if (!hasSpoken && (now - sessionStartTime > initialTimeoutMs)) {
-                                Log.i(TAG, "Initial silence timeout (${initialTimeoutMs}ms) detected. Stopping voice input.")
-                                mainHandler.post { stopVoice() }
+                                Log.i(TAG, "Initial silence timeout (${initialTimeoutMs}ms) detected. Cancelling voice input.")
+                                mainHandler.post { cancelVoice() }
                                 break
                             }
                         }
                     } else if (read < 0) {
                         Log.e(TAG, "AudioRecord read error: $read")
                         break
+                    } else {
+                        // Prevent 100% CPU busy-spin when AudioRecord.read returns 0
+                        try {
+                            Thread.sleep(10)
+                        } catch (_: InterruptedException) {
+                            break
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -534,8 +677,18 @@ class VoiceInputManager(
                     Log.e(TAG, "Exception in audio write loop", e)
                 }
             } finally {
+                currentAudioLevel = 0f
+                if (piece != null) {
+                    // without the trailing silence and without a few noisy frames: Whisper invents text for both
+                    val rest = if (pieceSpeechMs >= PIECE_MIN_SPEECH_MS) trimTrailingSilence(piece.toByteArray(), pieceLastSpeechEnd) else null
+                    mainHandler.post { onPiecewiseRecordingEnded(rest, generation) }
+                }
                 try { outputStream?.close() } catch (_: Exception) {}
                 Log.i(TAG, "Audio loop ended. Total wrote: $totalBytesWritten bytes")
+                if (isRecording.get()) {
+                    Log.i(TAG, "Audio loop finished while isRecording=true. Dispatching stopVoice()")
+                    mainHandler.post { stopVoice() }
+                }
             }
         }, "VoiceAudioThread").apply {
             isDaemon = true
@@ -543,6 +696,56 @@ class VoiceInputManager(
         }
 
         return true
+    }
+
+    private fun scheduleConnectingTimeout(sessionId: String) {
+        cancelConnectingTimeout()
+        val runnable = Runnable {
+            if (activeSessionId == sessionId && state == VoiceState.CONNECTING_PLUGIN) {
+                Log.w(TAG, "Voice plugin connection timed out (8s)")
+                notifyError("Voice plugin connection timed out")
+                cleanupSession()
+                updateState(VoiceState.ERROR)
+                onOfflineSessionIdle?.invoke()
+            }
+        }
+        connectingTimeoutRunnable = runnable
+        mainHandler.postDelayed(runnable, HANDSHAKE_TIMEOUT_MS)
+    }
+
+    private fun cancelConnectingTimeout() {
+        connectingTimeoutRunnable?.let {
+            mainHandler.removeCallbacks(it)
+            connectingTimeoutRunnable = null
+        }
+    }
+
+    private fun scheduleProcessingTimeout() {
+        cancelProcessingTimeout()
+        // offline recognition of a longer message can take much longer than a fixed 15 s on a phone
+        val recordedMs = if (recordingStartedAt > 0L) System.currentTimeMillis() - recordingStartedAt else 0L
+        val timeoutMs = processingTimeoutFor(recordedMs)
+        val runnable = Runnable {
+            if (state == VoiceState.PROCESSING_FINAL) {
+                Log.w(TAG, "Voice processing timed out (${timeoutMs / 1000}s)")
+                notifyError("Voice processing timed out")
+                val wasOffline = !isCurrentSessionOnline
+                cleanupSession()
+                updateState(VoiceState.ERROR)
+                if (wasOffline) {
+                    onOfflineSessionIdle?.invoke()
+                }
+            }
+        }
+        processingTimeoutRunnable = runnable
+        mainHandler.postDelayed(runnable, timeoutMs)
+    }
+
+    private fun cancelProcessingTimeout() {
+        processingTimeoutRunnable?.let {
+            mainHandler.removeCallbacks(it)
+            processingTimeoutRunnable = null
+        }
     }
 
     private fun cancelHandshakeTimeout() {
@@ -556,12 +759,14 @@ class VoiceInputManager(
         Log.i(TAG, "stopVoice() called, state=$state, isOnline=$isCurrentSessionOnline")
         if (state == VoiceState.RECORDING || state == VoiceState.STARTING_SESSION || state == VoiceState.CONNECTING_PLUGIN) {
             updateState(VoiceState.PROCESSING_FINAL)
+            scheduleProcessingTimeout()
             stopAudioLoop()
             if (isCurrentSessionOnline) {
                 processOnlineTranscription()
-            } else {
+            } else if (!piecewiseActive) {
                 pluginManager.stopSession()
             }
+            // transcribing while speaking: the end of the recording is reported by the audio thread
         }
     }
 
@@ -569,7 +774,6 @@ class VoiceInputManager(
         val pcmBytes = synchronized(onlineAudioBuffer) {
             onlineAudioBuffer.toByteArray().also { onlineAudioBuffer.reset() }
         }
-        val sessionId = activeSessionId
 
         if (pcmBytes.size < 3200) { // Less than 100ms of audio
             Log.i(TAG, "Online voice audio too short (${pcmBytes.size} bytes), skipping")
@@ -593,7 +797,25 @@ class VoiceInputManager(
             else -> prefLang
         }
 
+        transcribeOnlineWav(wavBytes, languageTag, retryCount = 0)
+    }
+
+    private fun transcribeOnlineWav(wavBytes: ByteArray, languageTag: String, retryCount: Int) {
+        val sessionId = activeSessionId ?: UUID.randomUUID().toString().also { activeSessionId = it }
         val service = ProofreadService(ims)
+        val cachedAudio = CachedVoiceAudio(wavBytes, languageTag)
+        val autoRetryEnabled = ims.prefs().getBoolean(VoiceConstants.PREF_VOICE_AUTO_RETRY, true)
+
+        if (!isNetworkAvailable()) {
+            Log.w(TAG, "No internet connection before voice AI API access")
+            lastFailedOnlineAudio = cachedAudio
+            val warningMsg = ims.getString(R.string.voice_no_internet_warning)
+            notifyError(warningMsg)
+            cleanupSession()
+            updateState(VoiceState.ERROR)
+            return
+        }
+
         onlineTranscriptionJob?.cancel()
         onlineTranscriptionJob = coroutineScope.launch(Dispatchers.IO) {
             val result = try {
@@ -608,34 +830,70 @@ class VoiceInputManager(
             mainHandler.post {
                 if (activeSessionId == sessionId) {
                     result.onSuccess { transcribedText ->
-                        Log.i(TAG, "Online transcription success: '$transcribedText'")
+                        Log.i(TAG, "Online transcription success: ${transcribedText.length} chars")
+                        lastFailedOnlineAudio = null
                         syncRecognizedText(transcribedText, isFinal = true)
                         lastPartialText = null
                         cleanupSession()
                         updateState(VoiceState.IDLE)
                     }.onFailure { ex ->
-                        val err = ex.message ?: "Transcription failed"
-                        Log.e(TAG, "Online transcription error: $err", ex)
-                        notifyError(err)
-                        cleanupSession()
-                        updateState(VoiceState.ERROR)
+                        val isNetworkErr = isNetworkException(ex)
+                        val err = if (isNetworkErr) {
+                            ims.getString(R.string.voice_no_internet_warning)
+                        } else {
+                            ex.message ?: "Transcription failed"
+                        }
+                        Log.e(TAG, "Online transcription error (retryCount=$retryCount): $err", ex)
+                        if (autoRetryEnabled && retryCount < 1 && !isNetworkErr) {
+                            Log.i(TAG, "Auto-retrying online transcription in 1500ms...")
+                            mainHandler.postDelayed({
+                                if (state == VoiceState.PROCESSING_FINAL) {
+                                    transcribeOnlineWav(wavBytes, languageTag, retryCount + 1)
+                                }
+                            }, 1500L)
+                        } else {
+                            lastFailedOnlineAudio = cachedAudio
+                            notifyError(err)
+                            cleanupSession()
+                            updateState(VoiceState.ERROR)
+                        }
                     }
                 }
             }
         }
     }
 
-    fun cancelVoice() {
+    fun retryLastFailedOnlineVoice() {
+        val cached = lastFailedOnlineAudio ?: return
+        if (!isNetworkAvailable()) {
+            val warningMsg = ims.getString(R.string.voice_no_internet_warning)
+            notifyError(warningMsg)
+            return
+        }
+        Log.i(TAG, "Retrying last failed online voice audio")
+        updateState(VoiceState.PROCESSING_FINAL)
+        scheduleProcessingTimeout()
+        activeSessionId = UUID.randomUUID().toString()
+        transcribeOnlineWav(cached.wavBytes, cached.languageTag, retryCount = 0)
+    }
+
+    @JvmOverloads
+    fun cancelVoice(notifyIdle: Boolean = true) {
         Log.i(TAG, "cancelVoice() called, state=$state, isOnline=$isCurrentSessionOnline")
-        if (state != VoiceState.IDLE) {
+        if (state != VoiceState.IDLE || isRecording.get() || audioThread != null || audioRecord != null) {
+            val wasOffline = !isCurrentSessionOnline
             cleanupSession()
             pluginManager.cancelSession()
             clearComposingText()
             updateState(VoiceState.IDLE)
+            if (notifyIdle && wasOffline) {
+                onOfflineSessionIdle?.invoke()
+            }
         }
     }
 
     private fun stopAudioLoop() {
+        currentAudioLevel = 0f
         if (!isRecording.getAndSet(false)) return
         Log.i(TAG, "stopAudioLoop() executing")
 
@@ -678,6 +936,173 @@ class VoiceInputManager(
         audioPipeWriteSide = null
     }
 
+    // ---- transcribe while speaking ----
+    // The recording is cut at speech pauses and each piece is given to the plugin as its own session while
+    // recording goes on, one piece at a time. After stopping, only the last piece is left to transcribe.
+
+    private var piecewiseActive = false
+    /**
+     * Counts piecewise sessions: the audio thread tags what it posts with the value it started with, so a late
+     * post from a finished session cannot touch a newer one.
+     */
+    private var piecewiseGeneration = 0
+    private var pieceTimeoutRunnable: Runnable? = null
+    private val pendingPieces = java.util.ArrayDeque<ByteArray>()
+    /** id of the plugin session transcribing a piece, null if none */
+    private var pieceInFlight: String? = null
+    private var piecewiseRecordingEnded = false
+    /** the text recognized so far, given to Whisper as context for the next piece */
+    private var piecewiseContext = ""
+
+    /** the field the dictation was started in: text of later pieces goes only there */
+    private var piecewiseEditor: String? = null
+
+    private fun editorKey(info: EditorInfo?): String? = info?.let { "${it.packageName}|${it.fieldId}|${it.inputType}" }
+
+    private fun startPiecewiseRecording() {
+        piecewiseGeneration++
+        piecewiseActive = true
+        piecewiseEditor = editorKey(ims.currentInputEditorInfo)
+        pendingPieces.clear()
+        pieceInFlight = null
+        piecewiseRecordingEnded = false
+        piecewiseContext = ""
+        cancelHandshakeTimeout()
+        if (startAudioRecordingThread()) {
+            updateState(VoiceState.RECORDING)
+        } else {
+            notifyError("Failed to start audio recording")
+            cleanupSession()
+            updateState(VoiceState.ERROR)
+        }
+    }
+
+    private fun onPieceRecorded(bytes: ByteArray, generation: Int) {
+        if (!piecewiseActive || generation != piecewiseGeneration) return
+        pendingPieces.addLast(bytes)
+        transcribeNextPiece()
+    }
+
+    private fun onPiecewiseRecordingEnded(rest: ByteArray?, generation: Int) {
+        if (!piecewiseActive || generation != piecewiseGeneration) return
+        if (rest != null) pendingPieces.addLast(rest)
+        piecewiseRecordingEnded = true
+        transcribeNextPiece()
+    }
+
+    private fun transcribeNextPiece() {
+        if (!piecewiseActive || pieceInFlight != null) return
+        val bytes = pendingPieces.pollFirst()
+        if (bytes == null) {
+            if (piecewiseRecordingEnded) {
+                Log.i(TAG, "Transcribing while speaking: all pieces done")
+                cleanupSession()
+                updateState(VoiceState.IDLE)
+            }
+            return
+        }
+        val pieceId = UUID.randomUUID().toString()
+        pieceInFlight = pieceId
+        schedulePieceTimeout(pieceId, processingTimeoutFor((bytes.size / BYTES_PER_MS).toLong()))
+        val context = piecewiseContext.takeLast(PIECE_CONTEXT_CHARS).trim()
+        val prompt = listOfNotNull(userVoicePrompt(), context.takeIf { it.isNotEmpty() }).joinToString(" ").ifBlank { null }
+        val pipe = try {
+            ParcelFileDescriptor.createPipe()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to create audio pipe for a piece", e)
+            failPiecewise("Failed to create audio pipe")
+            return
+        }
+        val callback = object : IVoiceCallback.Stub() {
+            override fun onSessionStarted() {}
+            override fun onPartial(text: String?) {}
+            override fun onFinal(text: String?) {
+                Log.i(TAG, "Piece recognized: ${text?.length ?: 0} chars")
+                mainHandler.post {
+                    if (pieceInFlight != pieceId) return@post
+                    val editor = ims.currentInputEditorInfo
+                    if (editorKey(editor) != piecewiseEditor || isBlockedEditor(editor)) {
+                        // another app or field meanwhile: the rest of the dictation must not end up there
+                        Log.w(TAG, "Transcribing while speaking: field changed, dropping the rest")
+                        // say so instead of silently dropping it
+                        android.widget.Toast.makeText(ims, ims.getString(R.string.voice_piecewise_field_changed), android.widget.Toast.LENGTH_LONG).show()
+                        pendingPieces.clear()
+                        pluginManager.cancelSession()
+                        cleanupSession()
+                        updateState(VoiceState.IDLE)
+                        return@post
+                    }
+                    val recognized = text.orEmpty().trim()
+                    if (recognized.isNotEmpty()) {
+                        syncRecognizedText(recognized, isFinal = true)
+                        piecewiseContext = (piecewiseContext + " " + recognized).takeLast(PIECE_CONTEXT_CHARS * 2)
+                    }
+                }
+            }
+            override fun onError(code: Int, message: String?) {
+                Log.e(TAG, "Piece error: code=$code, message='$message'")
+                mainHandler.post { if (pieceInFlight == pieceId) failPiecewise(message ?: "Voice error ($code)") }
+            }
+            override fun onSessionEnded() {
+                // the next piece only after the plugin is done, a new session would cancel this one
+                mainHandler.post {
+                    if (pieceInFlight != pieceId) return@post
+                    cancelPieceTimeout()
+                    pieceInFlight = null
+                    transcribeNextPiece()
+                }
+            }
+        }
+        val started = try {
+            pluginManager.startSession(buildSessionConfig(pieceId, prompt), pipe[0], callback)
+        } finally {
+            closeQuietly(pipe[0])
+        }
+        if (!started) {
+            closeQuietly(pipe[1])
+            failPiecewise("Failed to start voice session with plugin")
+            return
+        }
+        Log.i(TAG, "Transcribing piece of ${bytes.size / BYTES_PER_MS} ms, ${pendingPieces.size} waiting")
+        // the pipe holds only a few seconds of audio: write while the plugin reads, not on this thread
+        Thread({
+            try {
+                FileOutputStream(pipe[1].fileDescriptor).use { it.write(bytes) }
+            } catch (e: Exception) {
+                Log.w(TAG, "Writing a piece to the plugin failed", e)
+            } finally {
+                closeQuietly(pipe[1])
+            }
+        }, "VoicePieceWriter").apply { isDaemon = true; start() }
+    }
+
+    /** A plugin that never ends a piece's session would otherwise block all later pieces. */
+    private fun schedulePieceTimeout(pieceId: String, timeoutMs: Long) {
+        cancelPieceTimeout()
+        val runnable = Runnable {
+            if (pieceInFlight == pieceId) {
+                Log.w(TAG, "Recognition of a piece timed out (${timeoutMs / 1000}s)")
+                failPiecewise("Voice processing timed out")
+            }
+        }
+        pieceTimeoutRunnable = runnable
+        mainHandler.postDelayed(runnable, timeoutMs)
+    }
+
+    private fun cancelPieceTimeout() {
+        pieceTimeoutRunnable?.let {
+            mainHandler.removeCallbacks(it)
+            pieceTimeoutRunnable = null
+        }
+    }
+
+    private fun failPiecewise(message: String) {
+        notifyError(message)
+        pluginManager.cancelSession()
+        cleanupSession()
+        updateState(VoiceState.ERROR)
+    }
+
     private fun syncRecognizedText(rawText: String, isFinal: Boolean) {
         val ic = ims.currentInputConnection
         if (ic == null) {
@@ -688,7 +1113,7 @@ class VoiceInputManager(
 
         val isSmartPunctuationEnabled = ims.prefs().getBoolean(VoiceConstants.PREF_VOICE_SMART_PUNCTUATION, true)
         val processedRaw = if (!isSmartPunctuationEnabled) {
-            rawText.replace(Regex("[,.?!;:]"), "")
+            rawText.replace(PUNCTUATION_REGEX, "")
         } else {
             rawText
         }
@@ -737,7 +1162,7 @@ class VoiceInputManager(
             return
         }
 
-        Log.i(TAG, "syncRecognizedText: current='$current', target='$fullTargetText', commonPrefixLen=$commonPrefixLen, delete=$charsToDelete, append='$textToAppend', isFinal=$isFinal")
+        Log.i(TAG, "syncRecognizedText: current=${current.length} chars, target=${fullTargetText.length} chars, commonPrefixLen=$commonPrefixLen, delete=$charsToDelete, append=${textToAppend.length} chars, isFinal=$isFinal")
 
         ic.beginBatchEdit()
         try {
@@ -786,9 +1211,12 @@ class VoiceInputManager(
             }
             VoiceTextProcessor.Action.CLEAR_ALL -> {
                 ic.beginBatchEdit()
-                ic.performContextMenuAction(android.R.id.selectAll)
-                ic.commitText("", 1)
-                ic.endBatchEdit()
+                try {
+                    ic.performContextMenuAction(android.R.id.selectAll)
+                    ic.commitText("", 1)
+                } finally {
+                    ic.endBatchEdit()
+                }
             }
             VoiceTextProcessor.Action.SEND -> {
                 val editorInfo = ims.currentInputEditorInfo
@@ -817,13 +1245,22 @@ class VoiceInputManager(
     }
 
     private fun cleanupSession() {
+        cancelConnectingTimeout()
+        cancelHandshakeTimeout()
+        cancelProcessingTimeout()
+        cancelPieceTimeout()
+        piecewiseGeneration++
+        piecewiseActive = false
+        pendingPieces.clear()
+        pieceInFlight = null
         onlineTranscriptionJob?.cancel()
         onlineTranscriptionJob = null
         synchronized(onlineAudioBuffer) {
             onlineAudioBuffer.reset()
         }
         isCurrentSessionOnline = false
-        cancelHandshakeTimeout()
+        isKeepScreenOnLeaseActive = false
+        pluginManager.setConnectionListener(null)
         stopAudioLoop()
         closeQuietly(audioPipeReadSide)
         audioPipeReadSide = null
@@ -842,14 +1279,17 @@ class VoiceInputManager(
         }
         Log.i(TAG, "State transition: $oldState -> $newState")
         this.state = newState
+        // full speed for the plugin only while dictating
+        val dictating = newState == VoiceState.RECORDING || newState == VoiceState.PROCESSING_FINAL
+        mainHandler.post { pluginManager.setDictationPriority(dictating) }
         mainHandler.post {
             listener?.onStateChanged(newState)
         }
     }
 
-    private fun notifyError(message: String) {
+    private fun notifyError(message: String, canRetry: Boolean = true) {
         mainHandler.post {
-            listener?.onError(message)
+            listener?.onError(message, canRetry)
         }
     }
 
@@ -861,21 +1301,87 @@ class VoiceInputManager(
 
     companion object {
         private const val TAG = "VoiceInputManager"
+        private val PUNCTUATION_REGEX = Regex("[,.?!;:]")
         private const val SAMPLE_RATE = 16000
         private const val FRAME_SIZE_MS = 30
         private const val FRAME_SIZE_SHORTS = SAMPLE_RATE * FRAME_SIZE_MS / 1000 // 480 shorts
         private const val FRAME_SIZE_BYTES = FRAME_SIZE_SHORTS * 2 // 960 bytes
         private const val HANDSHAKE_TIMEOUT_MS = 8000L
+        private const val PROCESSING_TIMEOUT_MS = 15000L
+
+        /**
+         * Time allowed for the final recognition: offline recognition on a phone can take longer than the
+         * recording itself, so at least 60 s and three times the recording; it only ends a hung session.
+         */
+        internal fun processingTimeoutFor(recordedMs: Long): Long =
+            maxOf(60_000L, PROCESSING_TIMEOUT_MS + 3 * recordedMs.coerceAtLeast(0L))
+        private const val DEFAULT_MAX_DURATION_SEC = 30
+        internal const val KEEP_SCREEN_ON_SILENCE_GRACE_MS = 60_000L
+
+        /** Resolves configured recording duration (0 = unlimited when chosen explicitly, < 0 or invalid -> default 30s). */
+        internal fun resolveMaxDurationSec(rawValue: String?): Int {
+            val parsed = rawValue?.toIntOrNull() ?: return DEFAULT_MAX_DURATION_SEC
+            return if (parsed < 0) DEFAULT_MAX_DURATION_SEC else parsed
+        }
+
+        internal fun shouldKeepRecordingScreenOn(elapsedSinceSpeechMs: Long): Boolean {
+            return elapsedSinceSpeechMs < KEEP_SCREEN_ON_SILENCE_GRACE_MS
+        }
+
+        /** Keeps screen awake only while voice UI is visible and active (releasing after 60s of silence while recording). */
+        internal fun shouldKeepScreenOnForVoice(
+            state: VoiceState,
+            prefEnabled: Boolean,
+            isImeWindowVisible: Boolean,
+            isRecordingKeepAliveActive: Boolean
+        ): Boolean {
+            if (!prefEnabled || !isImeWindowVisible) return false
+            return when (state) {
+                VoiceState.CONNECTING_PLUGIN,
+                VoiceState.STARTING_SESSION,
+                VoiceState.PROCESSING_FINAL -> true
+                VoiceState.RECORDING -> isRecordingKeepAliveActive
+                VoiceState.IDLE,
+                VoiceState.ERROR -> false
+            }
+        }
+        private const val BYTES_PER_MS = SAMPLE_RATE * 2 / 1000
+        /** silence that ends a piece when transcribing while speaking */
+        private const val PIECE_PAUSE_MS = 700L
+        /** shorter pieces wait for the next pause: Whisper invents text for very short audio */
+        private const val PIECE_MIN_MS = 4000
+        /** Whisper works on 30 s windows, cut before even without a pause */
+        private const val PIECE_MAX_MS = 25000
+        private const val PIECE_CONTEXT_CHARS = 200
+        /** a piece with less speech than this is noise, not worth transcribing */
+        private const val PIECE_MIN_SPEECH_MS = 300
+        /** audio kept after the last speech of a piece */
+        private const val PIECE_TRAIL_PAD_MS = 500
+        /** never trim a piece below this, Whisper does better with a little context */
+        private const val PIECE_MIN_KEEP_MS = 1000
+
+        /** Cuts the silence after the last speech off a piece, [lastSpeechEnd] is a byte offset into [audio]. */
+        internal fun trimTrailingSilence(audio: ByteArray, lastSpeechEnd: Int): ByteArray {
+            val keep = (lastSpeechEnd + PIECE_TRAIL_PAD_MS * BYTES_PER_MS).coerceAtLeast(PIECE_MIN_KEEP_MS * BYTES_PER_MS)
+            val aligned = keep and 1.inv() // 16 bit samples
+            return if (aligned >= audio.size) audio else audio.copyOf(aligned)
+        }
+
+        enum class VoiceKeyAction { START, STOP, IGNORE }
+
+        /**
+         * What a press of the voice key does. While the final text is being recognized it does nothing: starting
+         * a new session would cancel this one and drop that text (the cancel button on the strip does it on purpose).
+         */
+        internal fun voiceKeyActionFor(state: VoiceState, isRecording: Boolean): VoiceKeyAction = when {
+            isRecording -> VoiceKeyAction.STOP
+            state == VoiceState.PROCESSING_FINAL -> VoiceKeyAction.IGNORE
+            else -> VoiceKeyAction.START
+        }
 
         fun isBlockedEditor(info: EditorInfo?): Boolean {
             if (info == null) return false
-
-            val variation = info.inputType and InputType.TYPE_MASK_VARIATION
-
-            return variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
-                    variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
-                    variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
-                    variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            return InputTypeUtils.isAnyPasswordInputType(info.inputType)
         }
     }
 

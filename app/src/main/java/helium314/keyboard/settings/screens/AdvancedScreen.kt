@@ -28,18 +28,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import helium314.keyboard.keyboard.KeyboardActionListener
-import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.emoji.SupportedEmojis
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.common.splitOnWhitespace
 import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
-import helium314.keyboard.latin.utils.checkTimestampFormat
 import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.settings.fineTuneExpanded
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.NextScreenIcon
 import helium314.keyboard.settings.SettingsContainer
@@ -57,10 +54,11 @@ import helium314.keyboard.settings.preferences.SwitchPreference
 import helium314.keyboard.settings.Theme
 
 import helium314.keyboard.settings.preferences.BackupRestorePreference
+import helium314.keyboard.settings.preferences.ExpandablePreference
 import helium314.keyboard.settings.preferences.LoadGestureLibPreference
-import helium314.keyboard.settings.preferences.TextInputPreference
 import helium314.keyboard.settings.previewDark
 import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
 import helium314.keyboard.settings.FeedbackManager
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.getActivity
@@ -70,34 +68,41 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import java.util.Locale
 
 
 @Composable
 fun AdvancedSettingsScreen(
     onClickBack: () -> Unit,
 ) {
-    val prefs = LocalContext.current.prefs()
-    val b = (LocalContext.current.getActivity() as? SettingsActivity)?.prefChanged?.collectAsState()
-    if ((b?.value ?: 0) < 0)
-        Log.v("irrelevant", "stupid way to trigger recomposition on preference change")
-    val items = listOfNotNull(
-        Settings.PREF_ALWAYS_INCOGNITO_MODE,
-        Settings.PREF_DISABLE_NETWORK,
-        if (Settings.readHorizontalSpaceSwipe(prefs) == KeyboardActionListener.SWIPE_SWITCH_LANGUAGE)
-            Settings.PREF_LANGUAGE_SWIPE_DISTANCE else null,
-        Settings.PREF_PHYSICAL_KEYBOARD_LAYOUT,
-        Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY,
-        Settings.PREF_PHYSICAL_KEYBOARD_SUGGESTION_SHORTCUTS,
-        Settings.PREF_CUSTOM_CURRENCY_KEY,
-        Settings.PREF_TIMESTAMP_FORMAT,
-        SettingsWithoutKey.BACKGROUND_SERVICES,
-        SettingsWithoutKey.BACKUP_RESTORE,
-        if (BuildConfig.DEBUG || prefs.getBoolean(DebugSettings.PREF_SHOW_DEBUG_SETTINGS, Defaults.PREF_SHOW_DEBUG_SETTINGS))
-            SettingsWithoutKey.DEBUG_SETTINGS else null,
-        R.string.settings_category_experimental,
-        Settings.PREF_EMOJI_MAX_SDK,
-        Settings.PREF_URL_DETECTION,
-    )
+    val ctx = LocalContext.current
+    val prefs = ctx.prefs()
+    val activity = ctx.getActivity() as? SettingsActivity
+    val prefChanged = (activity?.prefChanged ?: MutableStateFlow(0)).collectAsState()
+
+    val fineTuneAdvancedExpanded = fineTuneExpanded(prefs, Settings.PREF_EXPAND_FINE_TUNE_ADVANCED, Defaults.PREF_EXPAND_FINE_TUNE_ADVANCED)
+
+    val items = remember(fineTuneAdvancedExpanded, prefChanged.value) {
+        listOfNotNull(
+            // Primary
+            Settings.PREF_ALWAYS_INCOGNITO_MODE,
+            Settings.PREF_DISABLE_NETWORK,
+            SettingsWithoutKey.APP_QUIRKS,
+            SettingsWithoutKey.BACKGROUND_SERVICES,
+            SettingsWithoutKey.BACKUP_RESTORE,
+            if (BuildConfig.DEBUG || prefs.getBoolean(DebugSettings.PREF_SHOW_DEBUG_SETTINGS, Defaults.PREF_SHOW_DEBUG_SETTINGS))
+                SettingsWithoutKey.DEBUG_SETTINGS else null,
+            Settings.PREF_EXPAND_FINE_TUNE_ADVANCED,
+
+            // Fine-tune physical keyboards & experimental
+            if (fineTuneAdvancedExpanded) Settings.PREF_PHYSICAL_KEYBOARD_LAYOUT else null,
+            if (fineTuneAdvancedExpanded) Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY else null,
+            if (fineTuneAdvancedExpanded) Settings.PREF_PHYSICAL_KEYBOARD_SUGGESTION_SHORTCUTS else null,
+            if (fineTuneAdvancedExpanded) R.string.settings_category_experimental else null,
+            if (fineTuneAdvancedExpanded) Settings.PREF_EMOJI_MAX_SDK else null,
+            if (fineTuneAdvancedExpanded) Settings.PREF_URL_DETECTION else null,
+        )
+    }
     SearchSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_advanced),
@@ -105,21 +110,42 @@ fun AdvancedSettingsScreen(
     )
 }
 
+// Settings defined below but shown on other screens: each list is registered with the screen
+// that shows it, so a long press in the search opens that screen and not the advanced one.
+private val translationSettingKeys = setOf(
+    SettingsWithoutKey.TRANSLATION_ENGINE,
+    SettingsWithoutKey.TRANSLATION_SOURCE_LANGUAGE,
+    SettingsWithoutKey.GEMINI_TARGET_LANGUAGE,
+)
+private val aiIntegrationSettingKeys = setOf(
+    SettingsWithoutKey.GEMINI_API_KEY, SettingsWithoutKey.GEMINI_MODEL, SettingsWithoutKey.AI_PROVIDER,
+    SettingsWithoutKey.GROQ_TOKEN, SettingsWithoutKey.GROQ_MODEL,
+    SettingsWithoutKey.HUGGINGFACE_TOKEN, SettingsWithoutKey.HUGGINGFACE_MODEL, SettingsWithoutKey.HUGGINGFACE_ENDPOINT,
+    SettingsWithoutKey.OPENAI_USE_MAX_COMPLETION_TOKENS, SettingsWithoutKey.OPENAI_OMIT_TEMPERATURE,
+    SettingsWithoutKey.AI_ALLOW_INSECURE_CONNECTIONS, SettingsWithoutKey.CLOUD_AI_MAX_TOKENS,
+    SettingsWithoutKey.TRANSLATE_GEMINI_MODEL, SettingsWithoutKey.TRANSLATE_GROQ_MODEL, SettingsWithoutKey.TRANSLATE_HUGGINGFACE_MODEL,
+    SettingsWithoutKey.VOICE_GEMINI_MODEL, SettingsWithoutKey.VOICE_GROQ_MODEL, SettingsWithoutKey.VOICE_HUGGINGFACE_MODEL,
+    SettingsWithoutKey.CUSTOM_AI_KEYS, SettingsWithoutKey.LOAD_OFFLINE_AI_PLUGIN,
+    SettingsWithoutKey.OFFLINE_KEEP_MODEL_LOADED, SettingsWithoutKey.OFFLINE_MODEL_PATH,
+)
+
+fun createAdvancedScreenSettings(context: Context) =
+    createAdvancedSettings(context).filter { it.key !in aiIntegrationSettingKeys && it.key !in translationSettingKeys }
+
+fun createAIIntegrationSettings(context: Context) = createAdvancedSettings(context).filter { it.key in aiIntegrationSettingKeys }
+
+fun createTranslationSettings(context: Context) = createAdvancedSettings(context).filter { it.key in translationSettingKeys }
+
+/** Keeps the saved model in a fetched model list, so the setting still shows it if the provider no longer lists it */
+private fun withSavedModel(items: List<Pair<String, String>>, savedModel: String) =
+    if (savedModel.isBlank() || items.any { it.second == savedModel }) items else items + (savedModel to savedModel)
+
 @SuppressLint("ApplySharedPref")
-fun createAdvancedSettings(context: Context) = listOfNotNull(
+private fun createAdvancedSettings(context: Context) = listOfNotNull(
     Setting(context, Settings.PREF_ALWAYS_INCOGNITO_MODE,
         R.string.incognito, R.string.prefs_force_incognito_mode_summary)
     {
         SwitchPreference(it, Defaults.PREF_ALWAYS_INCOGNITO_MODE) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
-    },
-    Setting(context, Settings.PREF_LANGUAGE_SWIPE_DISTANCE, R.string.prefs_language_swipe_distance) { setting ->
-        SliderPreference(
-            name = setting.title,
-            key = setting.key,
-            default = Defaults.PREF_LANGUAGE_SWIPE_DISTANCE,
-            range = 2f..18f,
-            description = { it.toString() }
-        )
     },
     Setting(context, Settings.PREF_PHYSICAL_KEYBOARD_LAYOUT, R.string.prefs_physical_keyboard_layout,
         R.string.prefs_physical_keyboard_layout_summary) { setting ->
@@ -153,38 +179,22 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         )
         ListPreference(setting, items, Defaults.PREF_PHYSICAL_KEYBOARD_SUGGESTION_SHORTCUTS)
     },
-    Setting(context, Settings.PREF_CUSTOM_CURRENCY_KEY, R.string.customize_currencies) { setting ->
-        var showDialog by rememberSaveable { mutableStateOf(false) }
-        Preference(
-            name = setting.title,
-            onClick = { showDialog = true }
-        )
-        if (showDialog) {
-            val prefs = LocalContext.current.prefs()
-            TextInputDialog(
-                onDismissRequest = { showDialog = false },
-                textInputLabel = { Text(stringResource(R.string.customize_currencies_detail)) },
-                initialText = prefs.getString(setting.key, Defaults.PREF_CUSTOM_CURRENCY_KEY) ?: Defaults.PREF_CUSTOM_CURRENCY_KEY,
-                onConfirmed = { prefs.edit { putString(setting.key, it) }; KeyboardLayoutSet.onSystemLocaleChanged() },
-                title = { Text(stringResource(R.string.customize_currencies)) },
-                neutralButtonText = if (prefs.contains(setting.key)) stringResource(R.string.button_default) else null,
-                onNeutral = { prefs.edit { remove(setting.key)}; KeyboardLayoutSet.onSystemLocaleChanged() },
-                checkTextValid = { text -> text.splitOnWhitespace().none { it.length > 8 } }
-            )
-        }
-    },
     Setting(context, SettingsWithoutKey.BACKUP_RESTORE, R.string.backup_restore_title) {
         BackupRestorePreference(it)
     },
-    Setting(context, SettingsWithoutKey.BACKGROUND_SERVICES, R.string.settings_screen_advanced) {
+    Setting(context, SettingsWithoutKey.APP_QUIRKS, R.string.app_quirks_title) {
         Preference(
-            name = "Background Services & Processes",
-            description = "Manage active background services, memory locks, and observers",
-            onClick = { SettingsDestination.navigateTo(SettingsDestination.BackgroundServices) }
+            name = it.title,
+            description = stringResource(R.string.app_quirks_summary),
+            onClick = { SettingsDestination.navigateTo(SettingsDestination.AppQuirks) }
         ) { NextScreenIcon() }
     },
-    Setting(context, Settings.PREF_TIMESTAMP_FORMAT, R.string.timestamp_format_title) { setting ->
-        TextInputPreference(setting, Defaults.PREF_TIMESTAMP_FORMAT) { checkTimestampFormat(it) }
+    Setting(context, SettingsWithoutKey.BACKGROUND_SERVICES, R.string.background_services_title) {
+        Preference(
+            name = it.title,
+            description = stringResource(R.string.background_services_summary),
+            onClick = { SettingsDestination.navigateTo(SettingsDestination.BackgroundServices) }
+        ) { NextScreenIcon() }
     },
     Setting(context, SettingsWithoutKey.DEBUG_SETTINGS, R.string.debug_settings_title) {
         Preference(
@@ -228,6 +238,11 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
     Setting(context, Settings.PREF_URL_DETECTION, R.string.url_detection_title, R.string.url_detection_summary) {
         SwitchPreference(it, Defaults.PREF_URL_DETECTION)
     },
+    Setting(context, Settings.PREF_EXPAND_FINE_TUNE_ADVANCED,
+        R.string.fine_tune_advanced_title, R.string.fine_tune_advanced_summary
+    ) {
+        ExpandablePreference(it, Defaults.PREF_EXPAND_FINE_TUNE_ADVANCED)
+    },
 
     Setting(context, SettingsWithoutKey.GEMINI_API_KEY, R.string.gemini_api_key_title, R.string.gemini_api_key_summary) { setting ->
         var showDialog by rememberSaveable { mutableStateOf(false) }
@@ -235,7 +250,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         val service = remember { helium314.keyboard.latin.utils.ProofreadService(ctx) }
         Preference(
             name = setting.title,
-            description = if (service.hasApiKey()) "Key set" else stringResource(R.string.gemini_api_key_summary),
+            description = if (service.hasApiKey()) stringResource(R.string.key_set) else stringResource(R.string.gemini_api_key_summary),
             onClick = { showDialog = true }
         )
         if (showDialog) {
@@ -274,7 +289,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
 
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GEMINI)
-            items = models.map { it to it }
+            items = withSavedModel(models.map { it to it }, selectedModel)
         }
 
         ListPreference(
@@ -317,7 +332,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         
         Preference(
             name = setting.title,
-            description = if (hasToken) "Key set" else "Not set",
+            description = if (hasToken) stringResource(R.string.key_set) else stringResource(R.string.key_not_set),
             onClick = { showDialog = true }
         )
         if (showDialog) {
@@ -352,7 +367,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         val service = remember { helium314.keyboard.latin.utils.ProofreadService(ctx) }
         Preference(
             name = setting.title,
-            description = if (service.getHuggingFaceToken() != null) "Key set" else "Not set",
+            description = if (service.getHuggingFaceToken() != null) stringResource(R.string.key_set) else stringResource(R.string.key_not_set),
             onClick = { showDialog = true }
         )
         if (showDialog) {
@@ -402,7 +417,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
 
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GROQ)
-            items = models.map { it to it }
+            items = withSavedModel(models.map { it to it }, selectedModel)
         }
         
         ListPreference(
@@ -433,6 +448,12 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                 title = { Text(stringResource(R.string.huggingface_endpoint_title)) }
             )
         }
+    },
+    Setting(context, SettingsWithoutKey.OPENAI_USE_MAX_COMPLETION_TOKENS, R.string.openai_use_max_completion_tokens_title, R.string.openai_use_max_completion_tokens_summary) { setting ->
+        SwitchPreference(setting, Defaults.PREF_OPENAI_USE_MAX_COMPLETION_TOKENS)
+    },
+    Setting(context, SettingsWithoutKey.OPENAI_OMIT_TEMPERATURE, R.string.openai_omit_temperature_title, R.string.openai_omit_temperature_summary) { setting ->
+        SwitchPreference(setting, Defaults.PREF_OPENAI_OMIT_TEMPERATURE)
     },
     Setting(context, SettingsWithoutKey.AI_ALLOW_INSECURE_CONNECTIONS, R.string.ai_allow_insecure_connections_title, R.string.ai_allow_insecure_connections_summary) { setting ->
         SwitchPreference(setting, Defaults.PREF_AI_ALLOW_INSECURE_CONNECTIONS)
@@ -573,7 +594,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                 onConfirmed = { showPickerDialog = false },
                 confirmButtonText = null,
                 cancelButtonText = null,
-                neutralButtonText = "+ Custom Language",
+                neutralButtonText = stringResource(R.string.translation_custom_language_button),
                 onNeutral = {
                     showPickerDialog = false
                     showCustomDialog = true
@@ -657,7 +678,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         if (showCustomDialog) {
             TextInputDialog(
                 onDismissRequest = { showCustomDialog = false },
-                textInputLabel = { Text("Language name or code (e.g. Esperanto, Malayalam, de)") },
+                textInputLabel = { Text(stringResource(R.string.translation_custom_language_label)) },
                 initialText = "",
                 onConfirmed = { customLang ->
                     val trimmed = customLang.trim()
@@ -672,7 +693,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                     }
                     showCustomDialog = false
                 },
-                title = { Text("Add Custom Language") }
+                title = { Text(stringResource(R.string.translation_add_custom_language_title)) }
             )
         }
     },
@@ -728,7 +749,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                 onConfirmed = { showPickerDialog = false },
                 confirmButtonText = null,
                 cancelButtonText = null,
-                neutralButtonText = "+ Custom Language",
+                neutralButtonText = stringResource(R.string.translation_custom_language_button),
                 onNeutral = {
                     showPickerDialog = false
                     showCustomDialog = true
@@ -812,7 +833,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         if (showCustomDialog) {
             TextInputDialog(
                 onDismissRequest = { showCustomDialog = false },
-                textInputLabel = { Text("Language name or code (e.g. Esperanto, Malayalam, de)") },
+                textInputLabel = { Text(stringResource(R.string.translation_custom_language_label)) },
                 initialText = "",
                 onConfirmed = { customLang ->
                     val trimmed = customLang.trim()
@@ -827,19 +848,19 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                     }
                     showCustomDialog = false
                 },
-                title = { Text("Custom Target Language") }
+                title = { Text(stringResource(R.string.translation_custom_target_language_title)) }
             )
         }
     },
     Setting(context, SettingsWithoutKey.TRANSLATE_GEMINI_MODEL, R.string.translate_model_title, R.string.translate_model_summary) { setting ->
         val ctx = LocalContext.current
         val service = remember { helium314.keyboard.latin.utils.ProofreadService(ctx) }
-        var items by remember { mutableStateOf(listOf("Default (Proofreading)" to "") + helium314.keyboard.latin.utils.ProofreadService.AVAILABLE_MODELS.map { it to it }) }
+        var items by remember { mutableStateOf(listOf(ctx.getString(R.string.default_proofreading) to "") + helium314.keyboard.latin.utils.ProofreadService.AVAILABLE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getTranslateModelName()) }
 
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GEMINI)
-            items = listOf("Default (Proofreading)" to "") + models.map { it to it }
+            items = withSavedModel(listOf(ctx.getString(R.string.default_proofreading) to "") + models.map { it to it }, selectedModel)
         }
 
         ListPreference(
@@ -855,12 +876,12 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
     Setting(context, SettingsWithoutKey.TRANSLATE_GROQ_MODEL, R.string.translate_model_title, R.string.translate_model_summary) { setting ->
         val ctx = LocalContext.current
         val service = remember { helium314.keyboard.latin.utils.ProofreadService(ctx) }
-        var items by remember { mutableStateOf(listOf("Default (Proofreading)" to "") + helium314.keyboard.latin.utils.GroqModels.AVAILABLE_MODELS.map { it to it }) }
+        var items by remember { mutableStateOf(listOf(ctx.getString(R.string.default_proofreading) to "") + helium314.keyboard.latin.utils.GroqModels.AVAILABLE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getTranslateGroqModel()) }
 
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GROQ)
-            items = listOf("Default (Proofreading)" to "") + models.map { it to it }
+            items = withSavedModel(listOf(ctx.getString(R.string.default_proofreading) to "") + models.map { it to it }, selectedModel)
         }
         
         ListPreference(
@@ -877,7 +898,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         var showDialog by rememberSaveable { mutableStateOf(false) }
         val ctx = LocalContext.current
         val service = remember { helium314.keyboard.latin.utils.ProofreadService(ctx) }
-        val currentModel = service.getTranslateHuggingFaceModel().ifBlank { "Default (Proofreading)" }
+        val currentModel = service.getTranslateHuggingFaceModel().ifBlank { ctx.getString(R.string.default_proofreading) }
         Preference(
             name = setting.title,
             description = currentModel,
@@ -886,7 +907,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         if (showDialog) {
             TextInputDialog(
                 onDismissRequest = { showDialog = false },
-                textInputLabel = { Text("model-name") },
+                textInputLabel = { Text(stringResource(R.string.huggingface_model_hint)) },
                 initialText = service.getTranslateHuggingFaceModel(),
                 onConfirmed = { service.setTranslateHuggingFaceModel(it) },
                 title = { Text(stringResource(R.string.translate_model_title)) }
@@ -896,12 +917,13 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
     Setting(context, SettingsWithoutKey.VOICE_GEMINI_MODEL, R.string.voice_model_title, R.string.voice_model_summary) { setting ->
         val ctx = LocalContext.current
         val service = remember { helium314.keyboard.latin.utils.ProofreadService(ctx) }
-        var items by remember { mutableStateOf(listOf("Default (gemini-2.0-flash)" to "") + listOf("gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest", "gemini-1.5-flash").map { it to it }) }
+        val defaultGeminiLabel = remember(ctx) { "${ctx.getString(R.string.button_default)} (${helium314.keyboard.latin.utils.ProofreadService.DEFAULT_VOICE_GEMINI_MODEL})" }
+        var items by remember { mutableStateOf(listOf(defaultGeminiLabel to "") + listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest").map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getVoiceGeminiModel()) }
 
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableVoiceModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GEMINI)
-            items = listOf("Default (gemini-2.0-flash)" to "") + models.map { it to it }
+            items = withSavedModel(listOf(defaultGeminiLabel to "") + models.map { it to it }, selectedModel)
         }
 
         ListPreference(
@@ -917,12 +939,13 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
     Setting(context, SettingsWithoutKey.VOICE_GROQ_MODEL, R.string.voice_model_title, R.string.voice_model_summary) { setting ->
         val ctx = LocalContext.current
         val service = remember { helium314.keyboard.latin.utils.ProofreadService(ctx) }
-        var items by remember { mutableStateOf(listOf("Default (whisper-large-v3-turbo)" to "") + helium314.keyboard.latin.utils.GroqModels.VOICE_MODELS.map { it to it }) }
+        val defaultGroqVoiceLabel = remember(ctx) { "${ctx.getString(R.string.button_default)} (whisper-large-v3-turbo)" }
+        var items by remember { mutableStateOf(listOf(defaultGroqVoiceLabel to "") + helium314.keyboard.latin.utils.GroqModels.VOICE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getVoiceGroqModel()) }
 
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableVoiceModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GROQ)
-            items = listOf("Default (whisper-large-v3-turbo)" to "") + models.map { it to it }
+            items = withSavedModel(listOf(defaultGroqVoiceLabel to "") + models.map { it to it }, selectedModel)
         }
 
         ListPreference(
@@ -948,7 +971,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         if (showDialog) {
             TextInputDialog(
                 onDismissRequest = { showDialog = false },
-                textInputLabel = { Text("model-name") },
+                textInputLabel = { Text(stringResource(R.string.huggingface_model_hint)) },
                 initialText = service.getVoiceHuggingFaceModel(),
                 onConfirmed = { service.setVoiceHuggingFaceModel(it) },
                 title = { Text(stringResource(R.string.voice_model_title)) }
@@ -963,9 +986,10 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
         ) { NextScreenIcon() }
     } else null,
     if (BuildConfig.FLAVOR == "offline") Setting(context, SettingsWithoutKey.LOAD_OFFLINE_AI_PLUGIN, R.string.load_offline_ai_plugin, R.string.load_offline_ai_plugin_summary) {
+        val pluginVersion = helium314.keyboard.latin.ai.OfflineAiLoader.getPluginVersion(LocalContext.current) ?: "1.0"
         helium314.keyboard.settings.preferences.LoadOfflineAiPluginPreference(
             title = stringResource(R.string.load_offline_ai_plugin),
-            summary = if (helium314.keyboard.latin.ai.OfflineAiLoader.hasPlugin(LocalContext.current)) "Plugin active (version ${helium314.keyboard.latin.ai.OfflineAiLoader.getPluginVersion(LocalContext.current) ?: "1.0"})" else stringResource(R.string.load_offline_ai_plugin_summary),
+            summary = if (helium314.keyboard.latin.ai.OfflineAiLoader.hasPlugin(LocalContext.current)) stringResource(R.string.plugin_active_version_format, pluginVersion) else stringResource(R.string.load_offline_ai_plugin_summary),
             icon = R.drawable.ic_proofread
         )
     } else null,
@@ -1015,7 +1039,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
             var showSystemPromptDialog by remember { mutableStateOf(false) }
             if (showSystemPromptDialog) {
                 TextInputDialog(
-                    title = { Text("System Instruction") },
+                    title = { Text(stringResource(R.string.offline_system_instruction_title)) },
                     initialText = service.getSystemPrompt(),
                     checkTextValid = { true },
                     onConfirmed = { 
@@ -1027,15 +1051,15 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
             }
 
             Preference(
-                name = "System Instruction",
-                description = service.getSystemPrompt().takeIf { it.isNotBlank() } ?: "Default",
+                name = stringResource(R.string.offline_system_instruction_title),
+                description = service.getSystemPrompt().takeIf { it.isNotBlank() } ?: stringResource(R.string.button_default),
                 onClick = { showSystemPromptDialog = true }
             )
 
             var showTranslateSystemPromptDialog by remember { mutableStateOf(false) }
             if (showTranslateSystemPromptDialog) {
                 TextInputDialog(
-                    title = { Text("Translate System Instruction") },
+                    title = { Text(stringResource(R.string.offline_translate_system_instruction_title)) },
                     initialText = service.getTranslateSystemPrompt(),
                     checkTextValid = { true },
                     onConfirmed = { 
@@ -1047,8 +1071,8 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
             }
 
             Preference(
-                name = "Translate Instruction",
-                description = service.getTranslateSystemPrompt().takeIf { it.isNotBlank() } ?: "Default",
+                name = stringResource(R.string.offline_translate_system_instruction_title),
+                description = service.getTranslateSystemPrompt().takeIf { it.isNotBlank() } ?: stringResource(R.string.button_default),
                 onClick = { showTranslateSystemPromptDialog = true }
             )
             
@@ -1068,7 +1092,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                 key = Settings.PREF_OFFLINE_TEMP,
                 default = Defaults.PREF_OFFLINE_TEMP,
                 range = 0.0f..2.0f,
-                description = { String.format("%.2f", it) }
+                description = { String.format(Locale.getDefault(), "%.2f", it) }
             )
 
             // Top-P
@@ -1077,7 +1101,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                 key = Settings.PREF_OFFLINE_TOP_P,
                 default = Defaults.PREF_OFFLINE_TOP_P,
                 range = 0.0f..1.0f,
-                description = { String.format("%.2f", it) }
+                description = { String.format(Locale.getDefault(), "%.2f", it) }
             )
 
             // Top-K
@@ -1095,7 +1119,7 @@ fun createAdvancedSettings(context: Context) = listOfNotNull(
                 key = Settings.PREF_OFFLINE_MIN_P,
                 default = Defaults.PREF_OFFLINE_MIN_P,
                 range = 0.0f..1.0f,
-                description = { String.format("%.2f", it) }
+                description = { String.format(Locale.getDefault(), "%.2f", it) }
             )
 
             // Show Thinking

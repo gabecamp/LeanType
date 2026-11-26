@@ -12,6 +12,7 @@ import helium314.keyboard.keyboard.Keyboard
 import helium314.keyboard.latin.common.ComposedData
 import helium314.keyboard.latin.dictionary.Dictionary
 import helium314.keyboard.latin.dictionary.DictionaryStats
+import helium314.keyboard.latin.dictionary.WordConsumer
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.utils.SuggestionResults
 import java.util.Locale
@@ -111,6 +112,12 @@ interface DictionaryFacilitator {
     /** adjust confidences for multilingual typing */
     fun adjustConfidences(word: String, wasAutoCapitalized: Boolean)
 
+    /** The user replaced the swiped word [replaced] by the suggestion [picked], see GestureWordBias. */
+    fun recordGestureCorrection(picked: String, replaced: String) {}
+
+    /** The user kept the swiped [word]. */
+    fun recordGestureAccepted(word: String) {}
+
     /** a string with all used locales and their current confidences, null if multilingual typing is not used */
     fun localesAndConfidences(): String?
 
@@ -150,7 +157,7 @@ interface DictionaryFacilitator {
      */
     fun getAllMainDictionaryWordsWithFrequency(): Map<String, Int> = emptyMap()
 
-    fun forEachMainDictionaryWord(consumer: java.util.function.BiConsumer<String, Int>) {}
+    fun forEachMainDictionaryWord(consumer: WordConsumer) {}
 
     companion object {
         val ALL_DICTIONARY_TYPES = arrayOf(

@@ -77,12 +77,6 @@
 -keep class helium314.keyboard.latin.utils.ProofreadHelper { *; }
 -keep class helium314.keyboard.latin.utils.ProofreadHelper$* { *; }
 
-# Keep java-llama.cpp classes
--keep class de.kherud.llama.** { *; }
--keep class org.nehuatl.llamacpp.** { *; }
-
-
-
 # Fix correct service name
 -keep class helium314.keyboard.latin.utils.ProofreadService { *; }
 
@@ -91,8 +85,6 @@
 -dontwarn java.lang.management.**
 -dontwarn org.joda.time.**
 -dontwarn com.google.ai.client.generativeai.**
--dontwarn de.kherud.llama.**
--dontwarn org.nehuatl.llamacpp.**
 
 # Keep offline voice plugin AIDL interface, parcelables, and host managers
 -keep class com.leanbitlab.leantype.voice.** { *; }
@@ -141,16 +133,21 @@
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
--keepnames class com.google.mlkit.** extends androidx.work.ListenableWorker
 -dontwarn androidx.work.**
-
-# Keep ML Kit, DataTransport, GMS Tasks, and Firebase components for plugin dynamic linkage
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.datatransport.** { *; }
--keep class com.google.android.gms.** { *; }
--keep class com.google.firebase.** { *; }
 
 # Keep Kotlin standard library for dynamically loaded plugins
 # ponytail: keep kotlin stdlib classes to prevent NoSuchMethodError in plugin loading
 -keep class kotlin.** { *; }
+
+# Keep GIF plugin IPC contract and parcelable models
+-keep class com.leanbitlab.leantype.gif.** { *; }
+-keep interface com.leanbitlab.leantype.gif.** { *; }
+
+# Keep CJK plugin interface, data classes, and candidates across dynamic ClassLoader boundary
+-keep interface helium314.keyboard.latin.cjk.ICjkEngine {
+    <methods>;
+}
+-keep class helium314.keyboard.latin.cjk.** { *; }
+-keep interface helium314.keyboard.latin.cjk.** { *; }
+-keep class kotlin.jvm.internal.DefaultConstructorMarker { *; }
 

@@ -3,6 +3,7 @@ package helium314.keyboard.latin.utils
 
 import android.content.Context
 import android.text.format.Formatter
+import helium314.keyboard.latin.R
 import helium314.keyboard.latin.ai.OfflineAiLoader
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.handwriting.HandwritingLoader
@@ -27,6 +28,7 @@ enum class StorageItemType {
     PLUGIN,
     TRANSLATION_MODEL,
     HANDWRITING_MODEL,
+    LANGUAGE_PACK,
     DICTIONARY,
     CACHE
 }
@@ -37,6 +39,7 @@ data class StorageOverview(
     val plugins: List<StorageItem>,
     val translationModels: List<StorageItem>,
     val handwritingModels: List<StorageItem>,
+    val languagePacks: List<StorageItem>,
     val dictionaries: List<StorageItem>,
     val cacheItems: List<StorageItem>
 ) {
@@ -62,6 +65,7 @@ object StorageManagerHelper {
         val plugins = mutableListOf<StorageItem>()
         val translationModels = mutableListOf<StorageItem>()
         val handwritingModels = mutableListOf<StorageItem>()
+        val languagePacks = mutableListOf<StorageItem>()
         val dictionaries = mutableListOf<StorageItem>()
         val cacheItems = mutableListOf<StorageItem>()
 
@@ -74,8 +78,8 @@ object StorageManagerHelper {
             plugins.add(
                 StorageItem(
                     id = "plugin_translation",
-                    name = "Translation Plugin",
-                    description = "Dynamic runtime for offline ML Kit translation",
+                    name = context.getString(R.string.storage_item_plugin_translation_name),
+                    description = context.getString(R.string.storage_item_plugin_translation_desc),
                     sizeBytes = size,
                     type = StorageItemType.PLUGIN,
                     onDelete = { TranslationLoader.removePlugin(context) }
@@ -91,8 +95,8 @@ object StorageManagerHelper {
             plugins.add(
                 StorageItem(
                     id = "plugin_handwriting",
-                    name = "Handwriting Plugin",
-                    description = "Digital Ink recognition engine",
+                    name = context.getString(R.string.storage_item_plugin_handwriting_name),
+                    description = context.getString(R.string.storage_item_plugin_handwriting_desc),
                     sizeBytes = size,
                     type = StorageItemType.PLUGIN,
                     onDelete = { HandwritingLoader.removePlugin(context) }
@@ -108,8 +112,8 @@ object StorageManagerHelper {
             plugins.add(
                 StorageItem(
                     id = "plugin_ocr",
-                    name = "Text Recognition (OCR) Plugin",
-                    description = "Camera and image OCR recognition engine",
+                    name = context.getString(R.string.storage_item_plugin_ocr_name),
+                    description = context.getString(R.string.storage_item_plugin_ocr_desc),
                     sizeBytes = size,
                     type = StorageItemType.PLUGIN,
                     onDelete = { OcrPluginLoader.removePlugin(context) }
@@ -125,8 +129,8 @@ object StorageManagerHelper {
             plugins.add(
                 StorageItem(
                     id = "plugin_offline_ai",
-                    name = "Offline AI Plugin",
-                    description = "On-device LLM proofreading engine",
+                    name = context.getString(R.string.storage_item_plugin_offline_ai_name),
+                    description = context.getString(R.string.storage_item_plugin_offline_ai_desc),
                     sizeBytes = size,
                     type = StorageItemType.PLUGIN,
                     onDelete = { OfflineAiLoader.removePlugin(context) }
@@ -152,7 +156,7 @@ object StorageManagerHelper {
                         StorageItem(
                             id = "trans_model_$pair",
                             name = "$langName ($pair)",
-                            description = "Offline translation model files",
+                            description = context.getString(R.string.storage_item_trans_model_desc),
                             sizeBytes = size,
                             type = StorageItemType.TRANSLATION_MODEL,
                             onDelete = {
@@ -179,7 +183,7 @@ object StorageManagerHelper {
                         StorageItem(
                             id = "hw_model_$tag",
                             name = "$langName ($tag)",
-                            description = "Digital Ink recognition model",
+                            description = context.getString(R.string.storage_item_hw_model_desc),
                             sizeBytes = size,
                             type = StorageItemType.HANDWRITING_MODEL,
                             onDelete = {
@@ -190,6 +194,23 @@ object StorageManagerHelper {
                     )
                 }
             }
+        }
+
+        // 3b. App translations (language packs)
+        LanguagePacks.installedPacks(context).forEach { pack ->
+            val tag = pack.nameWithoutExtension
+            val locale = Locale.forLanguageTag(tag.replace("-r", "-"))
+            val langName = locale.getDisplayName(locale).ifBlank { tag }.replaceFirstChar { it.uppercase(locale) }
+            languagePacks.add(
+                StorageItem(
+                    id = "language_pack_$tag",
+                    name = "$langName ($tag)",
+                    description = context.getString(R.string.storage_item_language_pack_desc),
+                    sizeBytes = pack.length(),
+                    type = StorageItemType.LANGUAGE_PACK,
+                    onDelete = { LanguagePacks.remove(context, pack) }
+                )
+            )
         }
 
         // 4. Cached / User Dictionaries
@@ -205,7 +226,7 @@ object StorageManagerHelper {
                             StorageItem(
                                 id = "dict_${dir.name}",
                                 name = "$name (${dir.name})",
-                                description = "Cached wordlist dictionary",
+                                description = context.getString(R.string.storage_item_dict_desc),
                                 sizeBytes = size,
                                 type = StorageItemType.DICTIONARY,
                                 onDelete = { dir.deleteRecursively() }
@@ -223,8 +244,8 @@ object StorageManagerHelper {
             cacheItems.add(
                 StorageItem(
                     id = "cache_app_dir",
-                    name = "Temporary Cache",
-                    description = "Model download staging, temporary extracts, and crash logs",
+                    name = context.getString(R.string.storage_item_temporary_cache_name),
+                    description = context.getString(R.string.storage_item_temporary_cache_desc),
                     sizeBytes = cacheDirSize,
                     type = StorageItemType.CACHE,
                     onDelete = { clearDirectory(cacheDir) }
@@ -238,8 +259,8 @@ object StorageManagerHelper {
             cacheItems.add(
                 StorageItem(
                     id = "cache_code_dir",
-                    name = "Code Cache",
-                    description = "Optimized dex code and compilation caches",
+                    name = context.getString(R.string.storage_item_code_cache_name),
+                    description = context.getString(R.string.storage_item_code_cache_desc),
                     sizeBytes = codeCacheSize,
                     type = StorageItemType.CACHE,
                     onDelete = { clearDirectory(codeCacheDir) }
@@ -257,6 +278,7 @@ object StorageManagerHelper {
             plugins = plugins.sortedByDescending { it.sizeBytes },
             translationModels = translationModels.sortedByDescending { it.sizeBytes },
             handwritingModels = handwritingModels.sortedByDescending { it.sizeBytes },
+            languagePacks = languagePacks.sortedByDescending { it.sizeBytes },
             dictionaries = dictionaries.sortedByDescending { it.sizeBytes },
             cacheItems = cacheItems.sortedByDescending { it.sizeBytes }
         )

@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings
 
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -16,6 +24,8 @@ import androidx.navigation.compose.rememberNavController
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.settings.getTransitionAnimationScale
+import helium314.keyboard.latin.utils.getActivity
+import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.screens.AIIntegrationScreen
 import helium314.keyboard.settings.screens.AboutScreen
 import helium314.keyboard.settings.screens.AdvancedSettingsScreen
@@ -40,12 +50,8 @@ import helium314.keyboard.settings.screens.SuggestionsScreen
 import helium314.keyboard.settings.screens.TextCorrectionScreen
 import helium314.keyboard.settings.screens.ToolbarScreen
 import helium314.keyboard.settings.screens.UpdatesScreen
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
 @Composable
 fun SettingsNavHost(
@@ -54,7 +60,30 @@ fun SettingsNavHost(
 ) {
     val navController = rememberNavController()
     val dir = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1 else -1
-    val target = SettingsDestination.navTarget.collectAsState()
+
+    // only the visible settings activity takes navigation events: with several instances open (e.g. settings opened
+    // again from the keyboard), a hidden one would otherwise receive the event and nothing happens on screen
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(navController, lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            SettingsDestination.navEvents.collect { route ->
+                navController.navigate(route)
+            }
+        }
+    }
+
+    // fine-tune sections start closed on every page opened from the main page (and on a fresh settings start);
+    // moving between a page and its sub-pages keeps them as the user left them
+    val ctx = LocalContext.current
+    var collapsedAtStart by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(navController) {
+        navController.currentBackStackEntryFlow.collect { entry ->
+            if (collapsedAtStart && entry.destination.route != SettingsDestination.Settings) return@collect
+            collapsedAtStart = true
+            collapseFineTuneSections(ctx.prefs())
+            (ctx.getActivity() as? SettingsActivity)?.prefChanged()
+        }
+    }
 
     // duration does not change when system setting changes, but that's rare enough to not care
     val duration = (250 * getTransitionAnimationScale(LocalContext.current)).toInt()
@@ -64,6 +93,8 @@ fun SettingsNavHost(
         if (!navController.popBackStack()) onClickBack()
     }
 
+    // the search results open the screen of a setting with it, see SettingsJump
+    CompositionLocalProvider(LocalSettingsNavController provides navController) {
     NavHost(
         navController = navController,
         startDestination = startDestination ?: SettingsDestination.Settings,
@@ -85,9 +116,7 @@ fun SettingsNavHost(
                 onClickAdvanced = { navController.navigate(SettingsDestination.Advanced) },
                 onClickAppearance = { navController.navigate(SettingsDestination.Appearance) },
                 onClickLanguage = { navController.navigate(SettingsDestination.Languages) },
-                onClickDictionaries = { navController.navigate(SettingsDestination.Dictionaries) },
                 onClickAIIntegration = { navController.navigate(SettingsDestination.AIIntegration) },
-                onClickGesture = { navController.navigate(SettingsDestination.GestureTyping) },
                 onClickBack = ::goBack,
             )
         }
@@ -126,7 +155,8 @@ fun SettingsNavHost(
                 onClickHandwriting = { navController.navigate(SettingsDestination.Handwriting) },
                 onClickOcr = { navController.navigate(SettingsDestination.OCR) },
                 onClickAIIntegration = { navController.navigate(SettingsDestination.AIIntegration) },
-                onClickSound = { navController.navigate(SettingsDestination.Sound) }
+                onClickSound = { navController.navigate(SettingsDestination.Sound) },
+                onClickCjk = { navController.navigate(SettingsDestination.Cjk) },
             )
         }
         composable(SettingsDestination.Sound) {
@@ -215,9 +245,14 @@ fun SettingsNavHost(
         composable(SettingsDestination.Storage) {
             helium314.keyboard.settings.screens.StorageScreen(onClickBack = ::goBack)
         }
+        composable(SettingsDestination.Gif) {
+            helium314.keyboard.settings.screens.GifSettingsScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.Cjk) {
+            helium314.keyboard.settings.screens.CjkSettingsScreen(onClickBack = ::goBack)
+        }
     }
-    if (target.value != SettingsDestination.Settings/* && target.value != navController.currentBackStackEntry?.destination?.route*/)
-        navController.navigate(route = target.value)
+    }
 }
 
 object SettingsDestination {
@@ -255,19 +290,13 @@ object SettingsDestination {
     const val OCR = "ocr"
     const val Sound = "sound"
     const val AppQuirks = "app_quirks"
-    val navTarget = MutableStateFlow(Settings)
+    const val Gif = "gif"
+    const val Cjk = "cjk"
 
-    // Use SupervisorJob so a cancellation in one navigation hop
-    // doesn't tear down the rest of the settings UI. Dispatchers.Default
-    // is fine here because we're only updating a MutableStateFlow.
-    private val navScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val navChannel = Channel<String>(Channel.BUFFERED)
+    val navEvents = navChannel.receiveAsFlow()
+
     fun navigateTo(target: String) {
-        if (navTarget.value == target) {
-            // triggers recompose twice, but that's ok as it's a rare event
-            navTarget.value = Settings
-            navScope.launch { delay(10); navTarget.value = target }
-        } else
-            navTarget.value = target
-        navScope.launch { delay(50); navTarget.value = Settings }
+        navChannel.trySend(target)
     }
 }

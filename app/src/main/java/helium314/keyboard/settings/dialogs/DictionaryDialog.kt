@@ -3,6 +3,7 @@ package helium314.keyboard.settings.dialogs
 
 import android.content.Intent
 import android.content.Context
+import helium314.keyboard.dictionarypack.DictionaryPackConstants
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -186,7 +185,7 @@ private fun DictionaryDetails(dict: File, onDelete: () -> Unit) {
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "Installed on device",
+                    text = stringResource(R.string.dictionary_installed_on_device),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -195,21 +194,15 @@ private fun DictionaryDetails(dict: File, onDelete: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(
-                    onClick = {
-                        dict.delete()
-                        dict.parentFile?.name?.constructLocale()?.let { dictLocale ->
-                            ctx.prefs().edit().remove("pref_dict_download_link_${type}_${dictLocale}").apply()
-                        }
-                        onDelete()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    ),
-                    modifier = Modifier.height(32.dp)
+                DeleteButton(
+                    tint = MaterialTheme.colorScheme.error
                 ) {
-                    Text("Delete", style = MaterialTheme.typography.labelMedium)
+                    dict.delete()
+                    dict.parentFile?.name?.constructLocale()?.let { dictLocale ->
+                        ctx.prefs().edit().remove("pref_dict_download_link_${type}_${dictLocale}").apply()
+                    }
+                    ctx.sendBroadcast(Intent(DictionaryPackConstants.NEW_DICTIONARY_INTENT_ACTION))
+                    onDelete()
                 }
                 ExpandButton { showDetails = !showDetails }
             }

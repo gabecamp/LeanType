@@ -54,12 +54,22 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.settings.preferences.PreferenceCategory
 
 import helium314.keyboard.latin.utils.prefs
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import helium314.keyboard.settings.preferences.LocalPreferenceLongClick
+import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SearchSettingsScreen(
     onClickBack: () -> Unit,
     title: String,
     settings: List<Any?>,
+    headerContent: (@Composable () -> Unit)? = null,
     content: @Composable (ColumnScope.() -> Unit)? = null // overrides settings if not null
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -74,6 +84,7 @@ fun SearchSettingsScreen(
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
             )
         },
+        headerContent = headerContent,
         content = {
             if (content != null) content()
             else {
@@ -101,31 +112,90 @@ fun SearchSettingsScreen(
                         }
                         result.filter { it.second.isNotEmpty() }
                     }
+                    // one lazy row per setting (a whole card as one item composed every setting of the screen at once,
+                    // which is what made opening a large screen slow); the rows of a group are drawn as one card
+                    val rows = remember(groups) { settingRows(groups) }
+
+                    // jump from a long press in the search results (see SettingsJump): show the setting
+                    // here, opening its fine-tune section if needed, scroll to it and highlight it
+                    val listState = rememberLazyListState()
+                    var highlightKey by remember { mutableStateOf<String?>(null) }
+                    val jumpTarget = jumpTarget()
+                    val jumpOpened = jumpOpenedSections()
+                    val jump = jumpState()
+                    // the setting to scroll to once the list shows it; separate from the jump state, so that
+                    // ending the jump does not cancel the scrolling
+                    var scrollKey by remember { mutableStateOf<String?>(null) }
+                    LaunchedEffect(groups, jumpTarget) {
+                        val target = jumpTarget ?: return@LaunchedEffect
+                        val shown = groups.flatMap { it.second }
+                        val prefs = context.prefs()
+                        when (val step = nextJumpStep(target, settings, shown, jumpOpened) { prefs.getBoolean(it, false) }) {
+                            // the screen shows more settings then, and this runs again
+                            is JumpStep.OpenSections -> jump.setOpenedSections(step.sections)
+                            JumpStep.GiveUp -> { jump.setOpenedSections(emptySet()); jump.done() }
+                            is JumpStep.Show -> {
+                                // closing the other sections changes the list, this runs again after that
+                                if (step.keepOpen != jumpOpened) jump.setOpenedSections(step.keepOpen)
+                                else { scrollKey = target; jump.done() }
+                            }
+                        }
+                    }
+                    LaunchedEffect(scrollKey) {
+                        val target = scrollKey ?: return@LaunchedEffect
+                        val index = rows.indexOfFirst { it.key == target }
+                        if (index >= 0) {
+                            listState.animateScrollToItem(index + if (headerContent != null) 1 else 0)
+                            highlightKey = target
+                            delay(2500)
+                            highlightKey = null
+                        }
+                        scrollKey = null
+                    }
 
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .padding(innerPadding)
                             .fillMaxSize(),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)
                     ) {
-                        items(groups, key = { (titleRes, keys) -> "${titleRes}_${keys.hashCode()}" }) { (titleRes, keys) ->
-                            androidx.compose.material3.Card(
-                                modifier = Modifier
+                        if (headerContent != null) {
+                            item {
+                                headerContent()
+                            }
+                        }
+                        items(rows, key = { it.id }) { row ->
+                            val shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                                topStart = if (row.first) 12.dp else 0.dp, topEnd = if (row.first) 12.dp else 0.dp,
+                                bottomStart = if (row.last) 12.dp else 0.dp, bottomEnd = if (row.last) 12.dp else 0.dp
+                            )
+                            Box(
+                                Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                                colors = androidx.compose.material3.CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                                 )
+                                    .padding(start = 16.dp, end = 16.dp, top = if (row.first) 8.dp else 0.dp, bottom = if (row.last) 8.dp else 0.dp)
+                                    .clip(shape)
+                                    // an open fine-tune section (its header and the settings inside) is shaded apart from the card
+                                    .background(
+                                        if (row.inOpenSection) MaterialTheme.colorScheme.surfaceContainerHigh
+                                        else MaterialTheme.colorScheme.surfaceContainer
+                                    )
                             ) {
-                                Column {
-                                    if (titleRes != null) {
-                                        PreferenceCategory(stringResource(titleRes))
-                                    }
-                                    
-                                    keys.forEach { key ->
-                                        androidx.compose.runtime.key(key) {
-                                            SettingsActivity.settingsContainer[key]?.Preference()
-                                        }
+                                if (row.key == null) {
+                                    PreferenceCategory(stringResource(row.titleRes!!))
+                                } else {
+                                    val key = row.key
+                                    val highlight by animateColorAsState(
+                                        // a tint, not a solid color: the texts keep their contrast in light and dark themes
+                                        if (key == highlightKey) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                        else androidx.compose.ui.graphics.Color.Transparent,
+                                        label = "jump highlight"
+                                    )
+                                    // a setting further down in a large card is not on screen after scrolling to it
+                                    val bringIntoView = remember { BringIntoViewRequester() }
+                                    LaunchedEffect(highlightKey) { if (key == highlightKey) bringIntoView.bringIntoView() }
+                                    Box(Modifier.bringIntoViewRequester(bringIntoView).background(highlight)) {
+                                        SettingsActivity.settingsContainer[key]?.Preference()
                                     }
                                 }
                             }
@@ -142,6 +212,8 @@ fun SearchSettingsScreen(
                     if (index > customCount) return@filter false
                 }
                 if (key == "add_custom_layout") return@filter false
+                // fine-tune section headers do nothing in the results (the settings inside are listed themselves)
+                if (key.startsWith(FINE_TUNE_SECTION_PREFIX)) return@filter false
                 when (helium314.keyboard.latin.BuildConfig.FLAVOR) {
                     "offline" -> {
                         val isOldAndroid = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O
@@ -155,8 +227,51 @@ fun SearchSettingsScreen(
                 }
             } 
         },
-        itemContent = { it.Preference() }
+        // long press on a search result opens the screen where the setting is
+        itemContent = { setting -> SearchResult(setting) }
     )
+}
+
+/**
+ * A row of a settings screen: the title of a category ([key] is null) or a setting; first and last row of a card.
+ * [nested]: the setting is inside an open fine-tune section, i.e. after a fine-tune header in the same card.
+ * [inOpenSection]: the row is nested or the header of a fine-tune section with settings shown inside.
+ */
+private data class SettingRow(
+    val id: String, val titleRes: Int?, val key: String?, val first: Boolean = false, val last: Boolean = false,
+    val nested: Boolean = false, val inOpenSection: Boolean = false
+)
+
+private fun settingRows(groups: List<Pair<Int?, List<String>>>): List<SettingRow> = buildList {
+    groups.forEachIndexed { index, (titleRes, keys) ->
+        val group = buildList {
+            if (titleRes != null) add(SettingRow("title_${index}_$titleRes", titleRes, null))
+            var inFineTune = false
+            keys.forEach {
+                val isFineTuneHeader = it.startsWith(FINE_TUNE_SECTION_PREFIX)
+                add(SettingRow("${index}_$it", null, it, nested = inFineTune && !isFineTuneHeader))
+                if (isFineTuneHeader) inFineTune = true
+            }
+        }
+        group.forEachIndexed { i, row ->
+            val inOpenSection = row.nested || group.getOrNull(i + 1)?.nested == true
+            add(row.copy(first = i == 0, last = i == group.lastIndex, inOpenSection = inOpenSection))
+        }
+    }
+}
+
+/** A search result: a long press opens the screen of the setting and shows it there */
+@Composable
+private fun SearchResult(setting: Setting) {
+    val navController = LocalSettingsNavController.current
+    val destination = SettingsActivity.settingsContainer.screenOf(setting.key)
+    if (navController == null || destination == null) {
+        setting.Preference()
+        return
+    }
+    CompositionLocalProvider(LocalPreferenceLongClick provides { jumpToSetting(navController, destination, setting.key) }) {
+        setting.Preference()
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -285,6 +400,7 @@ fun ExpandableSearchField(
     onSearchChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
     colors: TextFieldColors = TextFieldDefaults.colors(),
+    placeholder: @Composable (() -> Unit)? = { Text(stringResource(R.string.search_placeholder)) },
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -295,6 +411,7 @@ fun ExpandableSearchField(
         TextField(
             value = search,
             onValueChange = onSearchChange,
+            placeholder = placeholder,
             modifier = modifier
                 .focusRequester(focusRequester)
                 .clip(androidx.compose.foundation.shape.CircleShape),

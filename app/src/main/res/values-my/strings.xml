@@ -4,12 +4,10 @@
     modified
     SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 --><resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="use_contacts_dict">ဖုန်းစာအုပ်ထဲမှ အမည်များကိုရှာရန်</string>
     <string name="vibrate_on_keypress">ခလုတ်နှိပ်သည်နှင့် တုန်ခါ၍ တုန့်ပြန်ပါ</string>
     <string name="sound_on_keypress">ခလုတ်နှိပ်လျှင် အသံမြည်ပါ</string>
     <string name="popup_on_keypress">"ခလုတ်နှိပ်လိုက်သည်နှင့် ပေါ်လာရန်"</string>
     <string name="settings_screen_preferences">"ရွေးချယ်စရာများ"</string>
-    <string name="settings_screen_gesture">ပွတ်ဆွဲ၍စာရိုက်ခြင်း</string>
     <string name="settings_screen_correction">သတ်ပုံပြင်ဆင်ချက်</string>
     <string name="settings_screen_advanced">"အဆင့်မြင့်"</string>
     <string name="settings_screen_theme">အခင်းအကျင်း</string>
@@ -18,7 +16,6 @@
     <string name="show_language_switch_key">ဘာသာစကားပြောင်းခလုတ်</string>
     <string name="abbreviation_unit_milliseconds">%s မီလီစက္ကန့်</string>
     <string name="settings_system_default">မူလစနစ်အတိုင်း</string>
-    <string name="use_contacts_dict_summary">အကြံပြုချက်များနှင့် သတ်ပုံပြင်ဆင်ချက်များအတွက် ဖုန်းစာအုပ်မှအမည်များကို အသုံးပြုမည်</string>
     <string name="use_personalized_dicts">ကိုယ်ရေးကိုယ်တာအချက်အလက်များကို အကြံပြုချက်များအတွက် အသုံးပြုမည်</string>
     <string name="use_double_space_period">စာလုံးခြားခလုတ်ကိုနှစ်ခါနှိပ်ပါက ပုဒ်ကြီးချမည်</string>
     <string name="use_double_space_period_summary">စာလုံးခြားခလုတ်ကိုနှစ်ခါနှိပ်ပါက ပုဒ်ကြီးချပြီးနောက် စာလုံးခြားတစ်နေရာယူမည်</string>
@@ -32,7 +29,6 @@
     <string name="prefs_block_potentially_offensive_summary">ဖရုသဝါစာများကို အကြံမပြုပါနှင့်</string>
     <string name="autocorrect">အလိုလျောက်သတ်ပုံပြင်ဆင်ခြင်း</string>
     <string name="auto_correction_summary">စာလုံးခြားခလုတ်နှင့် ပုဒ်ဖြတ်ပုဒ်ရပ်ခလုတ်များကိုနှိပ်ပါက မှာယွင်းရေးသားမိသော ဝေါဟာရများကို အလိုအလျောက်ပြင်ဆင်ခြင်း</string>
-    <string name="auto_correction_threshold_mode_off">ပိတ်မည်</string>
     <string name="auto_correction_threshold_mode_modest">တော်သင့်ရုံ</string>
     <string name="auto_correction_threshold_mode_aggressive">အလွန်အမင်း</string>
     <string name="auto_correction_threshold_mode_very_aggressive">သာ၍ အလွန်အမင်း</string>
@@ -54,7 +50,6 @@
     <string name="subtype_no_language">"ဘာသာစကားမရှိ"</string>
     <string name="subtype_emoji">"အီမိုဂျီ"</string>
     <string name="add">"ထည့်ရန်"</string>
-    <string name="remove">"ဖယ်ရှားပါ"</string>
     <string name="save">"သိမ်းရန်"</string>
     <string name="subtype_locale">"ဘာသာစကား"</string>
     <string name="keyboard_layout_set">"အဆင်အပြင်"</string>
@@ -65,7 +60,6 @@
     <string name="prefs_enable_emoji_alt_physical_key_summary">"အီမိုဂျီ ဘုတ်ပြားပြသော Alt ခလုတ်"</string>
     <string name="button_default">"ပုံသေ"</string>
     <string name="setup_welcome_title">%s မှကြိုဆိုပါသည်\"</string>
-    <string name="setup_welcome_additional_description">"အမူယာ ရိုက်ခြင်းဖြင့်"</string>
     <string name="setup_start_action">"စတင်ပါတော့"</string>
     <string name="setup_steps_title">%s တပ်ဆင်ရန်\"</string>
     <string name="setup_step1_title">%s ဖွင့်ရန်\"</string>
@@ -77,8 +71,6 @@
     <string name="setup_step3_title">"ဝမ်းသာပါသည်၊ သင်အားလုံးသတ်မှတ်ပြီးပါပြီ!"</string>
     <string name="setup_step3_instruction">"%s ဖြင့်သင့် ကြိုက်နှစ်သက်ရာ အပလီကေးရှင်းများအားလုံးအား ရိုက်ထည့်နိုင်ပါပြီ။"</string>
     <string name="setup_finish_action">"ပြီးဆုံးသွားပြီ"</string>
-    <string name="show_setup_wizard_icon">"အက်ပ်သင်္ကေတပြခြင်း"</string>
-    <string name="show_setup_wizard_icon_summary">"launcher တွင် အပလီကေးရှင်း သင်္ကေတကိုပြရန်"</string>
     <string name="dictionary_category_title">"ပေါင်းထည့်ထားသည့် အဘိဓါန်များ"</string>
     <string name="dictionary_available">"အဘိဓါန်ရရှိနိုင်"</string>
     <string name="settings">"ဆက်တင်များ"</string>
@@ -90,7 +82,6 @@
     <string name="user_dict_settings_add_shortcut_hint">"ရွေးစရာအတိုကောက်"</string>
     <string name="user_dict_settings_edit_dialog_title">"စာလုံးကို ပြင်ဆင်မည်"</string>
     <string name="user_dict_settings_all_languages">"ဘာသာစကားအားလုံးအတွက်"</string>
-    <string name="user_dict_settings_more_languages">"ဘာသာစကားပိုများများ…"</string>
     <string name="select_input_method">လက်ကွက်စနစ်‌ရွေးမည်</string>
     <string name="undo">"ပြန်ဖျက်ရန်"</string>
     <string name="redo">"ထပ်လုပ်ပါ"</string>
@@ -103,21 +94,19 @@
     <string name="label_search_key">"ရှာဖွေရန်"</string>
     <string name="label_pause_key">"ဆိုင်းငံ့ရန်"</string>
     <string name="label_wait_key">"စောင့်ဆိုင်းရန်"</string>
-    <string name="ime_settings">LeanType ချိန်ညှိခြင်းများ</string>
+    <string name="ime_settings">LeanType</string>
     <string name="spell_checker_service_name">LeanType သတ်ပုံစစ်</string>
     <string name="android_spell_checker_settings">LeanType သတ်ပုံစစ်ကို ချိန်ညှိရန်</string>
     <string name="vibrate_in_dnd_mode">မနှောင့်ယှက်ရစနစ်ဖွင့်ထားချိန်တွင် တုန်ခါပါ</string>
     <string name="suggest_emojis">အီမိုဂျီအကြံပေး</string>
     <string name="suggest_emojis_summary">အီမိုဂျီအဘိဓာန်ကို သာမန်အကြံပေးစနစ်တွင် အသုံးပြုပါ</string>
     <string name="show_emoji_descriptions">ကြာကြာဖိပါက အီမိုဂျီအဓိပ္ပာယ်ကို ဖော်ပြပါ</string>
-    <string name="settings_category_input">အချက်အလက်ဖြည့်သွင်းခြင်းစနစ်</string>
     <string name="settings_category_additional_keys">အပိုခလုပ်များ</string>
     <string name="settings_category_clipboard_history">ယာယီစာထိန်းစနစ်</string>
     <string name="settings_category_correction">သတ်ပုံပြင်ဆင်ချက်များ</string>
     <string name="settings_category_space">စာလုံးခြား</string>
     <string name="settings_category_suggestions">အကြုံပြုချက်များ</string>
     <string name="settings_category_experimental">စမ်းသပ်ဆဲစနစ်များ</string>
-    <string name="settings_category_miscellaneous">အခြားထွေထွေချိန်ညှိချက်များ</string>
     <string name="enable_split_keyboard_landscape">အလျားလိုက် လက်ကွက်ကို နှစ်ခြမ်းခွဲပါ</string>
     <string name="split_spacer_scale">ကီးဘုတ်နှစ်ခြမ်းကြား အကွာအ‌‌‌ဝေး</string>
     <string name="switch_language">ဘာသာစကားပြောင်းလဲရန်</string>
@@ -172,8 +161,6 @@
     <string name="more_colors">အခြားအရောင်များကိုကြည့်မည်</string>
     <string name="all_colors">အရောင်အားလုံးကိုကြည့်မည်</string>
     <string name="about_github_link">GitHub တွင်ကြည့်ပါ</string>
-    <string name="about_wiki_link">ဝီကီသို့သွားမည်</string>
-    <string name="about_wiki_link_description">ယင်းဝီကီစာမျက်နှာကို မည်သည့် GitHub အသုံးပြုသူမဆို ပိုမိုကောင်းမွန်အောင် မွမ်းမံခွင့်ရှိသည်!</string>
     <string name="save_log">အဖြစ်အပျက်မှတ်တမ်းများကိုသိမ်းမည်</string>
     <string name="license">လွတ်လပ်သောရင်းမြစ်လိုင်စင်</string>
     <string name="gnu_gpl">ဂျီအန်ယူ အများပြည်သူအသုံးပြုခွင့်လိုင်စင် မူ ၃.၀</string>

@@ -4,6 +4,7 @@ package helium314.keyboard.settings.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -32,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,21 +58,15 @@ import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.preferences.ListPreference
 import helium314.keyboard.settings.preferences.Preference
+import helium314.keyboard.settings.preferences.PreferenceCategory
 import helium314.keyboard.settings.preferences.SwitchPreference
-import kotlinx.coroutines.Dispatchers
+import helium314.keyboard.settings.updates.AppUpdatesManager
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
-private val currentChangelogItems = listOf(
-    "• Input Freeze Fix: Resolved UI freeze / ANR when typing punctuation or backspacing via O(1) blacklist lookups",
-    "• Android 12 Crash Fix: Resolved NoSuchMethodError crash loop on Android 12 when tapping keys or suggestions",
-    "• Haptic Intensity Slider: Restored vibration amplitude scaling when adjusting the haptic feedback slider",
-    "• Auto-Capitalization Controls: Added toolbar toggles and JSON layout actions for auto-caps and force auto-caps",
-    "• Crash Log Hardening: Hardened internal crash report generation and dialog detection in release builds",
-    "• Complete Translations: 100% translation coverage across 25 languages for all new settings and features"
+internal val currentChangelogItems = listOf(
+    "• Fixed: Words auto-corrected to emojis",
+    "• Shortcuts: Only personal dictionary shortcuts override valid words",
+    "• Auto-correct: No emoji replacements, except your own shortcuts"
 )
 
 @Composable
@@ -81,64 +79,39 @@ fun UpdatesScreen(
 
     val isOnlineFlavor = BuildConfig.FLAVOR == "standard"
 
+    val updateTrigger by AppUpdatesManager.updateState.collectAsState()
     var isCheckingUpdates by remember { mutableStateOf(false) }
     var updateCheckStatus by remember { mutableStateOf<String?>(null) }
-    var latestVersionTag by remember { mutableStateOf<String?>(null) }
-    var isUpdateAvailable by remember { mutableStateOf(false) }
-    var isAutoCheckEnabled by remember { mutableStateOf(prefs.getBoolean("pref_auto_check_updates", true)) }
+    val isAppUpdateAvailable = remember(updateTrigger) { AppUpdatesManager.hasAppUpdate(context) }
+    val latestVersionTag = remember(updateTrigger) { AppUpdatesManager.getAppLatestVersion(context) }
+    val pluginStatuses = remember(updateTrigger) { AppUpdatesManager.getInstalledPluginStatuses(context) }
+    var isAutoCheckEnabled by remember { mutableStateOf(prefs.getBoolean(AppUpdatesManager.PREF_AUTO_CHECK, true)) }
 
     fun checkForUpdates() {
         if (!isOnlineFlavor) return
 
         isCheckingUpdates = true
         updateCheckStatus = null
-        scope.launch(Dispatchers.IO) {
+        scope.launch {
             try {
-                val url = URL(Links.GITHUB_RELEASES_API)
-                val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 8000
-                conn.readTimeout = 8000
-                conn.setRequestProperty("User-Agent", "LeanType-Android")
-                conn.connect()
-
-                if (conn.responseCode == 200) {
-                    val response = conn.inputStream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(response)
-                    val tag = json.optString("tag_name", "").trim()
-
-                    withContext(Dispatchers.Main) {
-                        latestVersionTag = tag
-                        val cleanCurrent = BuildConfig.VERSION_NAME.removePrefix("v").trim()
-                        val cleanRemote = tag.removePrefix("v").trim()
-
-                        if (cleanRemote.isNotBlank() && isNewerVersion(cleanCurrent, cleanRemote)) {
-                            isUpdateAvailable = true
-                            updateCheckStatus = "Update available: $tag"
-                        } else {
-                            isUpdateAvailable = false
-                            updateCheckStatus = context.getString(R.string.updates_up_to_date)
-                        }
-                    }
+                val (appUpdate, _) = AppUpdatesManager.checkAllUpdates(context)
+                if (appUpdate) {
+                    val tag = AppUpdatesManager.getAppLatestVersion(context)
+                    updateCheckStatus = context.getString(R.string.updates_update_available, tag ?: "")
                 } else {
-                    withContext(Dispatchers.Main) {
-                        updateCheckStatus = "Check failed (HTTP ${conn.responseCode})"
-                    }
+                    updateCheckStatus = context.getString(R.string.updates_up_to_date)
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    updateCheckStatus = "Network error checking updates"
-                }
+                updateCheckStatus = context.getString(R.string.updates_network_error)
             } finally {
-                withContext(Dispatchers.Main) {
-                    isCheckingUpdates = false
-                }
+                isCheckingUpdates = false
             }
         }
     }
 
     val autoCheckSetting = remember {
         Setting(
-            key = "pref_auto_check_updates",
+            key = AppUpdatesManager.PREF_AUTO_CHECK,
             title = context.getString(R.string.updates_auto_check_title),
             description = context.getString(R.string.updates_auto_check_summary)
         ) {
@@ -152,15 +125,15 @@ fun UpdatesScreen(
 
     val frequencySetting = remember {
         Setting(
-            key = "pref_auto_check_updates_frequency",
+            key = AppUpdatesManager.PREF_FREQUENCY,
             title = context.getString(R.string.updates_frequency_title)
         ) {
             ListPreference(
                 setting = it,
                 items = listOf(
-                    "Daily" to "1",
-                    "Weekly" to "7",
-                    "Monthly" to "30"
+                    context.getString(R.string.updates_frequency_daily) to "1",
+                    context.getString(R.string.updates_frequency_weekly) to "7",
+                    context.getString(R.string.updates_frequency_monthly) to "30"
                 ),
                 default = "7"
             )
@@ -179,128 +152,7 @@ fun UpdatesScreen(
                     .padding(innerPadding)
                     .padding(vertical = 8.dp)
             ) {
-                // Section 1: App Updates (OMITTED entirely on offline flavor)
-                if (isOnlineFlavor) {
-                    // Minimal Update Indicator Banner if update is available
-                    if (isUpdateAvailable && latestVersionTag != null) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            ),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "🎉 New Update Available",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Text(
-                                            text = "Version $latestVersionTag is ready to install",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    Button(
-                                        onClick = {
-                                            val intent = Intent(Intent.ACTION_VIEW, Links.GITHUB_RELEASES_PAGE.toUri())
-                                            context.startActivity(intent)
-                                        },
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Text("View Release", fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
-                        )
-                    ) {
-                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                            val currentVersionText = "Installed: v${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})"
-                            val status = updateCheckStatus
-                            val checkDescription = when {
-                                isCheckingUpdates -> stringResource(R.string.updates_checking)
-                                status != null -> status
-                                else -> currentVersionText
-                            }
-
-                            Preference(
-                                name = stringResource(R.string.updates_check_title),
-                                description = checkDescription,
-                                icon = R.drawable.ic_settings_updates,
-                                onClick = { checkForUpdates() },
-                                value = {
-                                    if (isCheckingUpdates) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            strokeWidth = 2.dp,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    } else if (isUpdateAvailable) {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer
-                                        ) {
-                                            Text(
-                                                text = "Update",
-                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
-                                        }
-                                    } else if (updateCheckStatus != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = MaterialTheme.colorScheme.surfaceVariant
-                                        ) {
-                                            Text(
-                                                text = "Latest",
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            )
-
-                            autoCheckSetting.Preference()
-
-                            if (isAutoCheckEnabled) {
-                                frequencySetting.Preference()
-                            }
-                        }
-                    }
-                }
-
-                // Section 2: Support & Sponsorship
+                // Support & Sponsorship (top, so it is easy to find)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -347,6 +199,232 @@ fun UpdatesScreen(
                     }
                 }
 
+                // Section 1: App Updates (OMITTED entirely on offline flavor)
+                if (isOnlineFlavor) {
+                    // Minimal Update Indicator Banner if update is available
+                    if (isAppUpdateAvailable && latestVersionTag != null) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer
+                            ),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "🎉 " + stringResource(R.string.updates_new_update_title),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.updates_new_update_desc, latestVersionTag ?: ""),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            val intent = Intent(Intent.ACTION_VIEW, Links.GITHUB_RELEASES_PAGE.toUri())
+                                            context.startActivity(intent)
+                                        },
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(stringResource(R.string.updates_view_release), fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                            val currentVersionText = stringResource(R.string.updates_installed_version, BuildConfig.VERSION_NAME, BuildConfig.FLAVOR)
+                            val status = updateCheckStatus
+                            val checkDescription = when {
+                                isCheckingUpdates -> stringResource(R.string.updates_checking)
+                                status != null -> status
+                                isAppUpdateAvailable && latestVersionTag != null -> stringResource(R.string.updates_update_available, latestVersionTag)
+                                else -> currentVersionText
+                            }
+
+                            Preference(
+                                name = stringResource(R.string.updates_check_title),
+                                description = checkDescription,
+                                icon = R.drawable.ic_settings_updates,
+                                onClick = { checkForUpdates() },
+                                value = {
+                                    if (isCheckingUpdates) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(18.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    } else if (isAppUpdateAvailable) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(8.dp)
+                                                    .background(Color(0xFFE53935), CircleShape)
+                                            )
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.primaryContainer
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.updates_badge_update),
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                    } else if (updateCheckStatus != null || AppUpdatesManager.getAppLatestVersion(context) != null) {
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = MaterialTheme.colorScheme.surfaceVariant
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.updates_badge_latest),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            )
+
+                            autoCheckSetting.Preference()
+
+                            if (isAutoCheckEnabled) {
+                                frequencySetting.Preference()
+                            }
+                        }
+                    }
+
+                    // Section 2: Companion Plugins Updates
+                    if (pluginStatuses.isNotEmpty()) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                                PreferenceCategory(stringResource(R.string.updates_plugins_title))
+
+                                for (pluginStatus in pluginStatuses) {
+                                    val pluginName = stringResource(pluginStatus.plugin.nameRes)
+                                    val desc = if (pluginStatus.isUpdateAvailable && pluginStatus.latestVersion != null) {
+                                        stringResource(R.string.updates_plugin_update_available, pluginStatus.latestVersion)
+                                    } else {
+                                        "v${pluginStatus.installedVersion}"
+                                    }
+
+                                    Preference(
+                                        name = pluginName,
+                                        description = desc,
+                                        icon = pluginStatus.plugin.iconRes,
+                                        onClick = {
+                                            val intent = Intent(Intent.ACTION_VIEW, pluginStatus.plugin.releasesPageUrl.toUri())
+                                            context.startActivity(intent)
+                                        },
+                                        value = {
+                                            if (pluginStatus.isUpdateAvailable) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(8.dp)
+                                                            .background(Color(0xFFE53935), CircleShape)
+                                                    )
+                                                    Surface(
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                                        modifier = Modifier.clickable {
+                                                            val intent = Intent(Intent.ACTION_VIEW, pluginStatus.plugin.releasesPageUrl.toUri())
+                                                            context.startActivity(intent)
+                                                        }
+                                                    ) {
+                                                        Text(
+                                                            text = stringResource(R.string.updates_badge_update),
+                                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                        )
+                                                    }
+                                                }
+                                            } else if (pluginStatus.latestVersion != null) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                                ) {
+                                                    Text(
+                                                        text = stringResource(R.string.updates_badge_latest),
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.updates_offline_notice),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp)
+                        )
+                    }
+                }
+
                 // Section 3: Changelog (Current Version Only)
                 var isChangelogExpanded by remember { mutableStateOf(false) }
                 Card(
@@ -369,7 +447,7 @@ fun UpdatesScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "What's New in v${BuildConfig.VERSION_NAME}",
+                                text = stringResource(R.string.updates_whats_new_title, BuildConfig.VERSION_NAME),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
@@ -383,7 +461,7 @@ fun UpdatesScreen(
                                     color = MaterialTheme.colorScheme.secondaryContainer
                                 ) {
                                     Text(
-                                        text = "Current",
+                                        text = stringResource(R.string.updates_badge_current),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                                         fontWeight = FontWeight.SemiBold,
@@ -495,17 +573,4 @@ fun UpdatesScreen(
             }
         }
     }
-}
-
-private fun isNewerVersion(current: String, remote: String): Boolean {
-    val currentParts = current.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
-    val remoteParts = remote.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
-    val maxLen = maxOf(currentParts.size, remoteParts.size)
-    for (i in 0 until maxLen) {
-        val c = currentParts.getOrElse(i) { 0 }
-        val r = remoteParts.getOrElse(i) { 0 }
-        if (r > c) return true
-        if (r < c) return false
-    }
-    return false
 }

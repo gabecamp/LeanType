@@ -18,6 +18,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.LayoutParser
 import helium314.keyboard.keyboard.internal.keyboard_parser.LocaleKeyboardInfos
 import helium314.keyboard.keyboard.internal.keyboard_parser.clearCache
 import helium314.keyboard.keyboard.internal.keyboard_parser.getOrCreate
+import helium314.keyboard.latin.FloatingKeyboardManager
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.RichInputMethodSubtype
 import helium314.keyboard.latin.settings.Settings
@@ -76,6 +77,7 @@ class KeyboardLayoutSet internal constructor(
         var mScript: String = ScriptUtils.SCRIPT_LATIN
         var mIsSplitLayoutEnabled: Boolean = false
         var mInternalAction: InternalAction? = null
+        var mContext: Context? = null
     }
 
     fun getKeyboard(baseKeyboardLayoutSetElementId: Int): Keyboard {
@@ -150,6 +152,7 @@ class KeyboardLayoutSet internal constructor(
             mParams.mMode = getKeyboardMode(editorInfo)
             mParams.mEditorInfo = editorInfo
             mParams.mDeviceLocked = isDeviceLocked(context)
+            mParams.mContext = context
         }
 
         fun setKeyboardGeometry(keyboardWidth: Int, keyboardHeight: Int): Builder {
@@ -232,7 +235,7 @@ class KeyboardLayoutSet internal constructor(
                 .setCompactNumberRowInSymbolsEnabled(settingsValues.mCompactNumberRowInSymbols)
                 .setLanguageSwitchKeyEnabled(settingsValues.isLanguageSwitchKeyEnabled())
                 .setEmojiKeyEnabled(settingsValues.mShowsEmojiKey)
-                .setSplitLayoutEnabled(settingsValues.mIsSplitKeyboardEnabled)
+                .setSplitLayoutEnabled(settingsValues.mIsSplitKeyboardEnabled && !FloatingKeyboardManager.isFloatingMode(mContext))
                 .setOneHandedModeEnabled(settingsValues.mOneHandedModeEnabled)
 
         fun build(): KeyboardLayoutSet {
@@ -247,13 +250,14 @@ class KeyboardLayoutSet internal constructor(
             private val EMPTY_EDITOR_INFO = EditorInfo()
 
             fun buildEmojiClipBottomRow(context: Context, ei: EditorInfo?): KeyboardLayoutSet {
+                val sv = Settings.getValues()
                 val builder = Builder(context, ei)
                 builder.mParams.mMode = KeyboardId.MODE_TEXT
-                val width = ResourceUtils.getKeyboardWidth(context, Settings.getValues())
-                val height = ResourceUtils.getKeyboardHeight(context.resources, Settings.getValues())
+                val width = ResourceUtils.getKeyboardWidth(context, sv)
+                val height = ResourceUtils.getKeyboardHeight(context.resources, sv)
                 builder.setKeyboardGeometry(width, height)
                 builder.setSubtype(RichInputMethodManager.getInstance().currentSubtype)
-                builder.setSplitLayoutEnabled(Settings.getValues().mIsSplitKeyboardEnabled)
+                builder.setKeyboardOptions(sv)
                 return builder.build()
             }
 

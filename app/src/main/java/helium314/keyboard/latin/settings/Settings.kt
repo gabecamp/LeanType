@@ -62,8 +62,9 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
     private val mSettingsValuesLock = ReentrantLock()
 
     private fun onCreate(context: Context) {
-        mContext = context
-        val prefs = context.prefs()
+        val appContext = context.applicationContext ?: context
+        mContext = appContext
+        val prefs = appContext.prefs()
         mPrefs = prefs
     }
 
@@ -90,6 +91,11 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         if (PREF_ADDITIONAL_SUBTYPES == key) {
             mContext?.let { SubtypeSettings.reloadEnabledSubtypes(it) }
         }
+        if (PREF_APP_LANGUAGE == key) {
+            helium314.keyboard.latin.LatinIME.getInstance()?.let { ime ->
+                ime.handler.post { ime.onAppLanguageChanged() }
+            }
+        }
     }
 
     fun loadSettings(context: Context) {
@@ -100,13 +106,15 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
     }
 
     fun loadSettings(context: Context, locale: Locale?, inputAttributes: InputAttributes, currentKeyboardScript: String) {
+        val appContext = context.applicationContext ?: context
         mSettingsValuesLock.lock()
-        mContext = context
+        mContext = appContext
         try {
-            val prefs = mPrefs ?: context.prefs().also { mPrefs = it }
+            val prefs = mPrefs ?: appContext.prefs().also { mPrefs = it }
             Log.i(TAG, "loadSettings")
+            helium314.keyboard.latin.style.UnicodeStyleEngine.setCustomStyles(prefs.getString(PREF_CUSTOM_TEXT_STYLES, Defaults.PREF_CUSTOM_TEXT_STYLES) ?: "")
             val actualLocale = locale ?: context.resources.configuration.locale()
-            mSettingsValues = runInLocale(context, actualLocale) { ctx ->
+            mSettingsValues = runInLocale(appContext, actualLocale) { ctx ->
                 SettingsValues(ctx, prefs, ctx.resources, inputAttributes, currentKeyboardScript)
             }
         } finally {
@@ -182,7 +190,13 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         val prefs = mPrefs ?: return
         val basePref = if (isLandscape) PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE else PREF_ENABLE_SPLIT_KEYBOARD
         val profilePref = getProfileAwarePrefKey(basePref, settingsValues.mScreenProfile)
-        prefs.edit().putBoolean(profilePref, enabled).apply()
+        val editor = prefs.edit()
+            .putBoolean(profilePref, enabled)
+            .putBoolean(basePref, enabled)
+        if (settingsValues.mScreenProfile.isLarge() && !isLandscape) {
+            editor.putBoolean(PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED, enabled)
+        }
+        editor.apply()
     }
 
     fun readShowToolbarOnly(): Boolean {
@@ -322,6 +336,9 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_INLINE_EMOJI_SEARCH = "inline_emoji_search"
         const val PREF_SHOW_EMOJI_DESCRIPTIONS = "show_emoji_descriptions"
         const val PREF_POPUP_ON = "popup_on"
+        const val PREF_KEY_PREVIEW_WIDTH_SCALE = "key_preview_width_scale"
+        const val PREF_KEY_PREVIEW_HEIGHT_SCALE = "key_preview_height_scale"
+        const val PREF_KEY_PREVIEW_RADIUS = "key_preview_radius"
         const val PREF_AUTO_CORRECTION = "auto_correction"
         const val PREF_AUTO_CORRECT_AGGRESSIVENESS = "auto_correct_aggressiveness"
         const val AUTO_CORRECT_LEVEL_MODEST = 1
@@ -330,16 +347,31 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val AUTO_CORRECT_LEVEL_VERY_AGGRESSIVE = 4
         const val PREF_EXPAND_FINE_TUNE_AUTOCORRECT = "expand_fine_tune_autocorrect"
         const val PREF_EXPAND_FINE_TUNE_PREDICTION = "expand_fine_tune_prediction"
+        const val PREF_EXPAND_FINE_TUNE_THEME = "expand_fine_tune_theme"
+        const val PREF_EXPAND_FINE_TUNE_KEY_PREVIEWS = "expand_fine_tune_key_previews"
+        const val PREF_EXPAND_FINE_TUNE_KEYBOARD_LAYOUT = "expand_fine_tune_keyboard_layout"
+        const val PREF_EXPAND_FINE_TUNE_FOLDABLE = "expand_fine_tune_foldable"
+        const val PREF_EXPAND_FINE_TUNE_HAPTICS = "expand_fine_tune_haptics"
+        const val PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS = "expand_fine_tune_additional_keys"
+        const val PREF_EXPAND_FINE_TUNE_CLIPBOARD = "expand_fine_tune_clipboard"
+        const val PREF_EXPAND_FINE_TUNE_TOOLBAR = "expand_fine_tune_toolbar"
+        const val PREF_EXPAND_FINE_TUNE_GESTURE = "expand_fine_tune_gesture"
+        const val PREF_EXPAND_FINE_TUNE_SWIPES = "expand_fine_tune_swipes"
+        const val PREF_EXPAND_FINE_TUNE_ADVANCED = "expand_fine_tune_advanced"
         const val PREF_AUTO_CORRECT_TRIGGER = "auto_correction_trigger"
         const val PREF_MORE_AUTO_CORRECTION = "more_auto_correction"
         const val PREF_AUTO_CORRECT_THRESHOLD = "auto_correct_threshold"
         const val PREF_AUTOCORRECT_SHORTCUTS = "autocorrect_shortcuts"
         const val PREF_BACKSPACE_REVERTS_AUTOCORRECT = "backspace_reverts_autocorrect"
+        const val PREF_AUTO_CORRECT_INDICATOR_UNDERLINE = "auto_correct_indicator_underline"
+        const val PREF_BACKSPACE_REPEAT_DELETES_WORDS = "backspace_repeat_deletes_words"
         const val PREF_CENTER_SUGGESTION_TEXT_TO_ENTER = "center_suggestion_text_to_enter"
+        const val PREF_CENTER_TYPED_WORD = "center_typed_word"
         const val PREF_SHOW_SUGGESTIONS = "show_suggestions"
         const val PREF_ALWAYS_SHOW_SUGGESTIONS = "always_show_suggestions"
         const val PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = "always_show_suggestions_except_web_text"
         const val PREF_KEY_USE_PERSONALIZED_DICTS = "use_personalized_dicts"
+        const val PREF_CLEAR_LEARNED_WORDS = "pref_clear_learned_words"
         const val PREF_KEY_USE_DOUBLE_SPACE_PERIOD = "use_double_space_period"
         const val PREF_BLOCK_POTENTIALLY_OFFENSIVE = "block_potentially_offensive"
         const val PREF_SHOW_LANGUAGE_SWITCH_KEY = "show_language_switch_key"
@@ -355,16 +387,32 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
 
         const val PREF_ENABLE_SPELL_CHECKER_SERVICE = "enable_spell_checker_service"
         const val PREF_ENABLE_CLIPBOARD_LISTENER = "enable_clipboard_listener"
-        const val PREF_ENABLE_SMS_OTP_RECEIVER = "enable_sms_otp_receiver"
         const val PREF_ENABLE_APP_SYNC_LISTENER = "enable_app_sync_listener"
+        const val PREF_GIF_PROVIDER = "pref_gif_provider"
+        const val PREF_GIF_PROVIDER_ENABLED_PREFIX = "pref_gif_provider_enabled_"
+        const val PREF_GIF_AUTOPLAY = "pref_gif_autoplay"
+
+        fun isGifProviderEnabled(prefs: SharedPreferences, providerId: String): Boolean {
+            return prefs.getBoolean("${PREF_GIF_PROVIDER_ENABLED_PREFIX}$providerId", true)
+        }
+
+        fun setGifProviderEnabled(prefs: SharedPreferences, providerId: String, enabled: Boolean) {
+            prefs.edit().putBoolean("${PREF_GIF_PROVIDER_ENABLED_PREFIX}$providerId", enabled).apply()
+        }
         const val PREF_FOLDABLE_MODE = "pref_foldable_mode"
+        const val PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED = "enable_split_keyboard_large"
         const val PREF_ENABLE_SPLIT_KEYBOARD = "split_keyboard"
         const val PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE = "split_keyboard_landscape"
         const val PREF_SPLIT_SPACER_SCALE_PREFIX = "split_spacer_scale"
+        const val PREF_UNFOLDED_SPLIT_SPACER_SCALE_PREFIX = "split_spacer_scale_large"
         const val PREF_KEYBOARD_HEIGHT_SCALE_PREFIX = "keyboard_height_scale"
+        const val PREF_UNFOLDED_KEYBOARD_HEIGHT_SCALE_PREFIX = "keyboard_height_scale_large"
         const val PREF_BOTTOM_PADDING_SCALE_PREFIX = "bottom_padding_scale"
+        const val PREF_UNFOLDED_BOTTOM_PADDING_SCALE_PREFIX = "bottom_padding_scale_large"
         const val PREF_SIDE_PADDING_SCALE_PREFIX = "side_padding_scale"
+        const val PREF_UNFOLDED_SIDE_PADDING_SCALE_PREFIX = "side_padding_scale_large"
         const val PREF_FONT_SCALE = "font_scale"
+        const val PREF_SECONDARY_FONT_SCALE = "secondary_font_scale"
         const val PREF_EMOJI_FONT_SCALE = "emoji_font_scale"
         const val PREF_USE_SYSTEM_EMOJI = "use_system_emoji"
         const val PREF_EMOJI_KEY_FIT = "emoji_key_fit"
@@ -375,6 +423,9 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_VERTICAL_SWIPE_THRESHOLD = "vertical_swipe_threshold"
         const val PREF_DELETE_SWIPE = "delete_swipe"
         const val PREF_DELETE_SWIPE_WORD_BY_WORD = "delete_swipe_word_by_word"
+        const val PREF_FULL_KEYBOARD_SWIPE = "full_keyboard_swipe"
+        const val PREF_FULL_SWIPE_SWITCH_LANGUAGE = "full_swipe_switch_language"
+        const val PREF_AUTO_PAIR_SYMBOLS = "pref_auto_pair_symbols"
         const val PREF_AUTOSPACE_AFTER_PUNCTUATION = "autospace_after_punctuation"
         const val PREF_AUTOSPACE_AFTER_EMOJI = "autospace_after_emoji"
         const val PREF_AUTOSPACE_AFTER_SUGGESTION = "autospace_after_suggestion"
@@ -394,7 +445,6 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_NEXT_WORD_BOOST_LEVEL = "next_word_boost_level"
         const val PREF_NEXT_WORD_STRICT_NGRAM = "next_word_strict_ngram"
         const val PREF_IMMEDIATE_AUTO_SPACE = "immediate_auto_space"
-        const val PREF_FIRST_WORD_PREDICTIONS = "first_word_prediction"
         const val PREF_SUGGEST_PUNCTUATION = "suggest_punctuation"
         const val PREF_SUGGEST_CLIPBOARD_CONTENT = "suggest_clipboard_content"
         const val PREF_SUGGESTIONS_COUNT_IN_STRIP = "suggestions_count_in_strip"
@@ -402,6 +452,10 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_GESTURE_METHOD = "gesture_method"
         const val PREF_VIBRATION_DURATION_SETTINGS = "vibration_duration_settings"
         const val PREF_VIBRATION_AMPLITUDE_SETTINGS = "vibration_amplitude_settings"
+        const val PREF_HAPTIC_ENGINE = "haptic_engine"
+        const val HAPTIC_ENGINE_SYSTEM = "system"
+        const val HAPTIC_ENGINE_PRIMITIVES = "primitives"
+        const val HAPTIC_ENGINE_ONESHOT = "oneshot"
         const val PREF_KEYPRESS_SOUND_VOLUME = "keypress_sound_volume"
         const val PREF_KEYPRESS_SOUND_STYLE = "keypress_sound_style"
         const val PREF_SOUND_PITCH_SCALE = "sound_pitch_scale"
@@ -436,6 +490,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_SHOW_NUMBER_ROW_IN_SYMBOLS = "show_number_row_in_symbols"
         const val PREF_COMPACT_NUMBER_ROW_IN_SYMBOLS = "compact_number_row_in_symbols"
         const val PREF_LOCALIZED_NUMBER_ROW = "localized_number_row"
+        const val PREF_LOCALIZED_NUMBERS_IN_POPUPS = "localized_numbers_in_popups"
         const val PREF_SHOW_NUMBER_ROW_HINTS = "show_number_row_hints"
         const val PREF_CUSTOM_CURRENCY_KEY = "custom_currency_key"
 
@@ -453,11 +508,13 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_LANGUAGE_SWIPE_DISTANCE = "language_swipe_distance"
         const val PREF_TOUCHPAD_SENSITIVITY = "touchpad_sensitivity"
         const val PREF_TOUCHPAD_FULLSCREEN = "touchpad_fullscreen"
-        @Deprecated("Retired with IME-native floating keyboard migration")
-        const val PREF_PERSIST_FLOATING_KEYBOARD = "persist_floating_keyboard"
         const val PREF_REMEMBER_FLOATING_KEYBOARD = "remember_floating_keyboard"
+        const val PREF_FLOATING_KEYBOARD_LANDSCAPE = "floating_keyboard_landscape"
         const val PREF_PERSIST_TEXT_EDIT_MODE = "persist_text_edit_mode"
         const val PREF_FORCE_AUTO_CAPS = "force_auto_caps"
+        const val PREF_SHIFT_RECAPITALIZES_WORD = "shift_recapitalizes_word"
+        const val PREF_CLIPBOARD_SKIP_SENSITIVE = "clipboard_skip_sensitive"
+        const val PREF_SETUP_WIZARD_DISMISSED = "setup_wizard_dismissed"
         const val PREF_OFFLINE_TEMP = "offline_temp"
         const val PREF_OFFLINE_TOP_P = "offline_top_p"
         const val PREF_OFFLINE_TOP_K = "offline_top_k"
@@ -470,16 +527,18 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_OFFLINE_MAX_TOKENS = "offline_max_tokens"
         const val PREF_OFFLINE_KEEP_MODEL_LOADED = "offline_keep_model_loaded"
         const val PREF_AI_ALLOW_INSECURE_CONNECTIONS = "ai_allow_insecure_connections"
+        const val PREF_OPENAI_USE_MAX_COMPLETION_TOKENS = "openai_use_max_completion_tokens"
+        const val PREF_OPENAI_OMIT_TEMPERATURE = "openai_omit_temperature"
         const val PREF_CLOUD_AI_MAX_TOKENS = "cloud_ai_max_tokens"
 
         const val PREF_ENABLE_CLIPBOARD_HISTORY = "enable_clipboard_history"
         const val PREF_SUGGEST_SCREENSHOTS = "suggest_screenshots"
         const val PREF_COMPRESS_SCREENSHOTS = "compress_screenshots"
-        const val PREF_AUTO_READ_OTP = "auto_read_otp"
         const val PREF_INLINE_MATH_CALCULATION = "pref_inline_calculator_suggestions"
         const val PREF_CLIPBOARD_HISTORY_RETENTION_TIME = "clipboard_history_retention_time"
         const val PREF_CLIPBOARD_HISTORY_PINNED_FIRST = "clipboard_history_pinned_first"
         const val PREF_CLIPBOARD_FOLD_PINNED = "clipboard_fold_pinned"
+        const val PREF_CLIPBOARD_FONT_SCALE = "clipboard_font_scale"
         const val PREF_CLEAR_CLIPBOARD_ICON = "clear_clipboard_icon"
 
         const val PREF_ADD_TO_PERSONAL_DICTIONARY = "add_to_personal_dictionary"
@@ -512,9 +571,11 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_ABC_AFTER_CLIP = "abc_after_clip"
         const val PREF_ABC_AFTER_SYMBOL_SPACE = "abc_after_symbol_space"
         const val PREF_ABC_AFTER_NUMPAD_SPACE = "abc_after_numpad_space"
+        const val PREF_ABC_ON_REOPEN = "abc_on_reopen"
         const val PREF_REMOVE_REDUNDANT_POPUPS = "remove_redundant_popups"
         const val PREF_SPACE_BAR_TEXT = "space_bar_text"
         const val PREF_TIMESTAMP_FORMAT = "timestamp_format"
+        const val PREF_CUSTOM_TEXT_STYLES = "custom_text_styles"
         const val PREF_TOOLBAR_MODE = "toolbar_mode"
         const val PREF_TOOLBAR_HIDING_GLOBAL = "toolbar_hiding_global"
         const val PREF_SPLIT_TOOLBAR = "split_toolbar"
@@ -534,6 +595,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_SAVED_APP_SUBTYPE_PREFIX = "saved_app_subtype_"
         const val PREF_DONT_SHOW_SPONSOR_DIALOG = "dont_show_sponsor_dialog"
         const val PREF_LAST_SPONSOR_DIALOG_SHOWN = "last_sponsor_dialog_shown"
+        const val PREF_LAST_WHATS_NEW_VERSION = "last_whats_new_version"
 
         private val sInstance = Settings()
 
@@ -549,7 +611,15 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
             PREF_EMOJI_RECENT_KEYS,
             PREF_DONT_SHOW_MISSING_DICTIONARY_DIALOG,
             PREF_SELECTED_SUBTYPE,
-            PREF_USER_DICT_SORT_ORDER
+            PREF_USER_DICT_SORT_ORDER,
+            PREF_LAST_SPONSOR_DIALOG_SHOWN,
+            PREF_LAST_WHATS_NEW_VERSION,
+            "last_shown_emoticon_group",
+            "last_shown_unicode_symbol_group",
+            "last_dismissed_clipboard_text",
+            "last_dismissed_screenshot_uri",
+            "deleted_screenshot_uris",
+            "settings_open_count"
         )
 
         fun getInstance(): Settings = sInstance
@@ -630,6 +700,23 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
             }
         }
 
+        fun readFullKeyboardSwipe(prefs: SharedPreferences): Int {
+            if (!prefs.contains(PREF_FULL_KEYBOARD_SWIPE) && prefs.contains(PREF_FULL_SWIPE_SWITCH_LANGUAGE)) {
+                if (prefs.getBoolean(PREF_FULL_SWIPE_SWITCH_LANGUAGE, false)) {
+                    return KeyboardActionListener.SWIPE_SWITCH_LANGUAGE
+                }
+            }
+            return when (prefs.getString(PREF_FULL_KEYBOARD_SWIPE, Defaults.PREF_FULL_KEYBOARD_SWIPE)) {
+                "move_cursor" -> KeyboardActionListener.SWIPE_MOVE_CURSOR
+                "switch_language" -> KeyboardActionListener.SWIPE_SWITCH_LANGUAGE
+                "toggle_numpad" -> KeyboardActionListener.SWIPE_TOGGLE_NUMPAD
+                "hide_keyboard" -> KeyboardActionListener.SWIPE_HIDE_KEYBOARD
+                "delete_word" -> KeyboardActionListener.SWIPE_DELETE_WORD
+                "delete_space" -> KeyboardActionListener.SWIPE_DELETE_SPACE
+                else -> KeyboardActionListener.SWIPE_NO_ACTION
+            }
+        }
+
         fun readToolbarSwipeUp(prefs: SharedPreferences): Int {
             return when (prefs.getString(PREF_TOOLBAR_SWIPE_UP_GESTURE, Defaults.PREF_TOOLBAR_SWIPE_UP_GESTURE)) {
                 "move_cursor" -> KeyboardActionListener.SWIPE_MOVE_CURSOR
@@ -685,29 +772,64 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
 
         fun readSplitKeyboardEnabled(prefs: SharedPreferences, isLandscape: Boolean, profile: helium314.keyboard.latin.utils.ScreenProfile): Boolean {
             val basePref = if (isLandscape) PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE else PREF_ENABLE_SPLIT_KEYBOARD
-            val defaultValue = profile.isLarge() || if (isLandscape) Defaults.PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE else Defaults.PREF_ENABLE_SPLIT_KEYBOARD
+            val defaultValue = if (isLandscape) Defaults.PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE else Defaults.PREF_ENABLE_SPLIT_KEYBOARD
+            if (profile.isLarge()) {
+                val profileKey = getProfileAwarePrefKey(basePref, profile)
+                if (prefs.contains(profileKey)) {
+                    return prefs.getBoolean(profileKey, Defaults.PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED)
+                }
+                if (prefs.contains(PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED)) {
+                    return prefs.getBoolean(PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED, Defaults.PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED)
+                }
+                val portraitPref = getProfileAwarePrefKey(PREF_ENABLE_SPLIT_KEYBOARD, profile)
+                if (prefs.contains(portraitPref)) {
+                    return prefs.getBoolean(portraitPref, Defaults.PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED)
+                }
+                return Defaults.PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED
+            }
             return getProfileAwareBoolean(prefs, basePref, profile, defaultValue)
         }
 
         fun readSplitSpacerScale(prefs: SharedPreferences, landscape: Boolean): Float {
+            return readSplitSpacerScale(prefs, landscape, helium314.keyboard.latin.utils.ScreenProfile.COMPACT)
+        }
+
+        fun readSplitSpacerScale(prefs: SharedPreferences, landscape: Boolean, profile: helium314.keyboard.latin.utils.ScreenProfile): Float {
             val index = findIndexOfDefaultSetting(landscape)
             val defaults = Defaults.PREF_SPLIT_SPACER_SCALE
             val defaultValue = defaults[index]
-            return prefs.getFloat(createPrefKeyForBooleanSettings(PREF_SPLIT_SPACER_SCALE_PREFIX, index, 1), defaultValue)
+            val basePref = createPrefKeyForBooleanSettings(PREF_SPLIT_SPACER_SCALE_PREFIX, index, 1)
+            return getProfileAwareFloat(prefs, basePref, profile, defaultValue)
         }
 
         fun readBottomPaddingScale(prefs: SharedPreferences, landscape: Boolean): Float {
+            return readBottomPaddingScale(prefs, landscape, helium314.keyboard.latin.utils.ScreenProfile.COMPACT)
+        }
+
+        fun readBottomPaddingScale(prefs: SharedPreferences, landscape: Boolean, profile: helium314.keyboard.latin.utils.ScreenProfile): Float {
             val index = findIndexOfDefaultSetting(landscape)
-            val defaults = Defaults.PREF_BOTTOM_PADDING_SCALE
+            val defaults = if (profile.isLarge()) Defaults.PREF_UNFOLDED_BOTTOM_PADDING_SCALE else Defaults.PREF_BOTTOM_PADDING_SCALE
             val defaultValue = defaults[index]
-            return prefs.getFloat(createPrefKeyForBooleanSettings(PREF_BOTTOM_PADDING_SCALE_PREFIX, index, 1), defaultValue)
+            val basePref = createPrefKeyForBooleanSettings(PREF_BOTTOM_PADDING_SCALE_PREFIX, index, 1)
+            return getProfileAwareFloat(prefs, basePref, profile, defaultValue)
         }
 
         fun readSidePaddingScale(prefs: SharedPreferences, landscape: Boolean, split: Boolean): Float {
+            return readSidePaddingScale(prefs, landscape, split, helium314.keyboard.latin.utils.ScreenProfile.COMPACT)
+        }
+
+        fun readSidePaddingScale(prefs: SharedPreferences, landscape: Boolean, split: Boolean, profile: helium314.keyboard.latin.utils.ScreenProfile): Float {
             val index = findIndexOfDefaultSetting(landscape, split)
-            val defaults = Defaults.PREF_SIDE_PADDING_SCALE
+            val defaults = if (profile.isLarge()) Defaults.PREF_UNFOLDED_SIDE_PADDING_SCALE else Defaults.PREF_SIDE_PADDING_SCALE
             val defaultValue = defaults[index]
-            return prefs.getFloat(createPrefKeyForBooleanSettings(PREF_SIDE_PADDING_SCALE_PREFIX, index, 2), defaultValue)
+            if (profile.isLarge()) {
+                val largeKey = createPrefKeyForBooleanSettings(PREF_UNFOLDED_SIDE_PADDING_SCALE_PREFIX, index, 2)
+                if (prefs.contains(largeKey)) {
+                    return prefs.getFloat(largeKey, defaultValue)
+                }
+            }
+            val normalKey = createPrefKeyForBooleanSettings(PREF_SIDE_PADDING_SCALE_PREFIX, index, 2)
+            return prefs.getFloat(normalKey, defaultValue)
         }
 
         fun readHeightScale(prefs: SharedPreferences, landscape: Boolean): Float {
@@ -716,7 +838,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
 
         fun readHeightScale(prefs: SharedPreferences, landscape: Boolean, profile: helium314.keyboard.latin.utils.ScreenProfile): Float {
             val index = findIndexOfDefaultSetting(landscape)
-            val defaults = Defaults.PREF_KEYBOARD_HEIGHT_SCALE
+            val defaults = if (profile.isLarge()) Defaults.PREF_UNFOLDED_KEYBOARD_HEIGHT_SCALE else Defaults.PREF_KEYBOARD_HEIGHT_SCALE
             val defaultValue = defaults[index]
             val basePref = createPrefKeyForBooleanSettings(PREF_KEYBOARD_HEIGHT_SCALE_PREFIX, index, 1)
             return getProfileAwareFloat(prefs, basePref, profile, defaultValue)
@@ -767,7 +889,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
                 } else {
                     val blurFile = getCustomBackgroundBlurFile(context, night, landscape, blurAmount)
                     val blurredBm = if (blurFile.isFile) {
-                        BitmapFactory.decodeFile(blurFile.absolutePath)
+                        BitmapUtils.decodeSampledBitmap(blurFile, 1024, true)
                     } else {
                         val rawBm = BitmapUtils.decodeSampledBitmap(image, 1024, true)
                         if (rawBm != null) {
@@ -792,7 +914,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
                     sCachedBackgroundImages[index] = CenterCropDrawable(blurredBm, scrimColor)
                 }
                 sCachedBackgroundImages[index]
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 null
             }
         }
@@ -904,18 +1026,17 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
 
         @JvmStatic
         fun applySuggestionBalancePreset(prefs: SharedPreferences, level: Int) {
-            val (prioritizePersonal, strictNgram, firstWord) = when (level) {
-                SUGGESTION_BALANCE_DICTIONARY_FOCUSED -> Triple(false, true, false)
-                SUGGESTION_BALANCE_CONSERVATIVE -> Triple(false, true, false)
-                SUGGESTION_BALANCE_PERSONALIZED -> Triple(true, false, true)
-                SUGGESTION_BALANCE_HIGHLY_PERSONALIZED -> Triple(true, false, true)
-                else -> Triple(false, false, false) // SUGGESTION_BALANCE_BALANCED
+            val (prioritizePersonal, strictNgram) = when (level) {
+                SUGGESTION_BALANCE_DICTIONARY_FOCUSED -> Pair(false, true)
+                SUGGESTION_BALANCE_CONSERVATIVE -> Pair(false, true)
+                SUGGESTION_BALANCE_PERSONALIZED -> Pair(true, false)
+                SUGGESTION_BALANCE_HIGHLY_PERSONALIZED -> Pair(true, false)
+                else -> Pair(false, false) // SUGGESTION_BALANCE_BALANCED
             }
             prefs.edit()
                 .putInt(PREF_SUGGESTION_BALANCE, level)
                 .putBoolean(PREF_PRIORITIZE_PERSONAL_SUGGESTIONS, prioritizePersonal)
                 .putBoolean(PREF_NEXT_WORD_STRICT_NGRAM, strictNgram)
-                .putBoolean(PREF_FIRST_WORD_PREDICTIONS, firstWord)
                 .apply()
         }
     }
@@ -952,6 +1073,14 @@ fun getProfileAwarePrefKey(key: String, profile: helium314.keyboard.latin.utils.
 fun getProfileAwareBoolean(prefs: SharedPreferences, key: String, profile: helium314.keyboard.latin.utils.ScreenProfile, defaultValue: Boolean): Boolean {
     val profileKey = getProfileAwarePrefKey(key, profile)
     if (prefs.contains(profileKey)) return prefs.getBoolean(profileKey, defaultValue)
+    if (profile.isLarge()) {
+        val profileKeyVariant = if (key.contains("_")) {
+            val prefix = key.substringBeforeLast("_")
+            val suffix = key.substringAfterLast("_")
+            "${prefix}_${profile.name.lowercase()}_$suffix"
+        } else null
+        if (profileKeyVariant != null && prefs.contains(profileKeyVariant)) return prefs.getBoolean(profileKeyVariant, defaultValue)
+    }
     if (prefs.contains(key)) return prefs.getBoolean(key, defaultValue)
     return defaultValue
 }
@@ -959,6 +1088,16 @@ fun getProfileAwareBoolean(prefs: SharedPreferences, key: String, profile: heliu
 fun getProfileAwareFloat(prefs: SharedPreferences, key: String, profile: helium314.keyboard.latin.utils.ScreenProfile, defaultValue: Float): Float {
     val profileKey = getProfileAwarePrefKey(key, profile)
     if (prefs.contains(profileKey)) return prefs.getFloat(profileKey, defaultValue)
+    if (profile.isLarge()) {
+        val profileKeyVariant = if (key.contains("_")) {
+            val prefix = key.substringBeforeLast("_")
+            val suffix = key.substringAfterLast("_")
+            "${prefix}_${profile.name.lowercase()}_$suffix"
+        } else null
+        if (profileKeyVariant != null && prefs.contains(profileKeyVariant)) return prefs.getFloat(profileKeyVariant, defaultValue)
+        val profilePrefix = "${key}_large"
+        if (prefs.contains(profilePrefix)) return prefs.getFloat(profilePrefix, defaultValue)
+    }
     if (prefs.contains(key)) return prefs.getFloat(key, defaultValue)
     return defaultValue
 }

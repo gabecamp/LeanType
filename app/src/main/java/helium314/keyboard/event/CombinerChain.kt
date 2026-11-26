@@ -53,6 +53,12 @@ class CombinerChain(initialText: String, combiningSpec: String) {
         }
     }
 
+    fun onStartInput() {
+        for (c in mCombiners) {
+            c.onStartInput()
+        }
+    }
+
     private fun updateStateFeedback() {
         mStateFeedback.clear()
         for (i in mCombiners.indices.reversed()) {
@@ -68,6 +74,9 @@ class CombinerChain(initialText: String, combiningSpec: String) {
      * new event. However it may never be null.
      */
     fun processEvent(previousEvents: ArrayList<Event>?, newEvent: Event): Event {
+        if (mCombiners.isEmpty() && previousEvents.isNullOrEmpty()) {
+            return newEvent
+        }
         val modifiablePreviousEvents = ArrayList(previousEvents ?: emptyList())
         var event = newEvent
         for (combiner in mCombiners) {

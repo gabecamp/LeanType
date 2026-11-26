@@ -7,9 +7,8 @@
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Name of Android spell checker service. The app name should not be translated. -->
     <string name="spell_checker_service_name">LeanType Spell Checker</string>
-    <string name="ime_name">LeanType</string>
     <!-- Title for IME settings screen. The app name should not be translated. -->
-    <string name="ime_settings">LeanType Settings</string>
+    <string name="ime_settings">LeanType</string>
     <!-- Title for the spell checking service settings screen. The app name should not be translated. -->
     <string name="android_spell_checker_settings">LeanType Spell Checker Settings</string>
     <!-- Option to provide vibrate/haptic feedback on keypress -->
@@ -34,8 +33,8 @@
     <string name="popup_on_keypress">Popup on keypress</string>
     <!-- Settings screen title for preferences-->
     <string name="settings_screen_preferences">Preferences</string>
-    <!-- Settings screen title for gesture typing preferences -->
-    <string name="settings_screen_gesture">Gesture Typing</string>
+    <!-- Title of the settings screen for gesture typing, swipe gestures (space bar, delete key, toolbar) and the touchpad -->
+    <string name="settings_screen_gestures_swipes">Gestures &amp; swipes</string>
     <!-- Settings screen title for text correction options -->
     <string name="settings_screen_correction">Text correction</string>
     <!-- Settings screen title for suggestions options -->
@@ -44,8 +43,8 @@
     <string name="settings_screen_advanced">Advanced</string>
     <!-- Settings screen title for keyboard theme settings -->
     <string name="settings_screen_theme">Theme</string>
-    <!-- Settings category title for Preference/Input settings -->
-    <string name="settings_category_input">Input</string>
+    <!-- Settings category for key press behaviour, keypress sound and vibration -->
+    <string name="settings_category_input_sound_vibration">Input, sound &amp; vibration</string>
     <!-- Settings category title for Preference/Additional keys settings -->
     <string name="settings_category_additional_keys">Additional keys</string>
     <!-- Settings category title for Preference/Additional keys settings -->
@@ -60,18 +59,24 @@
     <string name="settings_category_smart_suggestions">Smart suggestions &amp; tools</string>
     <!-- Settings category title for Advanced/Experimental -->
     <string name="settings_category_experimental">Experimental</string>
-    <!-- Settings category title for Appearance & Layout/Misc -->
-    <string name="settings_category_miscellaneous">Miscellaneous</string>
+    <!-- Appearance settings category for keyboard height, split keyboard, layout and fonts -->
+    <string name="settings_category_size_layout_fonts">Size, layout &amp; fonts</string>
+    <!-- Headers of the groups on the main settings screen. Keyboard: languages, appearance, preferences, toolbar -->
+    <string name="settings_group_keyboard">Keyboard</string>
+    <!-- Main settings group header: gestures, text correction, suggestions, text expander -->
+    <string name="settings_group_typing">Typing</string>
+    <!-- Main settings group header for optional features: AI integration and plugins (meaning "additional features") -->
+    <string name="settings_group_extras">Extras</string>
+    <!-- Main settings group header: advanced settings, app updates, about the app -->
+    <string name="settings_group_system">System</string>
     <!-- Settings category title for Gesture Typing/Configuration -->
     <string name="settings_category_configuration">Configuration</string>
     <!-- Settings category title for Gesture Typing/Visuals -->
     <string name="settings_category_visuals">Visuals &amp; Preview</string>
     <!-- Settings category title for Gesture Typing/Behavior -->
-    <string name="settings_category_behavior">Behavior</string>
     <!-- Settings category title for Gesture Typing/Advanced -->
     <string name="settings_category_gestures_advanced">Advanced Gestures</string>
     <!-- Settings category title for Touchpad options -->
-    <string name="settings_category_touchpad">Touchpad</string>
     <!--  Option for enabling or disabling the split keyboard layout in portrait mode.-->
     <string name="enable_split_keyboard">Enable split keyboard</string>
     <!--  Option for enabling or disabling the split keyboard layout in landscape mode.-->
@@ -106,6 +111,10 @@
     <string name="use_personalized_dicts">Personalized suggestions</string>
     <!-- Dialog message informing that dictionaries will be deleted on changing the setting -->
     <string name="disable_personalized_dicts_message">Warning: Disabling this setting will clear learned data</string>
+    <string name="clear_learned_words_title">Clear learned words</string>
+    <string name="clear_learned_words_summary">Delete all words and next-word suggestions learned from typing</string>
+    <string name="clear_learned_words_confirmation">Are you sure you want to clear all learned words and suggestions?</string>
+    <string name="clear_learned_words_success">Learned words cleared</string>
     <!-- Option name for adding learned words to personal dictionary -->
     <string name="add_to_personal_dictionary">Add words to personal dictionary</string>
     <!-- Description for option to add learned words to system-wide user dictionary -->
@@ -125,10 +134,18 @@
     <!-- Option to edit personal dictionary.-->
     <string name="edit_personal_dictionary">Personal dictionary</string>
     <string name="edit_blocked_words">Blocked words</string>
-    <string name="blocked_words_summary">Manage words blocked from suggestions</string>
     <string name="add_blocked_word">Block a word</string>
     <string name="blocked_word_already_present">Word is already blocked</string>
     <string name="clear_all_blocked_words_confirmation">Are you sure you want to unblock all words?</string>
+    <string name="import_blocked_words">Import blocked words</string>
+    <string name="export_blocked_words">Export blocked words</string>
+    <string name="blocked_words_imported_count">Imported %1$d blocked words (%2$d duplicates skipped)</string>
+    <string name="blocked_words_exported_count">Exported %1$d blocked words</string>
+    <string name="blocked_words_no_words_to_export">No blocked words to export</string>
+    <string name="blocked_words_import_failed">Failed to import blocked words: %1$s</string>
+    <string name="blocked_words_export_failed">Failed to export blocked words: %1$s</string>
+    <string name="select_import_language">Select default language for imported words without language tags:</string>
+    <string name="select_file">Select file</string>
     <!-- Name of the main dictionary, as opposed to auxiliary dictionaries (medical/entertainment/sports...) -->
     <string name="main_dictionary">Main dictionary</string>
     <!-- Option to enable showing suggestions -->
@@ -181,11 +198,14 @@
     <string name="prefs_physical_keyboard_layout_summary">Choose layout mapping for external hardware keyboards (e.g. AZERTY, QWERTZ, Dvorak)</string>
     <string name="physical_keyboard_layout_match_soft">Match on-screen keyboard (Auto)</string>
     <string name="physical_keyboard_layout_system_default">System default</string>
-    <string name="large_screen_layout_note">Settings on this screen apply to large-screen layout</string>
     <!-- Option to undo auto correction with backspace -->
     <string name="backspace_reverts_autocorrect">Backspace reverts autocorrect</string>
-    <!-- Option to disable auto correction. -->
-    <string name="auto_correction_threshold_mode_off">Off</string> <!-- todo: use it or remove it -->
+    <string name="auto_correct_indicator_underline_title">Auto-correct indicator underline</string>
+    <string name="auto_correct_indicator_underline_summary">Show an underline under words that will be auto-corrected while typing</string>
+    <!-- Option to delete whole words when holding the delete key -->
+    <string name="backspace_repeat_deletes_words">Holding delete removes whole words</string>
+    <!-- Description for "backspace_repeat_deletes_words" option -->
+    <string name="backspace_repeat_deletes_words_summary">After holding the delete key for a moment, delete word by word with increasing speed</string>
     <!-- Option to suggest auto correction suggestions modestly. Auto-corrects only to a word which has small edit distance from typed word. -->
     <string name="auto_correction_threshold_mode_modest">Modest</string>
     <!-- Option to suggest auto correction suggestions aggressively. Auto-corrects to a word which has even large edit distance from typed word. -->
@@ -194,23 +214,50 @@
     <string name="auto_correction_threshold_mode_very_aggressive">Very aggressive</string>
     <!-- Options and descriptions for consolidated auto-correction aggressiveness slider -->
     <string name="auto_correct_aggressiveness_title">Auto-correction aggressiveness</string>
-    <string name="auto_correct_aggressiveness_1">Modest</string>
-    <string name="auto_correct_aggressiveness_2">Balanced (Default)</string>
-    <string name="auto_correct_aggressiveness_3">Aggressive</string>
-    <string name="auto_correct_aggressiveness_4">Very aggressive</string>
     <string name="auto_correct_aggressiveness_desc_1">Modest\nAuto-corrects only words with very close spelling in standard input fields.</string>
     <string name="auto_correct_aggressiveness_desc_2">Balanced (Default)\nStandard correction confidence in supported input fields.</string>
     <string name="auto_correct_aggressiveness_desc_3">Aggressive\nExtends auto-correction across more apps and unassisted text fields.</string>
     <string name="auto_correct_aggressiveness_desc_4">Very aggressive\nUnconditional correction for any close match across all fields.</string>
     <!-- Expandable fine-tuning drawer titles and summaries -->
-    <string name="fine_tune_autocorrect_title">Fine-tune auto-correction</string>
+    <string name="fine_tune_autocorrect_title">Auto-correction</string>
     <string name="fine_tune_autocorrect_summary">Configure triggers, extra situations, and shortcut expansions</string>
-    <string name="fine_tune_prediction_title">Fine-tune prediction details</string>
+    <string name="fine_tune_prediction_title">Prediction details</string>
     <string name="fine_tune_prediction_summary">Manually adjust personal word priority, context matches, and sentence starts</string>
+    <string name="fine_tune_theme_title">Theme and borders</string>
+    <string name="fine_tune_theme_summary">Adjust corner radius, navbar color, background blur, and custom icons</string>
+    <string name="fine_tune_key_previews_title">Key popups and previews</string>
+    <string name="fine_tune_key_previews_summary">Configure popup preview size, radius, vertical offset, and animation speed</string>
+    <string name="fine_tune_keyboard_layout_title">Keyboard sizing and fonts</string>
+    <string name="fine_tune_keyboard_layout_summary">Adjust side and bottom padding, narrow key gaps, split spacing, and font scale</string>
+    <string name="fine_tune_foldable_title">Foldable &amp; large display</string>
+    <string name="fine_tune_foldable_summary">Configure keyboard height, split layout, and padding when unfolded</string>
+    <string name="unfolded_keyboard_height_scale">Unfolded keyboard height</string>
+    <string name="unfolded_bottom_padding_scale">Unfolded bottom padding</string>
+    <string name="unfolded_side_padding_scale">Unfolded side padding</string>
+    <string name="unfolded_split_keyboard">Split keyboard when unfolded</string>
+    <string name="unfolded_split_spacer_scale">Unfolded split spacer scale</string>
+    <string name="fine_tune_haptics_title">Haptics and vibration</string>
+    <string name="fine_tune_haptics_summary">Configure haptic engine selection, vibration amplitude, and Do Not Disturb override</string>
+    <string name="fine_tune_additional_keys_title">Secondary and layout keys</string>
+    <string name="fine_tune_additional_keys_summary">Configure localized digits, symbol number rows, switch keys, and popup behavior</string>
+    <string name="fine_tune_clipboard_title">Clipboard behavior</string>
+    <string name="fine_tune_clipboard_summary">Adjust pinned item order, folding, and clipboard font size</string>
+    <string name="fine_tune_toolbar_title">Toolbar behavior</string>
+    <string name="fine_tune_toolbar_summary">Configure auto-expansion, typing auto-hide, key alignment, and hardware keyboard modes</string>
+    <string name="fine_tune_gesture_title">Gesture typing</string>
+    <string name="fine_tune_gesture_summary">Configure floating preview position, trail fadeout speed, and space-aware gesture typing</string>
+    <string name="fine_tune_swipes_title">Swipe gestures and touchpad</string>
+    <string name="fine_tune_swipes_summary">Configure vertical swipe actions, swipe distances, sensitivity, and touchpad settings</string>
+    <string name="fine_tune_advanced_title">Physical keyboards and experimental</string>
+    <string name="fine_tune_advanced_summary">Configure hardware keyboard layouts, URL detection, and experimental flags</string>
     <!-- Option to show the text to be entered as the middle middle suggestion -->
     <string name="center_suggestion_text_to_enter">Always use middle suggestion</string>
     <!-- Description for the center text to enter setting -->
     <string name="center_suggestion_text_to_enter_summary">On pressing space or punctuation, the middle suggestion will be entered</string>
+    <!-- Option to always show the typed word as the middle suggestion, also when it will be auto-corrected -->
+    <string name="center_typed_word">Always show typed word in the middle</string>
+    <!-- Description for the center typed word setting -->
+    <string name="center_typed_word_summary">The word you are typing stays in the middle, the auto-correction is shown next to it</string>
     <!-- Option to enable using next word suggestions. After the user types a space, with this option on, the keyboard will try to predict the next word. -->
     <string name="bigram_prediction">Next-word suggestions</string>
     <!-- Description for "next word suggestion" option. This displays suggestions even when there is no input, based on the previous word. -->
@@ -222,19 +269,11 @@
     <!-- Option to adjust suggestion balance between dictionary and personal history -->
     <string name="suggestion_balance_title">Suggestion balance</string>
     <string name="suggestion_balance_summary">Adjust the balance between dictionary accuracy and personal typing history</string>
-    <string name="suggestion_balance_1">Dictionary-focused</string>
-    <string name="suggestion_balance_2">Conservative</string>
-    <string name="suggestion_balance_3">Balanced (Default)</string>
-    <string name="suggestion_balance_4">Personalized</string>
-    <string name="suggestion_balance_5">Highly personalized</string>
     <string name="suggestion_balance_desc_1">Dictionary-focused\nPrioritizes standard language dictionaries; minimizes unverified learned words.</string>
     <string name="suggestion_balance_desc_2">Conservative\nMild preference for standard dictionaries with low personal word boost.</string>
     <string name="suggestion_balance_desc_3">Balanced (Default)\nStandard balance between dictionary vocabulary and personal typing habits.</string>
     <string name="suggestion_balance_desc_4">Personalized\nPrioritizes words and phrases you have frequently typed.</string>
     <string name="suggestion_balance_desc_5">Highly personalized\nStrongly favors learned history and personal words over standard vocabulary.</string>
-    <!-- Legacy option kept for translation compatibility -->
-    <string name="next_word_boost_level">Learned word boost level</string>
-    <string name="next_word_boost_level_summary">Set score priority boost strength for learned and personal dictionary entries</string>
     <!-- Option to require strict preceding context for learned word suggestions. -->
     <string name="next_word_strict_ngram">Require context match for learned words</string>
     <!-- Description for strict ngram option. -->
@@ -242,13 +281,7 @@
 
     <string name="immediate_auto_space">Immediate auto-space</string>
     <string name="immediate_auto_space_summary">Commit space instantly when picking a suggestion to prevent delay on next typed letter</string>
-    <string name="pref_foldable_mode_title">Foldable screen profile</string>
-    <string name="pref_foldable_mode_summary">Enable automatic screen profile detection and split keyboard scaling for foldable devices</string>
 
-    <!-- Option to show first-word suggestions when there is no input at the start of a sentence. -->
-    <string name="first_word_prediction">First-word suggestions</string>
-    <!-- Description for first-word suggestions option -->
-    <string name="first_word_prediction_summary">Show suggestions when there is no input at the start of a sentence</string>
     <!-- Option to enable using punctuation suggestions. -->
     <string name="suggest_punctuation">Punctuation suggestions</string>
     <!-- Description for "suggest_punctuation" option. -->
@@ -261,12 +294,6 @@
     <string name="suggest_screenshots">Suggest recent screenshots</string>
     <!-- Description for the "suggest recent screenshots" option. This makes recent screenshots visible in the suggestion strip view. -->
     <string name="suggest_screenshots_summary">Show recently taken screenshots as a suggestion</string>
-    <!-- Option to enable showing one-time passcodes (OTPs) from incoming SMS as a suggestion. -->
-    <string name="auto_read_otp">Auto-read OTP from SMS</string>
-    <!-- Description for the "auto_read_otp" option. Requires SMS permission; only reads messages that arrive while the keyboard is open. -->
-    <string name="auto_read_otp_summary">Show the code from an incoming SMS as a suggestion you can tap to insert</string>
-    <!-- Spoken description for the button that dismisses the OTP suggestion. -->
-    <string name="spoken_otp_suggestion">Dismiss OTP suggestion</string>
     <!-- Option to compress screenshot images when suggesting them. -->
     <string name="compress_screenshots">Compress screenshot suggestions</string>
     <!-- Description for the "compress screenshots" option. -->
@@ -275,6 +302,10 @@
     <string name="gesture_input">Enable gesture typing</string>
     <!-- Description for "gesture_input" option. The user can input a word by tracing the letters of a word without releasing the finger from the screen.-->
     <string name="gesture_input_summary">Input a word by sliding through the letters</string>
+    <string name="glide_typing_no_dict_warning_title">Dictionary required for glide typing</string>
+    <string name="glide_typing_no_dict_warning_summary">Glide typing cannot recognize words without a dictionary installed. Please download or import a dictionary for your language.</string>
+    <string name="glide_typing_no_dict_warning_toast">Glide typing requires a dictionary. Please download one in Dictionary settings.</string>
+    <string name="download_dictionaries_button">Download dictionary</string>
     <!-- Option to enable gesture trail preview. The user can see a trail of the gesture during gesture input.-->
     <string name="gesture_preview_trail">Show gesture trail</string>
     <!-- Option to enable gesture floating text preview. The user can see a suggested word floating above the keyboard during a gesture input.-->
@@ -305,7 +336,6 @@
     <string name="clipboard_history_pinned_first">Show pinned items on top</string>
     <string name="clipboard_fold_pinned">Fold pinned items by default</string>
     <string name="clear_clipboard_icon">Clear clipboard icon</string>
-    <string name="clear_clipboard_icon_summary">Select the icon style for the clear clipboard button</string>
     <string name="clear_clipboard_icon_bin">Trash bin</string>
     <string name="clear_clipboard_icon_sweep">Sweep / Clear all</string>
     <string name="clear_clipboard_icon_sweep_slanted">Slanted lines</string>
@@ -322,6 +352,15 @@
     <string name="clipboard_no_search_results">No results found</string>
     <string name="clipboard_clear_all_confirmation">Are you sure you want to clear all history?</string>
     <string name="clear_all">Clear All</string>
+    <!-- Clipboard multi-selection and item management -->
+    <string name="clipboard_select_items">Select clips</string>
+    <string name="clipboard_selected_count">%1$d selected</string>
+    <string name="clipboard_action_select_all">Select all</string>
+    <string name="clipboard_action_deselect_all">Deselect all</string>
+    <string name="clipboard_action_pin">Pin</string>
+    <string name="clipboard_action_unpin">Unpin</string>
+    <string name="clipboard_action_select">Select</string>
+    <string name="clipboard_items_deleted">%1$d items deleted</string>
     <!-- Preferences item for enabling swipe deletion -->
     <string name="delete_swipe">Delete swipe</string>
     <!-- Description for "delete_swipe" option. -->
@@ -346,6 +385,8 @@
     <string name="backup_restored">Backup restored</string>
     <!-- Preferences item for format for timestamp keycode -->
     <string name="timestamp_format_title">Format for timestamp key</string>
+    <string name="custom_text_styles_title">Custom text styles</string>
+    <string name="custom_text_styles_summary">One style per line. Format: Name: styled A-Z a-z 0-9 (52 or 62 characters).</string>
     <!-- Preferences item for choosing secondary language -->
     <string name="secondary_locale">Multilingual typing</string>
     <!-- Clarification which locales are available for multilingual typing -->
@@ -355,11 +396,6 @@
     <!-- Description for "load_gesture_library" option -->
     <string name="load_gesture_library_summary">Provide a native library to enable gesture typing</string>
 
-    <!-- ponytail: gesture engine/method selection preferences -->
-    <string name="gesture_method">Gesture typing method</string>
-    <string name="gesture_method_summary">Choose algorithm for swipe typing</string>
-    <string name="gesture_method_native">Native library (requires swypelib)</string>
-    <string name="gesture_method_fallback">Fallback engine (pure Java)</string>
     <!-- Message in load gesture library dialog -->
     <string name="load_gesture_library_message">You will need the library for \'%s\'. Incompatible libraries may crash when using gesture typing.
         \n\nWarning: loading external code can be a security risk. Only use a library from a source you trust.</string>
@@ -379,48 +415,33 @@
     <string name="load_gesture_library_download_failed">Download failed: %s</string>
     <!-- Preferences item for loading an external handwriting plugin -->
     <string name="load_handwriting_plugin">Load handwriting plugin</string>
-    <string name="load_handwriting_plugin_summary">Provide an APK plugin to enable handwriting input</string>
-    <string name="load_handwriting_plugin_message">Provide a handwriting plugin APK.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
-    <string name="load_handwriting_plugin_button_load">Load plugin APK</string>
     <string name="load_handwriting_plugin_button_delete">Delete plugin</string>
-    <string name="load_handwriting_plugin_success">Handwriting plugin imported successfully</string>
     <string name="load_handwriting_plugin_failed">Failed to load handwriting plugin APK</string>
     <!-- Preferences item for loading an external translation plugin -->
     <string name="load_translation_plugin">Load translation plugin</string>
-    <string name="load_translation_plugin_summary">Provide an APK plugin to enable translation engine</string>
     <string name="load_translation_plugin_button_delete">Delete plugin</string>
-    <string name="load_translation_plugin_success">Translation plugin imported successfully</string>
     <string name="load_translation_plugin_failed">Failed to load translation plugin APK</string>
     <string name="load_offline_ai_plugin">Offline AI Plugin</string>
     <string name="load_offline_ai_plugin_summary">Provide an APK plugin to enable on-device GGUF models</string>
     <string name="load_offline_ai_plugin_button_delete">Delete plugin</string>
-    <string name="load_offline_ai_plugin_success">Offline AI plugin imported successfully</string>
     <string name="load_offline_ai_plugin_failed">Failed to load Offline AI plugin APK</string>
     <!-- Preferences item for loading an external OCR plugin -->
     <string name="ocr">Text Recognition (OCR)</string>
     <string name="ocr_title">Text Recognition (OCR)</string>
     <string name="ocr_settings_title">Text Recognition Settings</string>
-    <string name="ocr_settings_summary">Extract text from camera and screenshots offline</string>
     <string name="load_ocr_plugin">Load OCR plugin</string>
-    <string name="load_ocr_plugin_summary">Provide an APK plugin to enable on-device text recognition</string>
     <string name="load_ocr_plugin_button_delete">Delete plugin</string>
     <string name="load_ocr_plugin_success">OCR plugin imported successfully</string>
     <string name="load_ocr_plugin_failed">Failed to load OCR plugin APK</string>
     <string name="ocr_plugin_required_title">OCR Plugin Required</string>
     <string name="ocr_plugin_required_summary">Install the Text Recognition plugin APK to enable camera and screenshot OCR.</string>
     <string name="ocr_plugin_open_settings">Open OCR Settings</string>
-    <string name="ocr_result_title">Extracted Text</string>
-    <string name="ocr_insert_button">Insert Text</string>
-    <string name="ocr_retake_button">Retake</string>
-    <string name="ocr_screenshot_button_desc">Extract text from latest screenshot</string>
     <string name="ocr_flash_button_desc">Toggle camera flash</string>
     <string name="ocr_shutter_button_desc">Capture text from camera</string>
     <string name="ocr_camera_permission_required">Camera permission is required for OCR viewfinder</string>
-    <string name="ocr_camera_start_error">Unable to start camera viewfinder</string>
-    <string name="ocr_no_screenshot_found">No recent screenshot found</string>
     <string name="ocr_screenshot_load_failed">Failed to load screenshot image</string>
     <string name="ocr_no_text_detected">No text detected</string>
-    <string name="ocr_processing_text">Recognizing text…</string>
+    <string name="ocr_camera_failed">Camera failed to start. Tap to retry.</string>
     <string name="ocr_keep_line_breaks">Preserve line breaks</string>
     <string name="ocr_keep_line_breaks_summary">Keep line breaks in recognized text blocks</string>
     <string name="ocr_suggest_screenshot_text">Suggest text extraction from screenshots</string>
@@ -477,6 +498,7 @@
     <string name="handwriting_plugin_summary_text">Please load the handwriting plugin library to enable drawing recognition.</string>
     <string name="handwriting_plugin_load_button">Load Plugin</string>
     <string name="handwriting_hint_write_here">Write here</string>
+    <string name="handwriting_not_recognized">Couldn\'t recognize the handwriting. Try again.</string>
     <!-- Preferences item for inserting space after punctuation -->
     <string name="autospace_after_punctuation">Autospace after punctuation</string>
     <!-- Description for "autospace_after_punctuation" setting -->
@@ -529,6 +551,9 @@
     <!-- Title for input language & layout selection screen -->
     <string name="language_and_layouts_title">Languages &amp; Layouts</string>
     <string name="languages_title">Languages</string>
+    <string name="active_keyboards_title">Active Keyboards</string>
+    <string name="add_language_title">Add language</string>
+    <string name="add_language_summary">Manage and enable typing languages</string>
     <!-- Title of the setting to enable number row -->
     <string name="number_row">Number row</string>
     <!-- Description of the settings to enable number row -->
@@ -543,6 +568,10 @@
     <string name="localized_number_row">Localize number row</string>
     <!-- Description of the settings to localize number row -->
     <string name="localized_number_row_summary">Prefer localized over latin numbers</string>
+    <!-- Title of the setting to include localized numbers in number row popups -->
+    <string name="localized_numbers_in_popups">Localized numbers in popups</string>
+    <!-- Description of the setting to include localized numbers in number row popups -->
+    <string name="localized_numbers_in_popups_summary">Show localized digits in number row popups when number row uses Latin digits</string>
     <!-- Title of the setting to enable number row hints -->
     <string name="number_row_hints">Show hints on number row</string>
     <!-- Title of the setting to save subtype per app -->
@@ -599,31 +628,23 @@
     <string name="installed">Installed</string>
     <string name="voice" tools:keep="@string/voice">Voice input</string>
     <string name="voice_input_title">Voice Input</string>
-    <string name="offline_voice_title">Offline Voice Input</string>
-    <string name="pref_offline_voice_summary">Dictate text offline using local speech models</string>
     <string name="pref_voice_language_title">Voice Recognition Language</string>
     <string name="voice_lang_follow_keyboard">Follow keyboard language</string>
     <string name="voice_lang_auto_detect">Auto-detect spoken language</string>
-    <string name="voice_commands_title">Voice Commands</string>
-    <string name="voice_commands_summary">Perform editing actions by voice (e.g. \"new line\", \"delete word\", \"clear all\", \"send\")</string>
-    <string name="voice_smart_punctuation_title">Smart Spoken Punctuation</string>
-    <string name="voice_smart_punctuation_summary">Convert spoken words (\"comma\", \"question mark\", \"period\") into punctuation symbols</string>
     <string name="voice_command_executed">Voice command executed</string>
     <string name="voice_status_connecting">Connecting speech engine…</string>
     <string name="voice_status_listening">Listening… speak now</string>
     <string name="voice_status_processing">Processing…</string>
     <string name="voice_action_done">Done</string>
-    <string name="voice_action_cancel">Cancel</string>
-    <string name="online_voice_title">Online Voice-to-Text</string>
-    <string name="pref_online_voice_summary">Dictate text online using your configured AI provider and voice model</string>
+    <string name="pref_voice_auto_retry_title">Auto-retry failed voice typing</string>
+    <string name="pref_voice_auto_retry_summary">Automatically retry transcription when a temporary network dropout occurs</string>
+    <string name="voice_no_internet_warning">No internet connection</string>
+    <string name="voice_retry_button">Retry</string>
     <string name="voice_provider_title">Voice Input Provider</string>
     <string name="voice_provider_summary">Select how voice dictation is processed</string>
     <string name="voice_provider_offline">Offline Voice Input (Plugin)</string>
-    <string name="voice_provider_offline_summary">Private on-device Whisper speech-to-text</string>
     <string name="voice_provider_online">Online AI Voice Input</string>
-    <string name="voice_provider_online_summary">High-accuracy cloud AI speech-to-text</string>
     <string name="voice_provider_third_party">System / Third-Party Voice Input</string>
-    <string name="voice_provider_third_party_summary">Use your system default or installed voice typing app</string>
     <string name="voice_provider_none">Disabled</string>
     <string name="voice_provider_none_summary">Turn off voice input and hide microphone key</string>
     <string name="voice_third_party_app_title">Voice Typing App</string>
@@ -658,28 +679,15 @@
     <string name="emoji" tools:keep="@string/emoji">Emoji</string>
     <!-- Proofreading feature strings -->
     <string name="proofread" tools:keep="@string/proofread">Proofread</string>
-    <string name="proofread_loading">Proofreading…</string>
-    <string name="proofread_success">Text proofread</string>
-    <string name="proofread_error">Proofreading failed: %s</string>
-    <string name="proofread_no_text">No text to proofread</string>
     <string name="api_error_rate_limit">Rate limit reached. Please wait a moment and try again.</string>
     <string name="api_error_service_unavailable">Service temporarily unavailable. Please try again later.</string>
-    <string name="proofread_no_api_key">Gemini API key not set. Go to Settings → AI integration.</string>
     <string name="gemini_api_key_title">Gemini API Key</string>
     <string name="gemini_api_key_summary">Enter your Google Gemini API key for proofreading</string>
     <string name="gemini_api_key_hint">Enter API key</string>
     <string name="get_api_key">Get API Key</string>
     <string name="gemini_model_title">Gemini Model</string>
     <string name="gemini_model_summary">Select the AI model for proofreading</string>
-    <string name="gemini_test_api_key">Test API Key</string>
     <string name="gemini_api_key_valid">API key is valid!</string>
-    <string name="gemini_api_key_invalid">API key test failed: %s</string>
-    <string name="gemini_testing_api_key">Testing API key…</string>
-    <string name="disable_network_title">Disable all network access</string>
-    <string name="disable_network_summary">Internal lock: Blocks all network requests from this app. To revoke permission entirely, use system App Info settings.</string>
-    <string name="open_app_info">Open System App Info</string>
-    <string name="open_app_info_summary">Manage permissions and battery usage in Android settings</string>
-    <string name="gemini_network_disabled">Network access is disabled in LeanType settings</string>
     <string name="ai_provider_title">AI Provider</string>
     <string name="ai_provider_summary">Select AI service for proofreading</string>
     <string name="ai_provider_gemini">Google Gemini</string>
@@ -712,10 +720,17 @@
     <string name="ai_allow_insecure_connections_summary">Allow HTTP connections and ignore SSL certificate errors. Warning: exposes input to local network eavesdropping.</string>
     <string name="backup_category_layouts">Layouts</string>
     <string name="backup_category_theme">Theme &amp; Custom Backgrounds</string>
-    <string name="backup_category_dictionary">Dictionaries &amp; Typing History</string>
+    <string name="backup_category_dictionaries">Dictionaries</string>
+    <string name="backup_category_personal_dictionary">Personal Dictionary</string>
+    <string name="backup_category_text_expander">Text Expander</string>
+    <string name="backup_category_typing_history">Typing History</string>
+    <string name="backup_category_api_keys">API Keys</string>
     <string name="backup_category_clipboard">Clipboard History</string>
     <string name="backup_category_general">General Settings</string>
     <string name="backup_select_items">Select items to include:</string>
+    <string name="backup_api_keys_warning_title">Security Warning</string>
+    <string name="backup_api_keys_warning_message">API keys are sensitive credentials. Including them will store them as unencrypted plain text in the backup file. Anyone with access to this file will have access to your API keys.</string>
+    <string name="backup_api_keys_warning_confirm">Include API Keys</string>
 
     <string name="config_gemini_models_endpoint" translatable="false">https://generativelanguage.googleapis.com/v1beta/models?key=%1$s</string>
     <string name="config_groq_models_endpoint" translatable="false">https://api.groq.com/openai/v1/models</string>
@@ -726,8 +741,6 @@
     <string name="offline_keep_model_loaded_summary">Keep the offline AI model in memory to avoid reloading delay (uses more RAM)</string>
     <!-- Translation feature strings -->
     <string name="translate" tools:keep="@string/translate">Translate</string>
-    <string name="translate_loading">Translating…</string>
-    <string name="translate_success">Text translated</string>
     <string name="translate_error">Translation failed: %s</string>
     <string name="translate_no_text">No text to translate</string>
     <string name="translate_target_language_title">Translation target language</string>
@@ -742,7 +755,6 @@
     <string name="translation_engine_title">Translation Engine</string>
     <string name="translation_engine_summary">Select backend for translation (Plugin or AI)</string>
     <string name="pref_translation_mode_title">Translation Mode</string>
-    <string name="pref_translation_mode_summary">Choose between on-device offline translation and online translation</string>
     <string name="pref_translation_mode_auto">Auto (Offline first, Online fallback)</string>
     <string name="pref_translation_mode_offline_only">Offline Only (On-device ML Kit models)</string>
     <string name="pref_translation_mode_online_only">Online Only (Google Web)</string>
@@ -873,10 +885,6 @@
     <string name="toolbar_keys_alignment_left">Left</string>
     <string name="toolbar_keys_alignment_center">Center</string>
     <string name="toolbar_keys_alignment_right">Right</string>
-    <string name="clipboard_keys_alignment">Toolbar keys alignment</string>
-    <string name="clipboard_keys_alignment_left">Left</string>
-    <string name="clipboard_keys_alignment_center">Center</string>
-    <string name="clipboard_keys_alignment_right">Right</string>
     <!-- Title of the setting to set pinned toolbar keys -->
     <string name="pinned_toolbar_keys">Select pinned toolbar keys</string>
     <!-- Title of the setting to quick-pin toolbar keys -->
@@ -911,11 +919,6 @@
     <!-- Title of the setting for reduced distance between keys -->
     <string name="prefs_narrow_key_gaps">Narrow key gaps</string>
     <string name="prefs_narrow_key_gaps_level">Narrowness level</string>
-    <string name="narrowness_level_low">Smallest</string>
-    <string name="narrowness_level_medium_low">Small</string>
-    <string name="narrowness_level_medium">Medium</string>
-    <string name="narrowness_level_medium_high">Large</string>
-    <string name="narrowness_level_high">Largest</string>
     <!-- Title of the setting for setting keyboard height -->
     <string name="prefs_keyboard_height_scale">Keyboard height scale</string>
     <!-- Title of the setting for setting bottom padding height -->
@@ -924,6 +927,8 @@
     <string name="prefs_side_padding_scale">Side padding scale</string>
     <!-- Title of the setting for adjusting font size on the keyboard -->
     <string name="prefs_font_scale">Keyboard font scale</string>
+    <string name="prefs_secondary_font_scale">Secondary character font scale</string>
+    <string name="clipboard_font_scale">Clipboard history font scale</string>
     <!-- Title of the setting for adjusting font size in emoji view -->
     <string name="prefs_emoji_font_scale">Emoji view font scale</string>
     <!-- Title of the setting for adjusting emoji key size to fit emoji size in emoji view -->
@@ -1000,7 +1005,6 @@ language, hence "No language". -->
     <!-- Title of the button to add custom style entry in the settings dialog. Preferably 10 characters or less. -->
     <string name="add">Add</string>
     <!-- Title of the button to remove a custom style entry in the settings dialog. Preferably 10 characters or less. -->
-    <string name="remove">Remove</string>
     <!-- Title of the button to save a custom style entry in the settings dialog. Preferably 10 characters or less. -->
     <string name="save">Save</string>
     <string name="edit">Edit</string>
@@ -1038,6 +1042,11 @@ language, hence "No language". -->
     <string name="layout_custom3">Custom layout 3</string>
     <string name="layout_custom4">Custom layout 4</string>
     <string name="layout_custom5">Custom layout 5</string>
+    <string name="keycodes_reference_title">Keycodes &amp; actions reference</string>
+    <string name="keycodes_reference_summary">View complete keycode values for custom layouts and toolbar shortcuts</string>
+    <string name="keycodes_reference_button">Keycodes</string>
+    <string name="keycodes_link_text">Keycodes Guide</string>
+    <string name="message_keycodes_reference">Keycodes &amp; actions reference: %s</string>
     <!-- Name for functional keys layout -->
     <string name="layout_functional_keys" tools:keep="@string/layout_functional_keys">Functional keys</string>
     <!-- Name for functional keys layout for tablets -->
@@ -1052,6 +1061,8 @@ language, hence "No language". -->
     <string name="layout_symbols" tools:keep="@string/layout_symbols">Symbols</string>
     <!-- Name for symbols layout for arabic language -->
     <string name="layout_symbols_arabic" tools:keep="@string/layout_symbols_arabic">Symbols (Arabic)</string>
+    <!-- Name for symbols layout for CJK / Chinese language -->
+    <string name="layout_symbols_cjk" tools:keep="@string/layout_symbols_cjk">Symbols (Chinese / CJK)</string>
     <!-- Name for more symbols layout (when pressing shift) -->
     <string name="layout_symbols_shifted" tools:keep="@string/layout_symbols_shifted">More symbols</string>
     <!-- Name for phone layout -->
@@ -1107,12 +1118,19 @@ language, hence "No language". -->
     <string name="after_symbol_and_space">Pressing enter or space after other keys in symbols view</string>
     <!-- Switch to main keyboard after entering something in numpad layout and then pressing space or enter -->
     <string name="after_numpad_and_space">Pressing enter or space after other keys in numpad</string>
+    <!-- Switch to main keyboard after closing or reopening keyboard -->
+    <string name="after_keyboard_reopen">Reopening the keyboard</string>
     <!-- Message for selecting day or night background image -->
     <string name="day_or_night_image">Set image for day or night mode?</string>
     <!-- Button for selecting day -->
     <string name="day_or_night_day">Day</string>
     <!-- Button for selecting night -->
     <string name="day_or_night_night">Night</string>
+    <!-- Title of the setting for haptic engine -->
+    <string name="prefs_haptic_engine">Haptic feedback engine</string>
+    <string name="haptic_engine_system">System default (Native view)</string>
+    <string name="haptic_engine_primitives">Modern primitives (Vibration effects)</string>
+    <string name="haptic_engine_oneshot">Legacy one-shot (Pulse vibration)</string>
     <!-- Title of the setting for keypress vibration duration -->
     <string name="prefs_keypress_vibration_duration_settings">Keypress vibration duration</string>
     <!-- Title of the setting for keypress vibration strength -->
@@ -1124,7 +1142,6 @@ language, hence "No language". -->
     <string name="prefs_keypress_sound_style_system">System default</string>
     <string name="prefs_keypress_sound_style_dialog_title">Keypress Sound Style</string>
     <string name="sound_packs_title">Keypress Audio</string>
-    <string name="sound_pack_import_button">Import Sound Pack</string>
     <string name="prefs_sound_acoustics_category">Acoustics &amp; Playback</string>
     <string name="prefs_sound_pitch_scale">Pitch Shift</string>
     <string name="prefs_sound_random_pitch">Random pitch variation</string>
@@ -1139,7 +1156,7 @@ language, hence "No language". -->
     <string name="prefs_sound_mute_in_dnd">Mute in Do Not Disturb</string>
     <string name="prefs_sound_mute_in_dnd_summary">Suppress keypress sound when Do Not Disturb is active</string>
     <string name="prefs_sound_play_over_bluetooth">Play custom sounds over Bluetooth</string>
-    <string name="prefs_sound_play_over_bluetooth_summary">Play custom sound pack audio over Bluetooth devices. When disabled, falls back to native system clicks to avoid interrupting car radios or media playback.</string>
+    <string name="prefs_sound_play_over_bluetooth_summary">Play custom sound pack audio over Bluetooth devices and earphones. When disabled, silences keyboard sounds while connected to avoid interrupting music or media playback.</string>
     <string name="prefs_sound_balance_category">Key Sound Balance</string>
     <string name="prefs_sound_vol_space">Spacebar volume</string>
     <string name="prefs_sound_vol_delete">Backspace volume</string>
@@ -1158,7 +1175,6 @@ language, hence "No language". -->
     <!-- Title of the setup wizard welcome screen. %s is the application name. -->
     <string name="setup_welcome_title">"Welcome to %s"</string>
     <!-- Additional title of the setup wizard welcome screen, just below the setup_welcome_title. -->
-    <string name="setup_welcome_additional_description">with Gesture Typing</string>
     <!-- The label of the button that starts the setup wizard. -->
     <string name="setup_start_action">Get started</string>
     <!-- Title of the setup wizard. %s is the application name. -->
@@ -1180,13 +1196,15 @@ language, hence "No language". -->
     <!-- Detailed instruction of the 3rd step in the setup wizard. %s is the application name. -->
     <string name="setup_step3_instruction">Now you can type in all your favorite apps with %s.</string>
     <!-- The label of the button that triggers the settings screen for the keyboard. -->
-    <string name="setup_step3_action">Configure the keyboard</string>
     <!-- The label of the button that finishes the setup wizard. -->
     <string name="setup_finish_action">Finished</string>
+    <string name="setup_skip_action">Skip to settings</string>
+    <string name="setup_wizard_title">Setup wizard</string>
+    <string name="setup_not_active_title">Enable %s</string>
+    <string name="setup_not_active_summary">Tap to complete keyboard setup</string>
+    <string name="setup_welcome_summary">Run the initial setup and configuration wizard</string>
     <!-- Option to show setup wizard icon. Legacy setting only displayed for Android 9 and older. -->
-    <string name="show_setup_wizard_icon">Show app icon</string>
     <!-- Description for the option to show setup wizard application icon of this IME in the launcher. -->
-    <string name="show_setup_wizard_icon_summary">Display application icon in the launcher</string>
     <!-- Headline for the section listing the user-added dictionaries for the language -->
     <string name="dictionary_category_title">Add-on dictionaries</string>
     <!-- Title for dictionaries preference screen -->
@@ -1206,14 +1224,12 @@ New dictionary:
     <!-- Title and confirm button text for user dictionary replacement dialog -->
     <string name="replace_dictionary">"Replace dictionary"</string>
     <!-- Message for user dictionary remove dialog -->
-    <string name="remove_dictionary_message">"Really remove user-added dictionary \"%s\"?"</string>
     <!-- Message when no dictionary is available for the selected language, with no_dictionaries_available as title.
      %1$s will be replaced by dictionary_link_text, %2$s by the language code, %3$s by dictionary_link_text again.
      This string will be interpreted as HTML -->
     <string name="no_dictionary_message">"Without a dictionary, you will only get suggestions for text you entered before.&lt;br&gt;
         You can download dictionaries %1$s, or check if a dictionary for \"%2$s\" can be downloaded directly %3$s."</string>
     <!-- Button to never show the no_dictionary_message when enabling a language that has no dictionary -->
-    <string name="no_dictionary_dont_show_again_button">"Don't show again"</string>
     <!-- Message for the user dictionary selection dialog, %s will be replaced by dictionary_link_text. -->
     <string name="add_dictionary">"Select a dictionary to add. Dictionaries in .dict format can be downloaded %s."</string>
     <!-- Title of the link to the download page inserted into several messages -->
@@ -1248,11 +1264,10 @@ New dictionary:
     <!-- User dictionary settings. The list item to choose to insert a word into the user dictionary for all languages -->
     <string name="user_dict_settings_all_languages">For all languages</string>
     <!-- User dictionary settings. The text to show for the option that shows the entire list of supported locales to choose one -->
-    <string name="user_dict_settings_more_languages">More languages…</string> <!-- todo: use it or remove it -->
+<!-- todo: use it or remove it -->
     <!-- Message in user dictionary dialog -->
     <string name="user_dict_word_already_present">This word is already present in the %s user dictionary. Please type another one.</string>
     <!-- User dictionary settings. Text button to add a word -->
-    <string name="user_dict_add_word_button">Add a word</string>
     <string name="user_dict_clear_all_confirmation">Are you sure you want to clear all words from this dictionary?</string>
     <!-- User dictionary sort options -->
     <string name="user_dict_sort_title">Sort by</string>
@@ -1277,6 +1292,9 @@ New dictionary:
     <string name="key_border_radius_functional">Functional key corner radius</string>
     <!-- Option for choosing action key corner radius -->
     <string name="key_border_radius_action">Action key corner radius</string>
+    <string name="key_preview_width_scale">Key popup width</string>
+    <string name="key_preview_height_scale">Key popup height</string>
+    <string name="key_preview_radius">Key popup corner radius</string>
     <!-- Option for choosing auto day/night theme switch -->
     <string name="day_night_mode">Auto day/night mode</string>
     <!-- Description for "day_night_mode" option. -->
@@ -1352,6 +1370,10 @@ New dictionary:
     <string name="select_color_accent">Accent</string>
     <!-- Selection: gesture color. -->
     <string name="select_color_gesture">Gesture input</string>
+    <!-- Selection: toolbar background color. -->
+    <string name="select_color_strip_background">Toolbar background</string>
+    <!-- Selection: toolbar keys / icons color. -->
+    <string name="select_color_toolbar_key">Toolbar icons</string>
     <!-- Message displayed when clicking "load" button in color theme picker. "%s" will be replaced by discussion_section_link -->
     <string name="get_colors_message">"You can find and share colors in the %s."</string>
     <!-- Message displayed when clicking add button for layouts. "%s" will be replaced by discussion_section_link -->
@@ -1364,33 +1386,32 @@ New dictionary:
     <string name="version">Version</string>
     <!-- github repo link for about screen -->
     <string name="about_github_link">View on GitHub</string>
-    <!-- sponsor link for about screen -->
-    <string name="about_sponsor_link">Sponsor project</string>
-    <!-- description for sponsor link -->
-    <string name="about_sponsor_link_description">Support the development of LeanType</string>
     <!-- sponsor dialog -->
     <string name="sponsor_dialog_title">Sponsor this project</string>
     <string name="sponsor_dialog_message">This project is completely community-driven and relies on donations to keep development alive. If you find this keyboard useful, please consider sponsoring!</string>
     <string name="sponsor_dialog_never_show_again">Never show again</string>
-    <string name="sponsor_dialog_sponsor">Sponsor</string>
     <string name="sponsor_dialog_not_now">Not now</string>
     <!-- link to features.md for about screen -->
     <string name="about_features_link">Go to FEATURES.md</string>
     <!-- description for features.md link -->
     <string name="about_features_link_description">List of main features and keyboard manual</string>
+    <!-- Restart IME preference in about screen -->
+    <string name="restart_ime_title">Restart keyboard</string>
+    <string name="restart_ime_summary">Reload all models, plugins, and background services</string>
+    <string name="restart_ime_dialog_title">Process reload</string>
+    <string name="restart_ime_dialog_message">This will terminate the keyboard process and relaunch Settings. All models, plugins, and background services will be cleanly reloaded.</string>
+    <string name="restart_ime_confirm">Restart now</string>
 
     <!-- Updates Screen -->
     <string name="settings_screen_updates">Updates</string>
     <string name="updates_check_title">Check for updates</string>
     <string name="updates_checking">Checking for updates…</string>
     <string name="updates_up_to_date">You are using the latest version</string>
-    <string name="updates_available">New version available: %s</string>
     <string name="updates_auto_check_title">Auto check for updates</string>
     <string name="updates_auto_check_summary">Periodically check for new releases in the background</string>
     <string name="updates_frequency_title">Check frequency</string>
-    <string name="updates_changelog_title">Changelog</string>
     <string name="updates_support_title">Support development</string>
-    <string name="updates_support_summary">LeanType is 100% free, open-source, and independent. Your support directly helps us continue active development!</string>
+    <string name="updates_support_summary" formatted="false">LeanType is 100% free, open-source, and independent. Your support directly helps us continue active development!</string>
     <string name="updates_github_sponsor_title">GitHub Sponsors</string>
     <string name="updates_github_sponsor_desc">Sponsor monthly or one-time via GitHub Sponsors</string>
     <string name="updates_opencollective_title">Donate on Open Collective</string>
@@ -1406,16 +1427,10 @@ New dictionary:
 
     <!-- Libraries Hub -->
     <string name="libraries_hub_title">Libraries</string>
-    <string name="libraries_hub_summary">Manage gesture typing library, dictionaries, and emoji libraries.</string>
-    <string name="libraries_hub_gesture_title">Gesture Typing Library</string>
-    <string name="libraries_hub_dictionary_title">Main Dictionaries</string>
     <string name="libraries_hub_emoji_title">Emoji Libraries</string>
     <string name="libraries_hub_handwriting_title">Handwriting Input Plugin</string>
     <string name="pref_handwriting_language_title">Handwriting Language</string>
-    <string name="pref_handwriting_language_summary">Select a dedicated language for handwriting recognition</string>
     <string name="handwriting_lang_follow_keyboard">Follow keyboard language</string>
-    <string name="libraries_hub_dict_guide_title">Dictionary Loading Guide</string>
-    <string name="libraries_hub_dict_guide_text">To add a new dictionary:\n1. Obtain a .dict file for your language.\n2. Tap \"Manage Dictionaries\".\n3. Use the plus (+) button to import the file.</string>
     <string name="libraries_status_active">Active</string>
     <string name="libraries_status_not_installed">Not Installed</string>
     <!-- preference title for saving the log to a file -->
@@ -1441,6 +1456,19 @@ New dictionary:
     <string name="app_language_title">App Language</string>
     <string name="app_language_summary">Change the language of the settings screen and keyboard interface</string>
     <string name="app_language_system">System default</string>
+    <!-- Row below App Language: the app's translations are downloaded separately -->
+    <string name="language_pack_title">App translation</string>
+    <!-- %s is the language name, e.g. Deutsch -->
+    <string name="language_pack_installed">%s: installed</string>
+    <string name="language_pack_missing">%s: not installed, the app shows English</string>
+    <string name="language_pack_dialog_title">Translation for %s</string>
+    <string name="language_pack_dialog_message">To keep the app small, its translations are downloaded separately. Download the translation for %s or import it from a file.</string>
+    <string name="language_pack_download">Download translation</string>
+    <string name="language_pack_import">Import from file</string>
+    <string name="language_pack_remove">Remove translation</string>
+    <string name="language_pack_download_failed">Download failed. No translation is available for this app version yet.</string>
+    <string name="language_pack_wrong_build">This translation file was made for a different app version.</string>
+    <string name="language_pack_invalid">This file is not a translation file.</string>
     <!-- Settings screen title for appearance preferences -->
     <string name="settings_screen_appearance">Appearance</string>
     <!-- Settings screen title for toolbar preferences -->
@@ -1514,6 +1542,9 @@ New dictionary:
     <string name="label_tab_key" tools:keep="@string/label_tab_key">Tab</string>
     <!-- Label for delete key, currently used only for showing the icon name -->
     <string name="label_delete_key" tools:keep="@string/label_delete_key">Delete</string>
+    <!-- Label for forward delete key, currently used only for showing the icon name -->
+    <string name="label_forward_delete_key" tools:keep="@string/label_forward_delete_key">Forward delete</string>
+    <string name="forward_delete" tools:keep="@string/forward_delete">Forward delete</string>
     <!-- Label for shift key, currently used only for showing the icon name -->
     <string name="label_shift_key" tools:keep="@string/label_shift_key">Shift</string>
     <!-- Label for shift key when active, currently used only for showing the icon name -->
@@ -1540,6 +1571,10 @@ New dictionary:
     <string name="label_zwnj_key" tools:keep="@string/label_zwnj_key">Zero-width non-joiner</string>
     <!-- Label for bin (delete) key, currently used only for showing the icon name -->
     <string name="label_bin" tools:keep="@string/label_bin">Bin</string>
+    <!-- Title of the setting for full keyboard swipe gesture -->
+    <string name="full_keyboard_swipe_gesture">Full keyboard swipe gesture</string>
+    <!-- Description of the setting for full keyboard swipe gesture -->
+    <string name="full_keyboard_swipe_gesture_summary">Swipe horizontally across the keyboard to perform an action (auto turns off gesture typing)</string>
     <!-- Title of the setting for horizontal spacebar swipe gesture -->
     <string name="show_horizontal_space_swipe">Horizontal spacebar swipe gesture</string>
     <!-- Title of the setting for vertical up spacebar swipe gesture -->
@@ -1554,6 +1589,8 @@ New dictionary:
     <string name="space_swipe_toggle_numpad_entry">Toggle numpad</string>
     <!-- Option to hide the keyboard when swiping the spacebar -->
     <string name="space_swipe_hide_keyboard_entry">Hide keyboard</string>
+    <!-- Option to delete word when performing a swipe gesture -->
+    <string name="space_swipe_delete_word_entry">Delete word</string>
     <!-- Option to enable touchpad mode when swiping the spacebar -->
     <string name="space_swipe_touchpad_mode_entry">Touchpad mode</string>
     <string name="touchpad_sensitivity">Touchpad sensitivity</string>
@@ -1564,6 +1601,10 @@ New dictionary:
     <string name="caps_control_paused_auto_cap">Saved on; requires Auto-capitalization</string>
     <string name="caps_control_no_uppercase">Saved on; this language has no uppercase letters</string>
     <string name="force_auto_caps_summary">Force sentence capitalization on all text fields except passwords</string>
+    <!-- Option to change the capitalization of the word being typed by pressing shift -->
+    <string name="shift_recapitalizes_word">Shift changes capitalization of typed word</string>
+    <!-- Description for the shift recapitalizes word setting -->
+    <string name="shift_recapitalizes_word_summary">Pressing shift at the end of a word cycles through lowercase, Capitalized and UPPERCASE (with caps lock)</string>
     <!-- Title of the setting for variable toolbar direction -->
     <string name="var_toolbar_direction">Variable toolbar direction</string>
     <!-- Description of the variable toolbar direction setting -->
@@ -1572,8 +1613,8 @@ New dictionary:
     <string name="toolbar_only_with_hw_keyboard">Show only toolbar with physical keyboard</string>
     <!-- Description of the setting for showing toolbar only when a hardware keyboard is connected -->
     <string name="toolbar_only_with_hw_keyboard_summary">You still need to enable showing virtual keyboard in system settings</string>
-    <!-- Title of the settings for adjusting the language swipe gesture distance -->
-    <string name="prefs_language_swipe_distance">Switch language swipe distance</string>
+    <!-- Title of the settings for adjusting the horizontal swipe gesture distance threshold -->
+    <string name="prefs_language_swipe_distance">Horizontal swipe threshold</string>
     <!-- Title of the setting to customize toolbar key codes -->
     <string name="customize_toolbar_key_codes">Customize toolbar key codes</string>
     <!-- Confirmation message when resetting all custom toolbar key codes -->
@@ -1582,8 +1623,6 @@ New dictionary:
     <string name="key_code">Key code</string>
     <!-- Text for showing / setting long press code -->
     <string name="long_press_code">Long press code</string>
-    <!-- Title of the setting to auto show toolbar -->
-    <string name="auto_show_toolbar">Auto show toolbar</string>
     <string name="auto_show_toolbar_open">Auto show toolbar on open</string>
     <string name="auto_show_toolbar_select">Auto show toolbar on select</string>
     <!-- Description of the auto_show_toolbar setting -->
@@ -1597,10 +1636,9 @@ New dictionary:
     <string name="auto_show_toolbar_no_suggestions">Auto show toolbar when no suggestions</string>
     <!-- Description of the setting for showing the toolbar when there are no suggestions -->
     <string name="auto_show_toolbar_no_suggestions_summary">Show the toolbar when no word suggestions are available</string>
-    <!-- Title of the setting to swipe down on toolbar to dismiss keyboard -->
-    <string name="toolbar_swipe_down_dismiss">Swipe down to close</string>
+    <string name="action_back" tools:ignore="MissingTranslation">Back</string>
+    <string name="touchpad_close" tools:ignore="MissingTranslation">Close touchpad mode</string>
     <!-- Description of the setting for swiping down on toolbar to dismiss keyboard -->
-    <string name="toolbar_swipe_down_dismiss_summary">Swipe down on toolbar to hide keyboard</string>
     <string name="toolbar_swipe_up_gesture">Toolbar swipe up gesture</string>
     <string name="toolbar_swipe_down_gesture">Toolbar swipe down gesture</string>
     <string name="toolbar_swipe_more_suggestions_entry">More suggestions</string>
@@ -1626,24 +1664,19 @@ New dictionary:
     <string name="delete_confirmation">Really delete %s?</string>
     <!-- Message when chosen name is invalid (empty or already taken) -->
     <string name="name_invalid">Invalid name</string>
-    <!-- Description indicating a subtype in Locales & Layouts has customizations -->
-    <string name="custom_subtype">Custom subtype</string>
     <!-- Name for landscape orientation, used in various settings -->
     <string name="landscape">Landscape</string>
+    <!-- Name for portrait orientation, used in various settings -->
+    <string name="portrait">Portrait</string>
     <string name="offline_model_title">Offline Model</string>
     <string name="offline_model_summary">Manage local LLM</string>
     <string name="offline_max_tokens_title">Offline AI Max Tokens</string>
-    <string name="offline_max_tokens_summary">Maximum length of the generated correction</string>
     <string name="offline_max_tokens_custom_option">Custom…</string>
     <string name="offline_max_tokens_custom_desc">Custom (%1$d tokens)</string>
     <string name="offline_temp_title">Temperature</string>
-    <string name="offline_temp_summary">Controls randomness: lower is more focused and deterministic</string>
     <string name="offline_top_p_title">Top-P (Nucleus Sampling)</string>
-    <string name="offline_top_p_summary">Controls diversity of vocabulary: lower cuts off less likely options</string>
     <string name="offline_top_k_title">Top-K</string>
-    <string name="offline_top_k_summary">Limits choices to K most probable tokens</string>
     <string name="offline_min_p_title">Min-P</string>
-    <string name="offline_min_p_summary">Minimum probability threshold relative to most likely token</string>
     <string name="offline_show_thinking_title">Show Thinking</string>
     <string name="offline_show_thinking_summary">Display reasoning process and internal thinking tokens if the model generates them</string>
     <!-- Placeholder for token options if using a list, but I'll use a Slider or similar if possible. 
@@ -1666,6 +1699,10 @@ New dictionary:
     <string name="cloud_ai_max_tokens_summary">Maximum length of AI generated responses</string>
     <string name="cloud_ai_max_tokens_custom_option">Custom…</string>
     <string name="cloud_ai_max_tokens_custom_desc">Custom (%1$d tokens)</string>
+    <string name="openai_use_max_completion_tokens_title">Use max_completion_tokens</string>
+    <string name="openai_use_max_completion_tokens_summary">Send max_completion_tokens instead of max_tokens for newer models (e.g. o1, o3, GPT-5/6)</string>
+    <string name="openai_omit_temperature_title">Omit temperature</string>
+    <string name="openai_omit_temperature_summary">Do not send the temperature parameter (required for newer Claude and reasoning models)</string>
     <string-array name="cloud_ai_max_tokens_entries">
         <item>Compact (1024 tokens)</item>
         <item>Standard (2048 tokens)</item>
@@ -1685,10 +1722,10 @@ New dictionary:
     <string name="floating_keyboard_drag_handle">Drag to move keyboard</string>
     <string name="floating_keyboard_resize_handle">Drag to resize keyboard</string>
     <string name="floating_keyboard_dock_handle">Dock keyboard</string>
-    <string name="persist_floating_keyboard_title">Persist floating keyboard</string>
-    <string name="persist_floating_keyboard_summary">Do not hide floating keyboard when input finishes</string>
     <string name="remember_floating_keyboard_title">Remember floating mode</string>
     <string name="remember_floating_keyboard_summary">Reopen the keyboard in floating mode when typing starts again if it was floating last time</string>
+    <string name="floating_keyboard_landscape_title">Floating mode in landscape</string>
+    <string name="floating_keyboard_landscape_summary">Automatically switch to floating keyboard when in landscape orientation</string>
     <!-- ponytail: persist text edit mode strings -->
     <string name="persist_text_edit_mode_title">Persist text editing mode</string>
     <string name="persist_text_edit_mode_summary">Do not exit text editing mode when input finishes</string>
@@ -1709,22 +1746,67 @@ New dictionary:
     <string name="text_expander_immediate_summary">Expand shortcuts immediately without pressing space.</string>
     <string name="text_expander_backspace_undo_title">Backspace undoes expansion</string>
     <string name="text_expander_backspace_undo_summary">Revert expanded text back to shortcut on backspace.</string>
+    <string name="text_expander_suggestions_title">Show in suggestions</string>
+    <string name="text_expander_suggestions_summary">Show expandable text snippets in the suggestion strip while typing.</string>
+    <string name="text_expander_prefix_autocomplete_title">Autocomplete shortcuts</string>
+    <string name="text_expander_prefix_autocomplete_summary">Suggest partial matches for unprefixed text and image shortcuts after typing 2+ characters (prefixed shortcuts also autocomplete).</string>
+    <string name="text_expander_suggestions_only_title">Suggestion only (no auto-expand)</string>
+    <string name="text_expander_suggestions_only_summary">Expand text only when selected from suggestions, preventing automatic insertion.</string>
     <string name="text_expander_custom_shortcuts_title">Custom Shortcuts</string>
     <string name="text_expander_add_shortcut">Add Shortcut</string>
     <string name="text_expander_edit_shortcut">Edit Shortcut</string>
-    <string name="text_expander_quick_guide">💡 Quick Feature Guide</string>
-    <string name="text_expander_template_placeholders_title">Supported Template Placeholders:</string>
+    <string name="text_expander_options_category">Configuration</string>
+    <string name="text_expander_tools_category">Management &amp; Tools</string>
+    <string name="text_expander_guide_title">Online Guide &amp; Syntax Reference</string>
+    <string name="text_expander_guide_summary">Complete guide for dynamic placeholders, regex patterns, and modifiers</string>
+    <string name="text_expander_all_as_text_summary">Edit, export, and import shortcuts in plain text</string>
     <string name="text_expander_prefix_title">Prefix (optional)</string>
     <string name="text_expander_shortcut_title">Shortcut (e.g. \'brb\')</string>
     <string name="text_expander_regex_pattern_title">Regex Pattern</string>
     <string name="text_expander_regex_title">Regular Expression</string>
     <string name="text_expander_regex_invalid">⚠️ Invalid regular expression pattern</string>
+    <string name="text_expander_all_as_text">Bulk editor</string>
+    <string name="text_expander_all_title">Bulk editor</string>
+    <string name="text_expander_shortcuts_count">%d shortcuts</string>
+    <string name="text_expander_all_hint">Format: === shortcut === followed by expansion text</string>
+    <string name="text_expander_save_file">Save as file</string>
+    <string name="text_expander_load_file">Load from file</string>
+    <string name="text_expander_file_name">text_shortcuts.txt</string>
+    <string name="text_expander_file_error">Could not read or write the file</string>
+    <string name="text_expander_restore_previous">Restore previous</string>
+    <string name="text_expander_restore_previous_confirm">Restore the shortcuts as they were before the last save? The current state is kept, so you can switch back.</string>
+    <string name="text_expander_no_changes">No changes</string>
+    <string name="text_expander_saved">Saved</string>
+    <string name="text_expander_save_question">Save changes?</string>
+    <string name="text_expander_changes">%1$d new, %2$d changed, %3$d deleted</string>
+    <string name="text_expander_changes_deleted">Deleted: %s</string>
+    <string name="text_expander_errors_title">Please correct</string>
+    <string name="text_expander_error_text_before">Line %d: text before the first === shortcut === line</string>
+    <string name="text_expander_error_empty_shortcut">Line %d: shortcut missing</string>
+    <string name="text_expander_error_space">Line %1$d: no spaces allowed in \"%2$s\"</string>
+    <string name="text_expander_error_empty_text">Line %1$d: no text for \"%2$s\"</string>
+    <string name="text_expander_error_duplicate">Line %1$d: \"%2$s\" appears twice</string>
+    <string name="text_expander_error_regex">Line %1$d: invalid regex \"%2$s\"</string>
+    <string name="text_expander_discard_title">Discard your changes?</string>
+    <string name="text_expander_discard">Discard</string>
     <string name="text_expander_template_title">Template Expansion</string>
-    <string name="text_expander_template_hint">Be right back! or My email is %clipboard%</string>
+    <string name="text_expander_template_hint" formatted="false">Be right back! or My email is %clipboard%</string>
     <string name="text_expander_quick_placeholders_title">Quick Placeholders (tap to insert at cursor):</string>
-    <string name="text_expander_save">Save</string>
-    <string name="text_expander_add">Add</string>
-    <string name="text_expander_delete">Delete</string>
+    <string name="text_expander_attach_image">Attach photo or image</string>
+    <string name="text_expander_attach_image_desc">Select a photo, diagram, or image from storage</string>
+    <string name="text_expander_change_image">Change photo</string>
+    <string name="text_expander_remove_image">Remove photo</string>
+    <string name="text_expander_image_shortcut_badge">Photo</string>
+    <string name="text_expander_image_optional_label">Optional caption or label</string>
+    <string name="text_expander_delete_confirm_title">Delete shortcut</string>
+    <string name="text_expander_delete_confirm_message">Are you sure you want to delete \"%s\"?</string>
+    <string name="text_expander_create_first_button">Create Shortcut</string>
+    <string name="text_expander_file_too_large">Selected image exceeds maximum size limit (20 MB)</string>
+    <string name="text_expander_image_load_failed">Could not load or process selected image</string>
+    <string name="text_expander_image_processing">Preparing image…</string>
+    <string name="text_expander_image_attached">Photo attached</string>
+    <string name="text_expander_image_missing">Image file not found. Edit the shortcut to reattach it.</string>
+    <string name="text_expander_image_missing_short">Image missing - tap to reattach</string>
 
     <!-- Custom AI Keys Screen -->
     <string name="custom_ai_keys_what_are_keywords">What are Keywords?</string>
@@ -1738,15 +1820,12 @@ New dictionary:
     <string name="custom_ai_keys_tag_label">Tag / Label (e.g. \'French\', \'Grammar\', \'Rewrite\')</string>
     <string name="custom_ai_keys_selected_functions">Selected Keyword Functions:</string>
 
-    <string name="settings_category_app_profiles">App profiles</string>
     <string name="settings_category_window_modes">Window &amp; floating modes</string>
     <string name="settings_category_key_appearance">Key appearance &amp; hints</string>
 
     <!-- App Profiles Screen -->
     <string name="app_quirks_title">App Profiles</string>
     <string name="app_quirks_summary">Per-app keyboard behavior, web compatibility, and auto-incognito</string>
-    <string name="app_quirks_search_hint">Search apps by name or package</string>
-    <string name="app_quirks_empty">No applications found</string>
     <string name="app_quirks_force_web_editor">Web Editor Compatibility</string>
     <string name="app_quirks_force_web_editor_summary">Force web-safe backspace, batch sync, and cache bypass for text fields</string>
     <string name="app_quirks_force_incognito">Automatic Incognito</string>
@@ -1769,7 +1848,9 @@ New dictionary:
     <string name="app_quirks_badge_action">Action</string>
     <string name="app_quirks_badge_no_enter">No-Enter Strip</string>
     <string name="app_quirks_badge_default">Default Profile</string>
+    <string name="app_quirks_badge_custom">Custom</string>
     <string name="app_quirks_filter_configured">Configured only</string>
+    <string name="app_quirks_filter_all">Show all apps</string>
     <string name="app_quirks_reset_default">Reset to Default</string>
     <string name="app_quirks_force_direct_commit">Force Direct Text Commit</string>
     <string name="app_quirks_force_direct_commit_summary">Bypass composing spans and commit characters directly to input connection (fixes broken text watchers)</string>
@@ -1789,6 +1870,18 @@ New dictionary:
     <string name="app_quirks_autocorrect_disable">Always Disabled</string>
     <string name="app_quirks_badge_autocorrect_on">Auto-Correct ON</string>
     <string name="app_quirks_badge_autocorrect_off">Auto-Correct OFF</string>
+    <string name="app_quirks_hide_suggestion_strip">Hide suggestion strip</string>
+    <string name="app_quirks_hide_suggestion_strip_summary">Hide word suggestions and candidate strip when typing in this app</string>
+    <string name="app_quirks_hide_toolbar">Hide toolbar</string>
+    <string name="app_quirks_hide_toolbar_summary">Hide toolbar keys, actions, and expand button when typing in this app</string>
+    <string name="app_quirks_badge_no_suggestions">No Suggestions</string>
+    <string name="app_quirks_badge_no_toolbar">No Toolbar</string>
+    <string name="app_quirks_always_show_suggestions">Always show suggestions</string>
+    <string name="app_quirks_always_show_suggestions_summary">Ignore this app’s requests to disable suggestions</string>
+    <string name="app_quirks_badge_always_suggestions">Always Suggestions</string>
+    <string name="app_quirks_use_selection_replacement">Selection-based word replacement</string>
+    <string name="app_quirks_use_selection_replacement_summary">Replace words by selecting and committing instead of composing spans (fixes Chrome Omnibox)</string>
+    <string name="app_quirks_badge_selection_replacement">Selection Replace</string>
 
     <!-- Emoticon sub-category names -->
     <string name="emoticon_group_classic">Classic</string>
@@ -1806,4 +1899,581 @@ New dictionary:
     <string name="emoticon_group_dancing">Dancing</string>
     <string name="emoticon_group_shruggie">Shruggie</string>
     <string name="emoticon_group_table_flip">Table flip</string>
+
+    <!-- Welcome Wizard -->
+    <string name="welcome_tagline">Your private, customizable keyboard</string>
+    <string name="setup_step_previous">Previous</string>
+    <string name="setup_step3_title_languages">Language &amp; Input Selection</string>
+    <string name="setup_step3_instruction_languages">Configure your typing languages.</string>
+    <string name="setup_typing_languages_title">Typing Languages</string>
+    <string name="setup_enabled_languages_title">Enabled Languages:</string>
+    <string name="setup_choose_languages_button">Choose Languages</string>
+    <string name="setup_step4_title_libraries">Libraries</string>
+    <string name="setup_step4_instruction_libraries">Download emoji and gesture libraries to improve typing and suggestions.</string>
+    <string name="setup_enable_gesture_typing">Enable Gesture Typing</string>
+    <string name="setup_gesture_typing_summary">Slide across keys to type words</string>
+    <string name="setup_step5_title_offline_ai">Offline AI Integration</string>
+    <string name="setup_step5_instruction_offline_ai">Configure on-device GGUF AI models for local proofreading and translation without internet.</string>
+    <string name="setup_step5_title_cloud_ai">AI Integration</string>
+    <string name="setup_step5_instruction_cloud_ai">Configure cloud AI services (Groq, Gemini, or OpenAI compatible) for smart proofreading and rewriting.</string>
+    <string name="setup_offline_ai_plugin_active">Plugin active (version %s)</string>
+    <string name="setup_offline_ai_plugin_needed">Required for on-device GGUF inference - tap to download or load</string>
+    <string name="setup_gguf_model_title">GGUF Model (.gguf)</string>
+    <string name="setup_gguf_model_summary">Optional - select local GGUF model file</string>
+    <string name="setup_remove_model">Remove Model</string>
+    <string name="setup_remove_model_summary">Unload model and clear selection</string>
+    <string name="setup_offline_lite_active">Offline Lite edition active.\nZero background AI or network footprint.</string>
+    <string name="setup_step6_title_screenshots">Screenshot Suggestions</string>
+    <string name="setup_step6_instruction_screenshots">Suggest recently taken screenshots in the suggestion strip. Note: This permission also allows saving screenshots to the clipboard.</string>
+    <string name="setup_step7_title_height">Keyboard Height</string>
+    <string name="setup_step7_instruction_height" formatted="false">Adjust the height of the keyboard. Recommended: 77% for more square keys, 100% for taller keys.</string>
+    <string name="setup_step0_headline">Welcome to a better typing experience</string>
+    <string name="setup_step0_subtitle">LeanType is designed from the ground up for privacy, speed, and deep customization.</string>
+    <string name="setup_step0_feature1_title" formatted="false">100% Private &amp; Secure</string>
+    <string name="setup_step0_feature1_desc">Zero telemetry, network tracking, or cloud logging. Your typing stays on your device.</string>
+    <string name="setup_step0_feature2_title">Deeply Customizable</string>
+    <string name="setup_step0_feature2_desc">Tailor layouts, keyboard themes, sizes, gestures, and multilingual typing to your preferences.</string>
+    <string name="setup_step0_feature3_title">Smart Productivity</string>
+    <string name="setup_step0_feature3_desc">Fast word suggestions, clipboard manager, voice input, and rich editing shortcuts.</string>
+
+    <!-- Text Expander -->
+    <string name="text_expander_no_shortcuts_title">No shortcuts configured yet.</string>
+    <string name="text_expander_no_shortcuts_desc">Tap the \'Add Shortcut\' floating button in the bottom corner to quickly create your first smart text expansion template.</string>
+
+
+    <!-- Updates Screen -->
+    <string name="updates_new_update_title">New Update Available</string>
+    <string name="updates_new_update_desc">Version %s is ready to install</string>
+    <string name="updates_view_release">View Release</string>
+    <string name="updates_installed_version">Installed: v%1$s (%2$s)</string>
+    <string name="updates_badge_update">Update</string>
+    <string name="updates_badge_latest">Latest</string>
+    <string name="updates_badge_current">Current</string>
+    <string name="updates_whats_new_title">What\'s New in v%s</string>
+    <string name="updates_frequency_daily">Daily</string>
+    <string name="updates_frequency_weekly">Weekly</string>
+    <string name="updates_frequency_monthly">Monthly</string>
+    <string name="updates_network_error">Network error checking updates</string>
+    <string name="updates_update_available">Update available: %s</string>
+    <string name="updates_plugins_title">Companion plugins</string>
+    <string name="updates_plugin_update_available">New version %s available</string>
+
+    <!-- Sponsor Buttons -->
+    <string name="sponsor_github_button">Sponsor on GitHub</string>
+    <string name="sponsor_opencollective_button">Donate on Open Collective</string>
+
+    <!-- Emoji Dictionary -->
+    <string name="emoji_dict_download_desc">Download or load an emoji dictionary file for the current language (%s) to enable emoji suggestions.</string>
+    <string name="emoji_dict_loaded_success">Emoji dictionary loaded successfully</string>
+    <string name="emoji_dict_load_failed">Failed to load emoji dictionary from file</string>
+    <string name="emoji_dict_download_failed">Failed to download emoji dictionary</string>
+
+    <!-- Dictionary Screen &amp; Utils -->
+    <string name="word_learning_category">Word learning</string>
+    <string name="dictionary_installed_on_device">Installed on device</string>
+    <string name="dictionary_available_in_repo">Available in dictionary repository</string>
+    <string name="dictionary_download_from_github">Download from GitHub</string>
+    <string name="dictionary_no_active">No active dictionaries</string>
+    <string name="downloading_in_browser_import">Downloading in browser… import dictionary once finished</string>
+    <string name="personal_dict_import_gboard">Import Gboard Dictionary</string>
+    <string name="personal_dict_imported_count">Imported %1$d words</string>
+    <string name="personal_dict_import_failed">Import failed: %1$s</string>
+    <string name="personal_dict_export">Export dictionary</string>
+    <string name="personal_dict_exported_count">Exported %1$d words</string>
+    <string name="personal_dict_export_failed">Export failed: %1$s</string>
+    <string name="auto_pair_symbols_title">Auto-pair symbols</string>
+    <string name="auto_pair_symbols_summary">Automatically insert closing brackets, quotes, and title marks</string>
+
+    <!-- Libraries Hub -->
+    <string name="libraries_active_engines_title">Active Engines &amp; Capabilities</string>
+    <string name="libraries_storage_category_title">Storage &amp; Maintenance</string>
+    <string name="libraries_documentation_title">Documentation</string>
+    <string name="libraries_features_guide_title">Features Guide</string>
+    <string name="libraries_features_guide_desc">View the detailed features.md guide on GitHub</string>
+    <string name="libraries_storage_cache_title">Storage &amp; Cache</string>
+    <string name="libraries_storage_cache_desc">Inspect and delete plugins, offline models, dictionaries, and cache</string>
+    <string name="libraries_requires_android">Requires Android %s</string>
+    <string name="voice_provider_online_ai">Online AI</string>
+    <string name="voice_provider_system_third_party">System / Third-Party</string>
+
+    <!-- Storage Screen -->
+    <string name="storage_overview_title">Storage Overview</string>
+    <string name="storage_internal_data">Internal Data</string>
+    <string name="storage_cache">Cache</string>
+    <string name="storage_total_used">Total Used</string>
+    <string name="storage_clear_cache_button">Clear Cache</string>
+    <string name="storage_prune_files_button">Prune Stale Files</string>
+    <string name="storage_installed_plugins">Installed Plugins (%d)</string>
+    <string name="storage_no_plugins">No dynamic plugins installed</string>
+    <string name="storage_translation_models">Translation Models (%d)</string>
+    <string name="storage_no_translation_models">No translation models downloaded</string>
+    <string name="storage_language_packs">App translations (%d)</string>
+    <string name="storage_handwriting_models">Handwriting Models (%d)</string>
+    <string name="storage_no_handwriting_models">No handwriting models downloaded</string>
+    <string name="storage_cached_dictionaries">Dictionaries (%d)</string>
+    <string name="storage_no_dictionaries">No cached dictionaries found</string>
+    <string name="storage_cache_temp_files">Cache &amp; Temporary Files (%d)</string>
+    <string name="storage_cache_clean">Cache is clean</string>
+    <string name="storage_delete_confirm_title">Delete Confirmation</string>
+    <string name="storage_delete_confirm_message">Are you sure you want to remove this %1$s (%2$s)? This will free %3$s.</string>
+    <string name="storage_deleted_item">Deleted %s</string>
+    <string name="storage_clear_cache_title">Clear App Cache</string>
+    <string name="storage_clear_cache_message">Are you sure you want to clear temporary download caches and staged files? This will not remove your downloaded models or settings.</string>
+    <string name="storage_cache_cleared_freed">Cache cleared (%s freed)</string>
+    <string name="storage_prune_confirm_title">Prune Redundant Files</string>
+    <string name="storage_prune_confirm_message">This will scan for redundant duplicate model folders, stale staging zips, and unused dictionary caches and purge them safely.</string>
+    <string name="storage_prune_complete_freed">Cleanup complete (%s freed)</string>
+    <string name="storage_button_clear">Clear</string>
+    <string name="storage_button_prune">Prune</string>
+
+    <!-- CJK Input Engine -->
+    <string name="cjk_settings_title">CJK Input</string>
+    <string name="cjk_plugin_management">Plugin Management</string>
+    <string name="load_cjk_plugin">Load CJK companion plugin</string>
+    <string name="load_cjk_plugin_button_delete">Delete plugin</string>
+    <string name="load_cjk_plugin_success">CJK plugin imported successfully</string>
+    <string name="load_cjk_plugin_failed">Failed to load CJK plugin APK</string>
+    <string name="cjk_plugin_active_status">Plugin active</string>
+    <string name="cjk_plugin_active_version_status">Plugin active (v%s)</string>
+    <string name="cjk_plugin_downloading">Downloading CJK plugin…</string>
+    <string name="cjk_plugin_update_available_dialog">An update is available for the CJK plugin!\nLocal version: %1$s\nLatest version: %2$s\n\nDo you want to download and update?</string>
+    <string name="cjk_plugin_active_warning">CJK companion plugin is active (version %s).\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="cjk_plugin_download_dialog_msg">Download or load the official LeanType CJK companion plugin (APK) to enable Chinese Pinyin and Japanese Romaji-Kana-Kanji input.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="cjk_plugin_download_dialog_version_msg">Download or load LeanType CJK plugin (%s) to enable Chinese Pinyin and Japanese Romaji-Kana-Kanji input.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="cjk_plugin_button_download">Download &amp; Install</string>
+    <string name="cjk_plugin_button_download_version">Download &amp; Install (%s)</string>
+    <string name="cjk_plugin_button_update_version">Update to %s</string>
+    <string name="cjk_plugin_button_load_storage">Load from storage (APK)</string>
+    <string name="cjk_plugin_loaded_restarting">CJK plugin loaded. Restarting...</string>
+    <string name="cjk_plugin_removed_restarting">CJK plugin removed. Restarting...</string>
+    <string name="cjk_plugin_open_browser_toast">Opening GitHub releases in browser… download the APK and use \'Load from storage\'</string>
+    <string name="cjk_supported_languages_title">Supported Languages</string>
+    <string name="cjk_lang_chinese_title">Chinese (Pinyin)</string>
+    <string name="cjk_lang_chinese_summary">Full sentence Pinyin decoding with multi-character candidate resolution</string>
+    <string name="cjk_lang_japanese_title">Japanese (Romaji to Kana/Kanji)</string>
+    <string name="cjk_lang_japanese_summary">Hepburn/Kunrei Romaji transliteration with 297k word SKK dictionary</string>
+    <string name="cjk_lang_korean_title">Korean (Hangul)</string>
+    <string name="cjk_lang_korean_summary">Native Hangul combiner for 2-Bulshik and Sebeolsik layouts</string>
+    <string name="cjk_engine_options_title">Engine Utilities</string>
+    <string name="cjk_mock_engine_title">Enable Mock Engine (Debug)</string>
+    <string name="cjk_mock_engine_summary">Use built-in mock engine when companion plugin is not installed</string>
+    <string name="cjk_clear_user_dict_title">Clear CJK User History</string>
+    <string name="cjk_clear_user_dict_summary">Reset learned candidate rankings and user dictionary cache</string>
+    <string name="cjk_clear_user_dict_success">CJK user history cleared</string>
+
+    <!-- Translation -->
+    <string name="translation_plugin_management">Plugin Management</string>
+    <string name="translation_offline_models">Offline Models</string>
+    <string name="translation_engine_mlkit">Translation Plugin (ML Kit)</string>
+    <string name="translation_engine_local_gguf">Built-in AI (Local GGUF)</string>
+    <string name="translation_engine_cloud_ai">Built-in AI (Gemini/Groq/OpenAI)</string>
+    <string name="translation_custom_language_button">+ Custom Language</string>
+    <string name="translation_add_custom_language_title">Add Custom Language</string>
+    <string name="translation_custom_lang_name_hint">Language Name (e.g. Sanskrit)</string>
+    <string name="translation_custom_lang_code_hint">Language Code (e.g. sa)</string>
+    <string name="translation_plugin_update_available_dialog">An update is available for the translation plugin!\nLocal version: %1$s\nLatest version: %2$s\n\nDo you want to download and update?</string>
+    <string name="translation_plugin_active_warning">Translation plugin is active (version %s).\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="translation_plugin_download_dialog_msg">Download or load the official LeanType Translation Plugin (APK) to enable offline neural machine translation powered by ML Kit.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="translation_plugin_loaded_restarting">Translation plugin loaded. Restarting...</string>
+    <string name="translation_plugin_removed_restarting">Translation plugin removed. Restarting...</string>
+    <string name="translation_plugin_open_browser_toast">Opening GitHub releases in browser… download the APK and use \'Load from file\'</string>
+    <string name="translation_import_model_title">Import Translation Model</string>
+    <string name="translation_imported_model">Imported translation model for %s</string>
+    <string name="translation_import_failed">Failed to import translation model</string>
+    <string name="translation_model_browser_note">Download model in browser, then import .zip</string>
+    <string name="translation_model_app_note">Download in app or import .zip</string>
+    <string name="translation_import_zip_button">Import .zip</string>
+    <string name="translation_model_builtin">Built-in</string>
+    <string name="translation_model_downloaded_offline_ready">Downloaded (Offline ready)</string>
+    <string name="translation_model_removed">%s model removed</string>
+    <string name="translation_model_remove_failed">Failed to remove model</string>
+    <string name="translation_model_downloading_in_browser">Downloading in browser… import .zip once finished</string>
+    <string name="translation_model_url_not_available">Download URL not available</string>
+
+    <!-- Handwriting Models &amp; Dialog -->
+    <string name="handwriting_models_title">Handwriting Models</string>
+    <string name="handwriting_import_model_title">Import Handwriting Model</string>
+    <string name="handwriting_import_files_button">Import Files</string>
+    <string name="handwriting_browser_download_note">Download models in browser, then import</string>
+    <string name="handwriting_app_download_note">Download in app or import files</string>
+    <string name="handwriting_status_ready_full">Ready (Full: Model + FST)</string>
+    <string name="handwriting_status_ready">Ready</string>
+    <string name="handwriting_status_missing_fst">Missing dictionary (FST)</string>
+    <string name="handwriting_status_missing_model">Missing neural model</string>
+    <string name="handwriting_status_not_downloaded">Not downloaded</string>
+    <string name="handwriting_downloaded_model">Downloaded %s</string>
+    <string name="handwriting_download_failed">Download failed</string>
+    <string name="handwriting_imported_model">Imported handwriting model for %s</string>
+    <string name="handwriting_import_failed">Failed to import model files</string>
+
+    <!-- Background Services -->
+    <string name="background_services_title">Background Services</string>
+    <string name="background_services_subtitle">Manage background listeners and memory locks.</string>
+    <string name="bg_service_spellchecker_title">Spell Checker Service</string>
+    <string name="bg_service_spellchecker_desc">System spellchecker &amp; dictionary cache.</string>
+    <string name="bg_service_spellchecker_stopped">Spell Checker stopped &amp; memory flushed</string>
+    <string name="bg_service_clipboard_title">Clipboard Listener</string>
+    <string name="bg_service_clipboard_desc">Listens to system primary clip changes.</string>
+    <string name="bg_service_clipboard_stopped">Clipboard listener stopped</string>
+    <string name="bg_service_appsync_title">App Launcher Sync</string>
+    <string name="bg_service_appsync_desc">Monitors app installs for app name suggestions.</string>
+    <string name="bg_service_appsync_stopped">App sync listener stopped</string>
+    <string name="bg_service_stop_free_memory">Stop &amp; Free Memory</string>
+    <string name="status_active">ACTIVE</string>
+    <string name="status_listening">LISTENING</string>
+    <string name="status_disabled">DISABLED</string>
+
+    <!-- Custom AI Keys &amp; Warnings -->
+    <string name="custom_ai_1">Custom AI 1</string>
+    <string name="custom_ai_2">Custom AI 2</string>
+    <string name="custom_ai_3">Custom AI 3</string>
+    <string name="custom_ai_4">Custom AI 4</string>
+    <string name="custom_ai_5">Custom AI 5</string>
+    <string name="custom_ai_6">Custom AI 6</string>
+    <string name="custom_ai_7">Custom AI 7</string>
+    <string name="custom_ai_8">Custom AI 8</string>
+    <string name="custom_ai_9">Custom AI 9</string>
+    <string name="custom_ai_10">Custom AI 10</string>
+    <string name="custom_ai_key_format">Key %1$d</string>
+    <string name="custom_ai_key_not_set">Custom AI key is not set. Long-press to configure.</string>
+    <string name="proofread_error">Proofreading failed: %s</string>
+    <string name="proofread_no_text">No text to proofread</string>
+    <string name="proofread_no_api_key">Gemini API key not set. Go to Settings → AI integration.</string>
+    <string name="proofread_output_truncated">Proofread output truncated by model; replacement aborted.</string>
+    <string name="translation_output_truncated">Translation output truncated by model; replacement aborted.</string>
+    <string name="translation_unchanged">Translation unchanged or identical to source text.</string>
+    <string name="error_getting_suggestions">Error getting suggestions</string>
+    <string name="ai_error_format">AI Error: %s</string>
+    <string name="suggestion_word_removed">\"%1$s\" removed</string>
+    <string name="key_set">Key set</string>
+    <string name="key_not_set">Not set</string>
+    <string name="default_proofreading">Default (Proofreading)</string>
+    <string name="search_languages_placeholder">Search languages…</string>
+    <string name="search_placeholder">Search…</string>
+    <string name="custom_ai_keyword_editor_label">Edit text</string>
+    <string name="custom_ai_keyword_proofread_label">Fix grammar</string>
+    <string name="custom_ai_keyword_paraphrase_label">Rewrite</string>
+    <string name="custom_ai_keyword_summarize_label">Summarize</string>
+    <string name="custom_ai_keyword_expand_label">Expand</string>
+    <string name="custom_ai_keyword_toneshift_label">Adjust tone</string>
+    <string name="custom_ai_keyword_generate_label">Generate</string>
+    <string name="custom_ai_keyword_outputonly_label">Result only</string>
+    <string name="custom_ai_keyword_append_label">Append result</string>
+    <string name="custom_ai_keyword_showthought_label">Show reasoning</string>
+    <string name="custom_ai_keyword_editor_desc">Free-form editing and formatting of text according to prompt.</string>
+    <string name="custom_ai_keyword_proofread_desc">Corrects grammar, spelling, and punctuation.</string>
+    <string name="custom_ai_keyword_paraphrase_desc">Rewrites text while maintaining original meaning.</string>
+    <string name="custom_ai_keyword_summarize_desc">Condenses text to its most important points.</string>
+    <string name="custom_ai_keyword_expand_desc">Elaborates on the text by adding more details.</string>
+    <string name="custom_ai_keyword_toneshift_desc">Changes the tone (e.g., professional, casual).</string>
+    <string name="custom_ai_keyword_generate_desc">Generates new text completely ignoring selected text.</string>
+    <string name="custom_ai_keyword_outputonly_desc">Returns only the modified text, without conversational fillers.</string>
+    <string name="custom_ai_keyword_append_desc">Appends the result to the end of the original text, separated by an empty line.</string>
+    <string name="custom_ai_keyword_showthought_desc">Includes AI\'s reasoning process along with result.</string>
+
+    <!-- Text Editing Layout Keys -->
+    <string name="label_select">Select</string>
+    <string name="label_all">All</string>
+    <string name="label_word">Word</string>
+    <string name="next_step">Next</string>
+    <string name="button_load_from_file">Load from file</string>
+
+    <!-- Plugins Dialogs and Actions -->
+    <string name="handwriting_plugin_update_available_dialog">An update is available for the handwriting plugin!\nLocal version: %1$s\nLatest version: %2$s\n\nDo you want to download and update?</string>
+    <string name="handwriting_plugin_active_warning">Handwriting plugin is active (version %s).\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="handwriting_plugin_download_dialog_version_msg">Download the latest handwriting plugin (version %s) from GitHub, or load an APK from local storage.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="handwriting_plugin_download_dialog_msg">Download the handwriting plugin from GitHub, or load an APK from local storage.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="handwriting_plugin_loaded_restarting">Handwriting plugin loaded. Restarting...</string>
+    <string name="handwriting_plugin_removed_restarting">Handwriting plugin removed. Restarting...</string>
+    <string name="handwriting_plugin_open_browser_toast">Opening GitHub releases in browser… download the APK and use \'Load from file\'</string>
+
+    <string name="ocr_plugin_update_available_dialog">An update is available for the OCR plugin!\nLocal version: %1$s\nLatest version: %2$s\n\nDo you want to download and update?</string>
+    <string name="ocr_plugin_active_warning">OCR plugin is active (version %s).\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="ocr_plugin_download_dialog_version_msg">Download the latest OCR plugin (version %s) from GitHub, or load an APK from local storage.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="ocr_plugin_download_dialog_msg">Download the OCR plugin from GitHub, or load an APK from local storage.\n\nWarning: loading external code can be a security risk. Only use a plugin from a source you trust.</string>
+    <string name="ocr_plugin_button_update_version">Update to %s</string>
+    <string name="ocr_plugin_button_download_version">Download plugin (%s)</string>
+    <string name="ocr_plugin_button_download">Download plugin</string>
+    <string name="ocr_plugin_button_load_storage">Load APK from storage</string>
+    <string name="ocr_plugin_removed_restarting">OCR plugin removed. Restarting...</string>
+    <string name="ocr_plugin_open_browser_toast">Opening GitHub releases in browser… download the APK and use \'Load APK from storage\'</string>
+    <string name="ocr_plugin_downloading">Downloading plugin...</string>
+    <string name="ocr_plugin_active_status">Active</string>
+    <string name="ocr_plugin_active_version_status">Active v%s</string>
+
+    <string name="offline_ai_plugin_update_available_dialog">An update is available for the Offline AI plugin!\nLocal version: %1$s\nLatest version: %2$s\n\nDo you want to update?</string>
+    <string name="offline_ai_plugin_active_desc">Offline AI plugin is active (version %s).\n\nEnables on-device GGUF / llama.cpp inference for proofreading and rewriting.</string>
+    <string name="offline_ai_plugin_download_dialog_version_msg">Download the latest Offline AI plugin (version %s) from GitHub, or load an APK from local storage.</string>
+    <string name="offline_ai_plugin_download_dialog_msg">Download the Offline AI plugin from GitHub, or load an APK from local storage to enable local GGUF proofreading.</string>
+    <string name="offline_ai_plugin_loaded_restarting">Offline AI plugin loaded. Restarting...</string>
+    <string name="offline_ai_plugin_removed_restarting">Offline AI plugin removed. Restarting...</string>
+    <string name="offline_ai_plugin_open_browser_toast">Opening GitHub releases in browser… download the APK and use \'Load from file\'</string>
+
+    <string name="gesture_lib_loaded_restarting">Gesture library loaded. Restarting...</string>
+    <string name="gesture_lib_removed_restarting">Gesture library removed. Restarting...</string>
+    <string name="gesture_lib_open_browser_toast">Opening browser to download library… use \'Load from file\' after download</string>
+
+    <string name="button_download_in_browser">Download in Browser</string>
+    <string name="plugin_download_failed_format">Download failed: %s</string>
+    <string name="open_browser_failed_format">Failed to open browser: %s</string>
+
+    <!-- Storage and Cache Items -->
+    <string name="storage_item_temporary_cache_name">Temporary Cache</string>
+    <string name="storage_item_temporary_cache_desc">Model download staging, temporary extracts, and crash logs</string>
+    <string name="storage_item_code_cache_name">Code Cache</string>
+    <string name="storage_item_code_cache_desc">Optimized dex code and compilation caches</string>
+    <string name="storage_item_plugin_translation_name">Translation Plugin</string>
+    <string name="storage_item_plugin_translation_desc">Dynamic runtime for offline ML Kit translation</string>
+    <string name="storage_item_plugin_handwriting_name">Handwriting Plugin</string>
+    <string name="storage_item_plugin_handwriting_desc">Digital Ink recognition engine</string>
+    <string name="storage_item_plugin_ocr_name">Text Recognition (OCR) Plugin</string>
+    <string name="storage_item_plugin_ocr_desc">Camera and image OCR recognition engine</string>
+    <string name="storage_item_plugin_offline_ai_name">Offline AI Plugin</string>
+    <string name="storage_item_plugin_offline_ai_desc">On-device LLM proofreading engine</string>
+    <string name="storage_item_trans_model_desc">Offline translation model files</string>
+    <string name="storage_item_language_pack_desc">Downloaded app translation (UI strings)</string>
+    <string name="storage_item_hw_model_desc">Digital Ink recognition model</string>
+    <string name="storage_item_dict_desc">Cached wordlist dictionary</string>
+    <string name="storage_type_plugin">plugin</string>
+    <string name="storage_type_translation_model">translation model</string>
+    <string name="storage_type_language_pack">app translation</string>
+    <string name="storage_type_handwriting_model">handwriting model</string>
+    <string name="storage_type_dictionary">dictionary</string>
+    <string name="storage_type_cache">cache item</string>
+
+    <!-- Voice Model Dialog -->
+    <string name="voice_plugin_not_installed">Voice plugin is not installed. Please install the Voice Plugin first.</string>
+    <string name="voice_model_installed_success">%s model installed successfully!</string>
+    <string name="voice_plugin_import_failed">Failed to import model into voice plugin. Please ensure the Voice Plugin is updated.</string>
+    <string name="voice_opening_browser_for">Opening browser for %s</string>
+    <string name="voice_whisper_models_title">Whisper Models</string>
+    <string name="voice_custom_model_title">Custom GGML Model</string>
+    <string name="voice_loaded_external_model">Loaded External Model</string>
+    <string name="voice_imported_and_ready">Imported &amp; Ready</string>
+    <string name="voice_load_external_bin">Load external .bin file</string>
+    <string name="voice_custom_model_removed">Custom model removed</string>
+    <string name="voice_model_replace">Replace</string>
+    <string name="voice_model_removed">%s model removed</string>
+    <string name="voice_model_name_format">%s Model</string>
+    <string name="voice_model_downloaded_format">Downloaded (%s)</string>
+    <string name="button_import">Import</string>
+
+    <!-- Sound Pack Dialog -->
+    <string name="sound_pack_browser_note">Download in browser, then import .zip</string>
+    <string name="sound_pack_app_note">Download in app or import .zip</string>
+    <string name="sound_pack_import_zip">Import .zip</string>
+    <string name="search_sound_pack_placeholder">Search sound pack…</string>
+    <string name="sound_pack_default_system_desc">Default system keypress click sound</string>
+    <string name="sound_pack_installed_title">Installed Sound Packs</string>
+    <string name="sound_pack_available_title">Available Sound Packs</string>
+    <string name="sound_pack_imported_success">Sound pack imported successfully</string>
+    <string name="sound_pack_import_failed">Failed to import sound pack (must contain valid audio files or pack.json)</string>
+    <string name="sound_pack_downloaded_activated">Downloaded and activated %s</string>
+    <string name="sound_pack_download_failed">Download failed for %s</string>
+    <string name="sound_pack_deleted_format">Deleted %s</string>
+    <string name="sound_pack_downloading_in_browser_toast">Downloading in browser… import .zip once finished</string>
+    <string name="sound_pack_preview">Preview</string>
+
+    <!-- App slogan on About screen -->
+    <string name="app_slogan">Open-source keyboard with advanced features.</string>
+
+    <!-- Debug settings -->
+    <string name="debug_settings_title">Debug settings</string>
+    <string name="prefs_show_debug_settings">Enable debug settings</string>
+    <string name="prefs_debug_settings_enabled">Debug settings enabled. Find them in advanced settings.</string>
+    <string name="prefs_debug_mode">Debug Mode</string>
+    <string name="prefs_show_suggestion_infos">Show suggestion infos</string>
+    <string name="prefs_force_non_distinct_multitouch">Force non-distinct multitouch</string>
+    <string name="sliding_key_input_preview">Show slide indicator</string>
+    <string name="sliding_key_input_preview_summary">Display visual cue while sliding from Shift or Symbol keys</string>
+    <string name="prefs_dump_dynamic_dicts">Dump dictionary</string>
+    <string name="debug_dump_dict_format">Dump %s dictionary</string>
+    <string name="debug_dumping_dict_toast_format">Dumping %s dictionary to logcat…</string>
+
+    <!-- Background Services tab description in Advanced settings -->
+    <string name="background_services_summary">Manage active background services, memory locks, and observers</string>
+
+    <!-- Sound pack categories and info in Sound settings -->
+    <string name="sound_pack_category_title">Sound Pack</string>
+    <string name="sound_pack_active_info_title">Active Pack Info</string>
+
+    <!-- Plugin titles and category headers -->
+    <string name="plugin_management_category">Plugin Management</string>
+    <string name="handwriting_plugin_title">Handwriting Plugin</string>
+    <string name="configuration_category">Configuration</string>
+    <string name="offline_models_category">Offline Models</string>
+    <string name="handwriting_models_management_desc">Download and manage offline recognition models</string>
+    <string name="ocr_plugin_title">OCR Plugin APK</string>
+    <string name="plugin_active_version_format">Plugin active (version %s)</string>
+
+    <!-- Text expander time-based greetings -->
+    <string name="text_expander_greeting_morning">Good morning</string>
+    <string name="text_expander_greeting_afternoon">Good afternoon</string>
+    <string name="text_expander_greeting_evening">Good evening</string>
+    <string name="text_expander_greeting_night">Good night</string>
+
+    <!-- Dictionaries tab description in Language settings -->
+    <string name="dictionaries_screen_summary">Manage main, personal, and downloadable dictionaries</string>
+
+    <!-- Crash report dialog -->
+    <string name="crash_reports_dialog_title">Crash Reports Found</string>
+    <string name="crash_reports_dialog_message">Crash report files were found from a previous session.</string>
+    <string name="crash_report_save">Save to file</string>
+    <string name="crash_report_share">Share</string>
+    <string name="button_ignore">Ignore</string>
+
+    <!-- Voice Plugin Dialog & Status -->
+    <string name="voice_plugin_title">Voice Plugin</string>
+    <string name="voice_plugin_view_update_github">View Update on GitHub</string>
+    <string name="voice_plugin_download_github">Download Plugin from GitHub</string>
+    <string name="voice_plugin_connect">Connect</string>
+    <string name="voice_plugin_uninstall">Uninstall</string>
+    <string name="voice_plugin_update_available_msg">An update is available for the voice plugin!\nInstalled version: %1$s\nLatest version: %2$s\n\nVisit the GitHub release page to download and update.</string>
+    <string name="voice_plugin_active_msg">Voice plugin is active (version %1$s).\n\nLeanType Voice Plugin handles high-performance on-device Whisper speech-to-text inference.</string>
+    <string name="voice_plugin_disconnected_msg">Voice plugin is installed on this device, but currently disconnected.\n\nTap Connect to establish connection.</string>
+    <string name="voice_plugin_download_latest_msg">Download the latest voice plugin (version %1$s) from GitHub to enable private, fast offline voice typing.</string>
+    <string name="voice_plugin_download_required_msg">Offline voice input requires the LeanType Voice Plugin (com.leanbitlab.leantype.voice.offline).\n\nDownload the voice plugin from GitHub to enable private, fast offline voice typing.</string>
+    <string name="voice_plugin_status_update_available">Update available (%1$s → %2$s)</string>
+    <string name="voice_plugin_status_active">Active (%1$s)</string>
+    <string name="voice_plugin_status_disconnected">Installed (Disconnected)</string>
+    <string name="voice_plugin_status_not_installed">Not installed</string>
+    <string name="voice_open_settings_error">Could not open settings: %s</string>
+
+    <!-- Permissions Category -->
+    <string name="permissions_category">Permissions</string>
+    <string name="mic_permission_title">Microphone Permission</string>
+    <string name="mic_permission_granted">Permission granted</string>
+    <string name="mic_permission_prompt">Tap to grant microphone permission for voice dictation</string>
+
+    <!-- Engine & Models / Speech Language -->
+    <string name="voice_engine_models_category">Engine &amp; Models</string>
+    <string name="voice_speech_language_category">Speech Language</string>
+    <string name="voice_badge_ready">Ready</string>
+    <string name="voice_badge_loading">Loading…</string>
+    <string name="voice_badge_error">Error</string>
+    <string name="voice_badge_no_model">No model</string>
+    <string name="voice_badge_connecting">Connecting…</string>
+    <string name="voice_badge_disconnected">Disconnected</string>
+    <string name="voice_manage_download_models">Manage &amp; Download Models</string>
+
+    <!-- Dictation & Behavior Category -->
+    <string name="voice_dictation_behavior_category">Dictation &amp; Behavior</string>
+    <string name="voice_smart_punctuation_setting_title">Smart Punctuation</string>
+    <string name="voice_smart_punctuation_setting_desc">Automatically add punctuation and sentence capitalization</string>
+    <string name="voice_keep_screen_on_title">Keep screen on</string>
+    <string name="voice_keep_screen_on_summary">Prevent screen timeout while voice typing is active</string>
+    <string name="voice_silence_timeout_title">Silence Timeout</string>
+    <string name="voice_silence_timeout_2s">2 seconds (Fastest)</string>
+    <string name="voice_silence_timeout_3s">3 seconds (Recommended)</string>
+    <string name="voice_silence_timeout_5s">5 seconds</string>
+    <string name="voice_silence_timeout_7s">7 seconds</string>
+    <string name="voice_silence_timeout_10s">10 seconds</string>
+    <string name="voice_silence_timeout_15s">15 seconds</string>
+    <string name="voice_silence_timeout_never">Never (Listen until mic tapped)</string>
+
+    <string name="voice_mic_sensitivity_title">Microphone Sensitivity</string>
+    <string name="voice_mic_sensitivity_high">High (Quiet rooms / Whisper)</string>
+    <string name="voice_mic_sensitivity_normal">Standard (Recommended)</string>
+    <string name="voice_mic_sensitivity_low">Low (Noisy environments / In-car)</string>
+
+    <string name="voice_max_duration_title">Max Recording Duration</string>
+    <string name="voice_max_duration_15s">15 seconds</string>
+    <string name="voice_max_duration_30s">30 seconds (Default)</string>
+    <string name="voice_max_duration_60s">60 seconds</string>
+    <string name="voice_max_duration_10m">10 minutes</string>
+    <string name="voice_max_duration_unlimited">Unlimited</string>
+
+    <!-- Performance & Advanced Category -->
+    <string name="voice_performance_advanced_category">Performance &amp; Advanced</string>
+    <string name="voice_cpu_threads_title">CPU Inference Threads</string>
+    <string name="voice_cpu_threads_2">2 threads (Battery saver)</string>
+    <string name="voice_cpu_threads_4">4 threads (Recommended)</string>
+    <string name="voice_cpu_threads_6">6 threads (High performance)</string>
+    <string name="voice_cpu_threads_8">8 threads (Maximum speed)</string>
+
+    <string name="voice_custom_prompt_title">Vocabulary &amp; Context Prompt</string>
+    <string name="voice_custom_prompt_desc">Guide Whisper with technical terms, names, slang, or jargon</string>
+
+    <string name="voice_whisper_keep_loaded_title">Keep Whisper Loaded</string>
+    <string name="voice_keep_loaded_always">Always keep in memory</string>
+    <string name="voice_keep_loaded_15m">Keep in memory for 15 minutes</string>
+    <string name="voice_keep_loaded_5m">Keep in memory for 5 minutes</string>
+    <string name="voice_keep_loaded_1m">Keep in memory for 1 minute</string>
+    <string name="voice_keep_loaded_never">Unload immediately after session</string>
+
+    <string name="voice_ai_provider_model_title">AI Provider &amp; Voice Model</string>
+    <string name="voice_whisper_import_dispatched">Whisper model import dispatched</string>
+    <string name="voice_model_import_failed_format">Model import failed: %s</string>
+    <string name="voice_model_multilingual">Multilingual</string>
+    <string name="voice_futo_models_title">FUTO Voice Models (ACFT)</string>
+    <string name="button_browse">Browse</string>
+
+    <!-- GIF Plugin & Picker -->
+    <string name="gif">GIF</string>
+    <string name="gif_search_hint">Search GIFs</string>
+    <string name="gif_no_results">No results</string>
+    <string name="gif_error_plugin_not_installed">GIF plugin not installed</string>
+    <string name="gif_error_untrusted">GIF plugin signature not trusted</string>
+    <string name="gif_error_host_too_old">Update the keyboard</string>
+    <string name="gif_error_plugin_too_old">Update the GIF plugin</string>
+    <string name="gif_error_unavailable">GIF plugin isn\'t responding</string>
+    <string name="gif_error_not_configured">Add your API key in settings</string>
+    <string name="gif_error_rate_limited">Rate limited, try again shortly</string>
+    <string name="gif_error_timeout">Timed out</string>
+    <string name="gif_error_busy">GIF plugin busy, try again</string>
+    <string name="gif_error_generic">Couldn\'t load GIFs</string>
+    <string name="gif_settings_title">GIF Search</string>
+    <string name="gif_plugin_status_title">Plugin Status</string>
+    <string name="gif_plugin_not_installed_desc">The GIF plugin provides search and insertion for GIPHY, Klipy, and other providers without granting network access to the keyboard.</string>
+    <string name="gif_plugin_untrusted_desc">The installed GIF plugin signature does not match the trusted certificate.</string>
+    <string name="gif_plugin_unavailable_desc">The GIF plugin service is not responding. Please launch the plugin once or verify its permissions.</string>
+    <string name="gif_download_plugin">Download plugin</string>
+    <string name="gif_providers_title">Available Providers</string>
+    <string name="gif_dialog_title">Configure API Key</string>
+    <string name="gif_provider_active">Active</string>
+    <string name="gif_provider_configured">Configured</string>
+    <string name="gif_provider_not_configured">API key required</string>
+    <string name="gif_enter_api_key">Enter API key</string>
+    <string name="gif_connecting">Connecting…</string>
+    <string name="gif_api_key_saved">API key saved</string>
+    <string name="gif_api_key_cleared">API key cleared</string>
+    <string name="gif_search_clear">Clear search</string>
+    <string name="gif_retry">Retry</string>
+    <string name="gif_open_settings">Open Settings</string>
+    <string name="gif_no_results_query">No GIFs found for \"%s\"</string>
+    <string name="gif_category_gifs">GIFs</string>
+    <string name="gif_category_stickers">Stickers</string>
+    <string name="gif_category_memes">Memes</string>
+    <string name="gif_category_emojis">Emojis</string>
+    <string name="gif_pack_close">Close pack</string>
+    <string name="gif_pack_label" translatable="false">%1$s (%2$s)</string>
+    <string name="gif_enable">Enable</string>
+    <string name="gif_disable">Disable</string>
+    <string name="gif_switched_to">Switched to %s</string>
+    <string name="gif_disabled_message">GIF search is disabled</string>
+    <string name="gif_provider_disabled">Disabled</string>
+    <string name="gif_category_recent">Recent</string>
+    <string name="gif_no_recent_items">No recent items</string>
+    <string name="gif_manage_local_media">Manage Local Media</string>
+    <string name="gif_get_api_key">Get API key</string>
+    <string name="translation_custom_language_label" tools:ignore="MissingTranslation">Language name or code (e.g. Esperanto, Malayalam, de)</string>
+    <string name="translation_custom_target_language_title" tools:ignore="MissingTranslation">Custom Target Language</string>
+    <string name="offline_system_instruction_title" tools:ignore="MissingTranslation">System Instruction</string>
+    <string name="offline_translate_system_instruction_title" tools:ignore="MissingTranslation">Translate System Instruction</string>
+    <string name="clipboard_skip_sensitive">Don\'t keep passwords and codes</string>
+    <string name="clipboard_skip_sensitive_summary">Entries marked as confidential (e.g. from password managers) and one-time codes with 4 to 8 digits are not added to the history. Pasting still works</string>
+    <!-- CJK Candidate Strip -->
+    <string name="cjk_candidate_prev_page" tools:ignore="MissingTranslation">Previous candidates</string>
+    <string name="cjk_candidate_next_page" tools:ignore="MissingTranslation">Next candidates</string>
+
+    <!-- Typography & Font Styles -->
+    <string name="font_style">Font Style</string>
+    <string name="style_plain">Normal</string>
+    <string name="style_active_indicator">Active style: %s</string>
+    <string name="style_active_none">None (Plain text)</string>
+    <string name="voice_transcribe_while_speaking_title">Transcribe while speaking</string>
+    <string name="voice_transcribe_while_speaking_summary">Shorter wait for long dictations</string>
+    <string name="voice_piecewise_field_changed">Dictation stopped: the text field changed, the rest was not inserted</string>
+    <!-- Long press on a search result in the settings (accessibility action) -->
+    <string name="settings_search_show_in_screen">Show in its screen</string>
 </resources>

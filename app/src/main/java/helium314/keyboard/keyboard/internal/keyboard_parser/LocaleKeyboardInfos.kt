@@ -29,6 +29,8 @@ class LocaleKeyboardInfos(dataStream: InputStream?, locale: Locale) {
         private set
     var labelPeriod = "."
         private set
+    var labelPeriodHint: String? = null
+        private set
     private var labelQuestion = "?"
     val currencyKey = getCurrencyKey(locale)
     var localizedNumberKeys: List<String>? = null
@@ -67,7 +69,6 @@ class LocaleKeyboardInfos(dataStream: InputStream?, locale: Locale) {
         if (stream == null) return
         stream.reader().use { reader ->
             var mode = READER_MODE_NONE
-            val colonSpaceRegex = ":\\s+".toRegex()
             reader.forEachLine { l ->
                 val line = l.trim()
                 if (line.isEmpty()) return@forEachLine
@@ -155,6 +156,7 @@ class LocaleKeyboardInfos(dataStream: InputStream?, locale: Locale) {
             "shift_symbol_tablet" -> labelShiftSymbolTablet = split.last() // never used, but could be...
             "comma" -> labelComma = split.last()
             "period" -> labelPeriod = split.last()
+            "period_hint" -> labelPeriodHint = split.last()
             "question" -> labelQuestion = split.last()
         }
     }
@@ -257,9 +259,9 @@ private fun getCurrencyKey(locale: Locale): Pair<String, List<String>> {
         return euro
     if (locale.toString().matches(euroLocales))
         return euro
-    if (locale.language.matches("ca|eu|lb|mt|pms".toRegex()))
+    if (locale.language.matches(euroLanguagesRegex))
         return euro
-    if (locale.language.matches("ak|dag|ee|fa|gaa|ha|he|ig|iw|lo|ko|km|mn|ne|si|th|uk|vi|yo".toRegex()))
+    if (locale.language.matches(otherLanguagesRegex))
         return genericCurrencyKey(getCurrency(locale))
     if (locale.language == "hy")
         return dram
@@ -271,7 +273,7 @@ private fun getCurrencyKey(locale: Locale): Pair<String, List<String>> {
         return genericCurrencyKey(getCurrency(locale))
     if (locale.country != "IN" && locale.language == "ta")
         return genericCurrencyKey("௹")
-    if (locale.country == "IN" || locale.language.matches("hi|kn|ml|mr|ta|te|gu".toRegex()))
+    if (locale.country == "IN" || locale.language.matches(inLanguagesRegex))
         return rupee
     if (locale.country == "GB")
         return pound
@@ -284,6 +286,10 @@ private val genericCurrencyPopupKeys = listOf("£", "€", "$", "¢", "¥", "₱
 private fun getCurrency(locale: Locale): String {
     if (locale.country == "BD") return "৳"
     if (locale.country == "LK") return "රු"
+    if (locale.language == "zh") {
+        return if (locale.country == "TW") "$" else "¥"
+    }
+    if (locale.language == "ja") return "¥"
     return when (locale.language) {
         "ak" -> "¢"
         "dag" -> "¢"
@@ -324,6 +330,11 @@ private val lira = "₺" to listOf("€", "$", "£", "¥", "₱")
 private val dollar = "$" to listOf("£", "¢", "€", "¥", "₱")
 private val euroCountries = "AD|AT|BE|BG|HR|CY|CZ|DA|EE|FI|FR|DE|GR|HU|IE|IT|XK|LV|LT|LU|MT|MO|ME|NL|PL|PT|RO|SM|SK|SI|ES|VA".toRegex()
 private val euroLocales = "bg|ca|cs|da|de|el|en|es|et|eu|fi|fr|ga|gl|hr|hu|it|lb|lt|lv|mt|nl|pl|pt|ro|sk|sl|sq|sr|sv".toRegex()
+
+private val colonSpaceRegex = ":\\s+".toRegex()
+private val euroLanguagesRegex = "ca|eu|lb|mt|pms".toRegex()
+private val otherLanguagesRegex = "ak|dag|ee|fa|gaa|ha|he|ig|iw|ja|lo|ko|km|mn|ne|si|th|uk|vi|yo|zh".toRegex()
+private val inLanguagesRegex = "hi|kn|ml|mr|ta|te|gu".toRegex()
 
 const val POPUP_KEYS_ALL = "all"
 const val POPUP_KEYS_MORE = "more"

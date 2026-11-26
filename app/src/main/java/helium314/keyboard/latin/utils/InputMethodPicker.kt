@@ -28,7 +28,8 @@ fun createInputMethodPickerDialog(latinIme: LatinIME, richImm: RichInputMethodMa
     val enabledSubtypes = mutableListOf<Pair<InputMethodInfo, InputMethodSubtype?>>()
     var currentSubtypeIndex = 0
     enabledImis.forEach { imi ->
-        val subtypes = if (imi != thisImi) richImm.getEnabledInputMethodSubtypes(imi, true)
+        val isThisIme = (thisImi != null && imi == thisImi) || imi.packageName == latinIme.packageName
+        val subtypes = if (!isThisIme) richImm.getEnabledInputMethodSubtypes(imi, true)
             else richImm.getEnabledInputMethodSubtypes(imi, true).sortedBy { it.displayName() }
         if (subtypes.isEmpty()) {
             enabledSubtypes.add(imi to null)
@@ -36,7 +37,7 @@ fun createInputMethodPickerDialog(latinIme: LatinIME, richImm: RichInputMethodMa
             subtypes.forEach {
                 if (!it.isAuxiliary) {
                     enabledSubtypes.add(imi to it)
-                    if (imi == thisImi && it == currentSubtype)
+                    if (isThisIme && it == currentSubtype)
                         currentSubtypeIndex = enabledSubtypes.lastIndex
                 }
             }
@@ -76,11 +77,20 @@ fun createInputMethodPickerDialog(latinIme: LatinIME, richImm: RichInputMethodMa
         }
         .create()
 
+    dialog.setCanceledOnTouchOutside(true)
+    dialog.setOnDismissListener {
+        latinIme.onOptionDialogDismissed()
+    }
+
     val window = dialog.window
     val layoutParams = window?.attributes
     layoutParams?.token = windowToken
     layoutParams?.type = WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG
     window?.attributes = layoutParams
-    window?.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+    window?.addFlags(
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+        WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+    )
     return dialog
 }

@@ -2,6 +2,7 @@ package helium314.keyboard.latin.utils
 
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import helium314.keyboard.compat.locale
 import helium314.keyboard.latin.R
@@ -18,38 +19,61 @@ object LocaleUtils {
     }
 
     fun wrapContextWithLocale(context: Context, localeTag: String): Context {
-        if (localeTag.isEmpty() || localeTag == "system") {
-            return context
-        }
-        val locale = parseLocale(localeTag)
         val config = Configuration(context.resources.configuration)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            val localeList = android.os.LocaleList(locale)
-            config.setLocales(localeList)
+        if (localeTag.isEmpty() || localeTag == "system") {
+            val systemConfig = Resources.getSystem().configuration
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                config.setLocales(systemConfig.locales)
+            } else {
+                @Suppress("DEPRECATION")
+                config.locale = systemConfig.locale
+            }
         } else {
-            @Suppress("DEPRECATION")
-            config.locale = locale
+            val locale = parseLocale(localeTag)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                val localeList = android.os.LocaleList(locale)
+                config.setLocales(localeList)
+            } else {
+                @Suppress("DEPRECATION")
+                config.locale = locale
+            }
         }
         return context.createConfigurationContext(config)
     }
 
     fun applyAppLanguageToResources(context: Context, localeTag: String) {
-        if (localeTag.isEmpty() || localeTag == "system") return
-        val locale = parseLocale(localeTag)
         val res = context.resources
         val config = Configuration(res.configuration)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            config.setLocales(android.os.LocaleList(locale))
+        if (localeTag.isEmpty() || localeTag == "system") {
+            val systemConfig = Resources.getSystem().configuration
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                config.setLocales(systemConfig.locales)
+            } else {
+                @Suppress("DEPRECATION")
+                config.locale = systemConfig.locale
+            }
         } else {
-            @Suppress("DEPRECATION")
-            config.locale = locale
+            val locale = parseLocale(localeTag)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                config.setLocales(android.os.LocaleList(locale))
+            } else {
+                @Suppress("DEPRECATION")
+                config.locale = locale
+            }
         }
         @Suppress("DEPRECATION")
         res.updateConfiguration(config, res.displayMetrics)
+        try {
+            val appRes = context.applicationContext.resources
+            if (appRes != null && appRes !== res) {
+                @Suppress("DEPRECATION")
+                appRes.updateConfiguration(config, appRes.displayMetrics)
+            }
+        } catch (_: Throwable) {}
     }
 
     val localeCodes = listOf(
-        "en", "af", "am", "ar", "as", "ast", "az", "be", "bg", "bn", "bs", "ca", "cs", "cy", "da", "de", "dv", "el", "es", "es-US", "et", "eu", "fa", "fi", "fil", "fr", "gd", "gl", "gu", "hi", "hr", "hu", "hy", "in", "is", "it", "iw", "ja", "ka", "kab", "kk", "km", "kn", "ko", "kw", "ky", "lb", "lo", "lt", "lv", "mk", "ml", "mn", "mr", "ms", "my", "nb", "ne", "nl", "or", "pa", "pl", "pt", "pt-BR", "pt-PT", "ro", "ru", "si", "sk", "sl", "sq", "sr", "sv", "sw", "ta", "te", "tg", "th", "tl", "tr", "uk", "ur", "uz", "vi", "zh-CN", "zh-HK", "zh-TW", "zu"
+        "en", "af", "ar", "be", "bg", "bn", "ca", "cs", "da", "de", "dv", "el", "es", "es-US", "et", "eu", "fa", "fi", "fr", "gl", "hi", "hr", "hu", "in", "is", "it", "iw", "ja", "ka", "ko", "lt", "ms", "my", "nb", "nl", "pl", "pt", "pt-BR", "pt-PT", "ro", "ru", "sl", "sr", "sv", "ta", "tr", "uk", "ur", "uz", "vi", "zh-CN", "zh-TW"
     )
 
     fun getAppLanguageItems(context: Context): List<Pair<String, String>> {

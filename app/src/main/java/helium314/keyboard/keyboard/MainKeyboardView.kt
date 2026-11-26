@@ -72,12 +72,14 @@ class MainKeyboardView @JvmOverloads constructor(
 
     private val mPopupKeysKeyboardContainer: View
     private val mPopupKeysKeyboardForActionContainer: View
+    private val mPopupKeysKeyboardView: PopupKeysKeyboardView
+    private val mPopupKeysKeyboardForActionView: PopupKeysKeyboardView
     private val mPopupKeysKeyboardCache = WeakHashMap<Key, Keyboard>()
     private val mConfigShowPopupKeysKeyboardAtTouchedPoint: Boolean
     private var mPopupKeysPanel: PopupKeysPanel? = null
 
     private val mGestureFloatingPreviewTextLingerTimeout: Int
-    private val mKeyDetector: KeyDetector
+    private lateinit var mKeyDetector: KeyDetector
     private val mNonDistinctMultitouchHelper: NonDistinctMultitouchHelper?
     private val mTimerHandler: TimerHandler
     private val mLanguageOnSpacebarHorizontalMargin: Int
@@ -126,6 +128,8 @@ class MainKeyboardView @JvmOverloads constructor(
         val inflater = LayoutInflater.from(context)
         mPopupKeysKeyboardContainer = inflater.inflate(popupKeysKeyboardLayoutId, null)
         mPopupKeysKeyboardForActionContainer = inflater.inflate(popupKeysKeyboardForActionLayoutId, null)
+        mPopupKeysKeyboardView = mPopupKeysKeyboardContainer.findViewById(R.id.popup_keys_keyboard_view)
+        mPopupKeysKeyboardForActionView = mPopupKeysKeyboardForActionContainer.findViewById(R.id.popup_keys_keyboard_view)
         
         mLanguageOnSpacebarFadeoutAnimator = loadObjectAnimator(languageOnSpacebarFadeoutAnimatorResId, this)?.apply { setIntValues(255, mLanguageOnSpacebarFinalAlpha) }
         mAltCodeKeyWhileTypingFadeoutAnimator = loadObjectAnimator(altCodeKeyWhileTypingFadeoutAnimatorResId, this)
@@ -155,6 +159,8 @@ class MainKeyboardView @JvmOverloads constructor(
     }
 
     fun setLanguageOnSpacebarAnimAlpha(alpha: Int) { mLanguageOnSpacebarAnimAlpha = alpha; invalidateKey(mSpaceKey) }
+    val keyboardActionListener: KeyboardActionListener get() = mKeyboardActionListener
+    val keyDetector: KeyDetector get() = mKeyDetector
     fun setKeyboardActionListener(listener: KeyboardActionListener?) {
         val nonNullListener = listener ?: KeyboardActionListener.EMPTY_LISTENER
         mKeyboardActionListener = nonNullListener
@@ -163,14 +169,46 @@ class MainKeyboardView @JvmOverloads constructor(
     fun getKeyX(x: Int): Int = if (Constants.isValidCoordinate(x)) mKeyDetector.getTouchX(x) else x
     fun getKeyY(y: Int): Int = if (Constants.isValidCoordinate(y)) mKeyDetector.getTouchY(y) else y
 
+    private fun updateKeyDetectorCorrections() {
+        if (::mKeyDetector.isInitialized) {
+            mKeyDetector.setCoordinatesCorrection(-paddingLeft.toFloat(), -paddingTop.toFloat() + verticalCorrection)
+        }
+    }
+
+    override fun setPadding(left: Int, top: Int, right: Int, bottom: Int) {
+        super.setPadding(left, top, right, bottom)
+        updateKeyDetectorCorrections()
+    }
+
+    override fun setPaddingRelative(start: Int, top: Int, end: Int, bottom: Int) {
+        super.setPaddingRelative(start, top, end, bottom)
+        updateKeyDetectorCorrections()
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        updateKeyDetectorCorrections()
+    }
+
     override fun setKeyboard(keyboard: Keyboard) {
+        dismissAllKeyPreviews()
         mTimerHandler.cancelLongPressTimers()
         super.setKeyboard(keyboard)
         mKeyDetector.setKeyboard(keyboard, -paddingLeft.toFloat(), -paddingTop.toFloat() + verticalCorrection)
         PointerTracker.setKeyDetector(mKeyDetector)
         mPopupKeysKeyboardCache.clear()
         mSpaceKey = keyboard.getKey(Constants.CODE_SPACE)
+        // clipboard and emoji bottom rows are not set up by KeyboardSwitcher (which calls startDisplayLanguageOnSpacebar for the main view)
+        mLanguageOnSpacebarFormatType = if (mLanguageOnSpacebarFadeoutAnimator == null) LanguageOnSpacebarUtils.FORMAT_TYPE_NONE
+            else LanguageOnSpacebarUtils.getLanguageOnSpacebarFormatType(keyboard.mId.mSubtype)
+        if (mLanguageOnSpacebarFadeoutAnimator?.isStarted != true) mLanguageOnSpacebarAnimAlpha = mLanguageOnSpacebarFinalAlpha
         mLanguageOnSpacebarTextSize = (keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap) * mLanguageOnSpacebarTextRatio
+        val sv = Settings.getValues()
+        val isAlpha = keyboard.mId.isAlphabetKeyboard
+        setGesturePreviewMode(
+            isAlpha && sv.mGestureInputEnabled && sv.mGestureTrailEnabled,
+            isAlpha && sv.mGestureInputEnabled && sv.mGestureFloatingPreviewTextEnabled
+        )
 
         if (AccessibilityUtils.instance.isAccessibilityEnabled) {
             if (mAccessibilityDelegate == null) mAccessibilityDelegate = MainKeyboardAccessibilityDelegate(this, mKeyDetector)
@@ -183,16 +221,22 @@ class MainKeyboardView @JvmOverloads constructor(
     fun setKeyPreviewPopupEnabled(previewEnabled: Boolean) { mKeyPreviewDrawParams.setPopupEnabled(previewEnabled) }
     
     private fun locatePreviewPlacerView() {
+        installPreviewPlacerView()
         getLocationInWindow(mOriginCoords)
         mDrawingPreviewPlacerView.setKeyboardViewGeometry(mOriginCoords, width, height)
     }
 
     private fun installPreviewPlacerView() {
         val rootView = rootView ?: return
-        val windowContentView = rootView.findViewById<ViewGroup>(android.R.id.content) ?: return
+        val windowContentView = rootView.findViewById<ViewGroup>(android.R.id.content) ?: (rootView as? ViewGroup) ?: return
         if (mDrawingPreviewPlacerView.parent == null) {
-            windowContentView.addView(mDrawingPreviewPlacerView)
+            val layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            windowContentView.addView(mDrawingPreviewPlacerView, layoutParams)
         }
+        mDrawingPreviewPlacerView.bringToFront()
     }
 
     override fun onKeyPressed(key: Key, withPreview: Boolean) {
@@ -255,7 +299,8 @@ class MainKeyboardView @JvmOverloads constructor(
 
     fun setGestureHandlingEnabledByUser(isGestureHandlingEnabledByUser: Boolean, isGestureTrailEnabled: Boolean, isGestureFloatingPreviewTextEnabled: Boolean) {
         PointerTracker.setGestureHandlingEnabledByUser(isGestureHandlingEnabledByUser)
-        setGesturePreviewMode(isGestureHandlingEnabledByUser && isGestureTrailEnabled, isGestureHandlingEnabledByUser && isGestureFloatingPreviewTextEnabled)
+        val isAlpha = keyboard?.mId?.isAlphabetKeyboard ?: true
+        setGesturePreviewMode(isAlpha && isGestureHandlingEnabledByUser && isGestureTrailEnabled, isAlpha && isGestureHandlingEnabledByUser && isGestureFloatingPreviewTextEnabled)
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); installPreviewPlacerView() }
@@ -271,8 +316,9 @@ class MainKeyboardView @JvmOverloads constructor(
             mPopupKeysKeyboardCache[key] = popupKeysKeyboard
         }
 
-        val container = if (key.hasActionKeyPopups()) mPopupKeysKeyboardForActionContainer else mPopupKeysKeyboardContainer
-        val popupKeysKeyboardView = container.findViewById<PopupKeysKeyboardView>(R.id.popup_keys_keyboard_view)
+        val isAction = key.hasActionKeyPopups()
+        val container = if (isAction) mPopupKeysKeyboardForActionContainer else mPopupKeysKeyboardContainer
+        val popupKeysKeyboardView = if (isAction) mPopupKeysKeyboardForActionView else mPopupKeysKeyboardView
         popupKeysKeyboardView.setKeyboard(popupKeysKeyboard)
         container.measure(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
 
@@ -298,14 +344,15 @@ class MainKeyboardView @JvmOverloads constructor(
     }
 
     fun isShowingPopupKeysPanel(): Boolean = mPopupKeysPanel?.isShowingInParent == true
-    override fun onCancelPopupKeysPanel() { PointerTracker.dismissAllPopupKeysPanels() }
+    override fun onCancelPopupKeysPanel() {
+        PointerTracker.dismissAllPopupKeysPanels()
+        onDismissPopupKeysPanel()
+    }
     override fun onDismissPopupKeysPanel() {
-        if (isShowingPopupKeysPanel()) {
-            val panel = mPopupKeysPanel
-            mPopupKeysPanel = null
-            panel?.dismissInParent {
-                LatinIME.getInstance()?.requestInsetsUpdate()
-            }
+        val panel = mPopupKeysPanel ?: return
+        mPopupKeysPanel = null
+        panel.dismissInParent {
+            LatinIME.getInstance()?.requestInsetsUpdate()
         }
     }
 
@@ -328,7 +375,12 @@ class MainKeyboardView @JvmOverloads constructor(
         val index = event.actionIndex
         val id = event.getPointerId(index)
         val tracker = PointerTracker.getPointerTracker(id)
-        if (isShowingPopupKeysPanel() && !tracker.isShowingPopupKeysPanel() && PointerTracker.getActivePointerTrackerCount() == 1) return true
+        val action = event.actionMasked
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            if (isShowingPopupKeysPanel() && !tracker.isShowingPopupKeysPanel()) {
+                onCancelPopupKeysPanel()
+            }
+        }
         tracker.processMotionEvent(event, mKeyDetector)
         return true
     }
@@ -337,6 +389,12 @@ class MainKeyboardView @JvmOverloads constructor(
     fun cancelAllOngoingEvents() {
         mTimerHandler.cancelAllMessages()
         PointerTracker.setReleasedKeyGraphicsToAllKeys()
+        keyboard?.sortedKeys?.forEach { key ->
+            if (key.isPressed) {
+                key.onReleased()
+                invalidateKey(key)
+            }
+        }
         mGestureFloatingTextDrawingPreview.dismissGestureFloatingPreviewText()
         mSlidingKeyInputDrawingPreview.dismissSlidingKeyInputPreview()
         PointerTracker.dismissAllPopupKeysPanels()
@@ -348,6 +406,7 @@ class MainKeyboardView @JvmOverloads constructor(
         mPopupKeysPanel = null
         dismissAllKeyPreviews()
         PointerTracker.cancelAllPointerTrackers()
+        PointerTracker.releaseAllPointers()
     }
 
     fun closing() { cancelAllOngoingEvents(); mPopupKeysKeyboardCache.clear() }
@@ -395,8 +454,12 @@ class MainKeyboardView @JvmOverloads constructor(
         if (key.altCodeWhileTyping() && key.isEnabled) params.mAnimAlpha = Constants.Color.ALPHA_OPAQUE
         super.onDrawKeyTopVisuals(key, canvas, paint, params)
         if (key.code == Constants.CODE_SPACE) {
-            if (Settings.getValues().mIncognitoModeEnabled && mIncognitoIcon != null) drawIncognitoOnSpacebar(key, canvas)
-            if (mLanguageOnSpacebarFormatType != LanguageOnSpacebarUtils.FORMAT_TYPE_NONE) drawLanguageOnSpacebar(key, canvas, paint)
+            val isIncognito = (mSettingsValues ?: Settings.getValues()).mIncognitoModeEnabled && mIncognitoIcon != null
+            val showLanguage = mLanguageOnSpacebarFormatType != LanguageOnSpacebarUtils.FORMAT_TYPE_NONE
+            // with language text the incognito icon is placed next to it, so the text gets less room
+            val iconReserve = if (isIncognito && showLanguage) incognitoIconSize(key) + incognitoIconGap(key) else 0
+            val textWidth = if (showLanguage) drawLanguageOnSpacebar(key, canvas, paint, iconReserve) else 0f
+            if (isIncognito) drawIncognitoOnSpacebar(key, canvas, textWidth, iconReserve)
             if (key.isLongPressEnabled && mHasMultipleEnabledIMEsOrSubtypes) drawKeyPopupHint(key, canvas, paint, params)
         } else if (key.code == KeyCode.LANGUAGE_SWITCH) {
             drawKeyPopupHint(key, canvas, paint, params)
@@ -455,9 +518,10 @@ class MainKeyboardView @JvmOverloads constructor(
         return newLocales
     }
 
-    private fun drawLanguageOnSpacebar(key: Key, canvas: Canvas, paint: Paint) {
-        val kb = keyboard ?: return
-        val width = key.width; val height = key.height
+    /** Draws the language (or custom) text, leaving [iconReserve] px for the incognito icon. Returns the drawn text width, 0 if nothing was drawn. */
+    private fun drawLanguageOnSpacebar(key: Key, canvas: Canvas, paint: Paint, iconReserve: Int): Float {
+        val kb = keyboard ?: return 0f
+        val width = key.width - iconReserve; val height = key.height
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = mTypeface ?: Typeface.DEFAULT
         paint.textSize = mLanguageOnSpacebarTextSize
@@ -474,24 +538,39 @@ class MainKeyboardView @JvmOverloads constructor(
             val textWidth = TypefaceUtils.getStringWidth(spaceText, paint)
             paint.textScaleX = (width - mLanguageOnSpacebarHorizontalMargin * 2) / textWidth
         }
-        canvas.drawText(spaceText, width / 2f, baseline - descent, paint)
+        val drawnWidth = if (spaceText.isEmpty()) 0f else TypefaceUtils.getStringWidth(spaceText, paint)
+        canvas.drawText(spaceText, (key.width + iconReserve) / 2f, baseline - descent, paint)
         paint.clearShadowLayer()
         paint.textScaleX = 1.0f
+        return drawnWidth
     }
 
-    private fun drawIncognitoOnSpacebar(key: Key, canvas: Canvas) {
+    private fun incognitoIconSize(key: Key) = (key.height * 0.65f).toInt()
+    private fun incognitoIconGap(key: Key) = (incognitoIconSize(key) * 0.25f).toInt()
+
+    private fun drawIncognitoOnSpacebar(key: Key, canvas: Canvas, textWidth: Float, iconReserve: Int) {
         val width = key.width; val height = key.height
-        val iconSize = (height * 0.8f).toInt()
-        val iconY = (height - iconSize) / 2
-        var iconX = (width - iconSize) / 2
-        if (mLanguageOnSpacebarFormatType != LanguageOnSpacebarUtils.FORMAT_TYPE_NONE) iconX = width - iconSize - (width * 0.05f).toInt()
-        mIncognitoIcon?.alpha = 38
-        mIncognitoIcon?.setBounds(iconX, iconY, iconX + iconSize, iconY + iconSize)
-        mIncognitoIcon?.draw(canvas)
-        mIncognitoIcon?.alpha = 255
+        val icon = mIncognitoIcon ?: return
+        if (textWidth > 0f) {
+            // icon right before the language text, the pair is centered on the key
+            val iconSize = incognitoIconSize(key)
+            val iconX = ((width - textWidth - iconReserve) / 2f).toInt()
+            val iconY = (height - iconSize) / 2
+            icon.alpha = 255
+            icon.setBounds(iconX, iconY, iconX + iconSize, iconY + iconSize)
+        } else {
+            // no language text: centered indicator, drawn as strong as the language text would be (the color already carries its alpha)
+            val iconSize = incognitoIconSize(key)
+            val iconX = (width - iconSize) / 2
+            val iconY = (height - iconSize) / 2
+            icon.alpha = 255
+            icon.setBounds(iconX, iconY, iconX + iconSize, iconY + iconSize)
+        }
+        icon.draw(canvas)
+        icon.alpha = 255
     }
 
-    override fun deallocateMemory() { super.deallocateMemory(); mDrawingPreviewPlacerView.deallocateMemory() }
+    override fun deallocateMemory() { super.deallocateMemory(); dismissAllKeyPreviews(); mDrawingPreviewPlacerView.deallocateMemory() }
 
     companion object {
         private fun cancelAndStartAnimators(animatorToCancel: ObjectAnimator?, animatorToStart: ObjectAnimator?) {

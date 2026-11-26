@@ -6,7 +6,6 @@ package helium314.keyboard.latin.utils
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -31,6 +30,7 @@ import java.io.BufferedReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 
 /**
  * Service for proofreading text using Google's Gemini AI API or HuggingFace Inference API.
@@ -43,29 +43,9 @@ class ProofreadService(private val context: Context) {
         GEMINI, GROQ, OPENAI
     }
 
-    private val securePrefs: SharedPreferences by lazy {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            try {
-                val masterKey = MasterKey.Builder(context)
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                    .build()
-                EncryptedSharedPreferences.create(
-                    context,
-                    PREFS_NAME,
-                    masterKey,
-                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-                )
-            } catch (e: Exception) {
-                // Fallback to regular prefs if encryption fails
-                Log.w("ProofreadService", "Failed to create encrypted prefs, using regular prefs", e)
-                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            }
-        } else {
-            // API 21-22 doesn't support EncryptedSharedPreferences
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        }
-    }
+    // Creating EncryptedSharedPreferences is slow (Keystore + keyset decryption) and settings screens create
+    // many ProofreadService instances, so the encrypted prefs are created once per process and shared
+    private val securePrefs: SharedPreferences by lazy { getSecurePrefs(context) }
 
     fun getPrefs(): SharedPreferences = context.prefs()
 
@@ -99,6 +79,30 @@ class ProofreadService(private val context: Context) {
 
     fun hasApiKey(): Boolean = !getApiKey().isNullOrBlank()
 
+    fun getSecureSettings(): Map<String, Any?> = securePrefs.all
+
+    fun restoreSecureSettings(map: Map<String, Any?>) {
+        val editor = securePrefs.edit()
+        map.forEach { (key, value) ->
+            when (value) {
+                is String -> editor.putString(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Float -> editor.putFloat(key, value)
+                is Set<*> -> {
+                    @Suppress("UNCHECKED_CAST")
+                    editor.putStringSet(key, value as Set<String>)
+                }
+            }
+        }
+        editor.apply()
+    }
+
+    fun clearSecureSettings() {
+        securePrefs.edit().clear().apply()
+    }
+
     suspend fun fetchAvailableModels(provider: AIProvider): List<String> = withContext(Dispatchers.IO) {
         when (provider) {
             AIProvider.GEMINI -> fetchGeminiModels()
@@ -116,7 +120,7 @@ class ProofreadService(private val context: Context) {
                     it.contains("gemini-2", ignoreCase = true) ||
                     it.contains("gemini-1.5", ignoreCase = true)
                 }
-                voice.ifEmpty { listOf(DEFAULT_VOICE_GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-latest", "gemini-1.5-flash") }
+                voice.ifEmpty { listOf(DEFAULT_VOICE_GEMINI_MODEL, "gemini-2.5-flash", "gemini-flash-lite-latest") }
             }
             AIProvider.GROQ -> {
                 val all = fetchGroqModels()
@@ -333,8 +337,30 @@ class ProofreadService(private val context: Context) {
             helium314.keyboard.latin.settings.Defaults.PREF_CLOUD_AI_MAX_TOKENS
         )
 
-    fun setCloudMaxTokens(tokens: Int) {
-        context.prefs().edit().putInt(helium314.keyboard.latin.settings.Settings.PREF_CLOUD_AI_MAX_TOKENS, tokens).apply()
+    fun isOpenAiUseMaxCompletionTokens(): Boolean =
+        context.prefs().getBoolean(
+            helium314.keyboard.latin.settings.Settings.PREF_OPENAI_USE_MAX_COMPLETION_TOKENS,
+            helium314.keyboard.latin.settings.Defaults.PREF_OPENAI_USE_MAX_COMPLETION_TOKENS
+        )
+
+    fun setOpenAiUseMaxCompletionTokens(use: Boolean) {
+        context.prefs().edit().putBoolean(
+            helium314.keyboard.latin.settings.Settings.PREF_OPENAI_USE_MAX_COMPLETION_TOKENS,
+            use
+        ).apply()
+    }
+
+    fun isOpenAiOmitTemperature(): Boolean =
+        context.prefs().getBoolean(
+            helium314.keyboard.latin.settings.Settings.PREF_OPENAI_OMIT_TEMPERATURE,
+            helium314.keyboard.latin.settings.Defaults.PREF_OPENAI_OMIT_TEMPERATURE
+        )
+
+    fun setOpenAiOmitTemperature(omit: Boolean) {
+        context.prefs().edit().putBoolean(
+            helium314.keyboard.latin.settings.Settings.PREF_OPENAI_OMIT_TEMPERATURE,
+            omit
+        ).apply()
     }
 
 
@@ -595,57 +621,132 @@ class ProofreadService(private val context: Context) {
             )
         }
 
-        val url = URL(endpoint)
-        val connection = url.openConnection() as HttpURLConnection
-        if (allowInsecure && connection is javax.net.ssl.HttpsURLConnection) {
-            bypassSSLVerification(connection)
-        }
-
         return try {
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.setRequestProperty("User-Agent", "LeanType/1.0")
-            
-            connection.doOutput = true
-            connection.connectTimeout = 30000
-            connection.readTimeout = 60000
-
-            // Build OpenAI-compatible request body (works with Groq, OpenRouter, etc.)
             val messagesArray = JSONArray().apply {
                 put(JSONObject().apply {
                     put("role", "user")
                     put("content", prompt)
                 })
             }
-            
+
             val maxTokens = getCloudMaxTokens()
-            val requestBody = JSONObject().apply {
-                put("model", modelName)
-                put("messages", messagesArray)
+            var useMaxCompletion = shouldUseMaxCompletionTokens(modelName, isGroq)
+            var requestBody = buildOpenAiRequestBody(modelName, messagesArray, maxTokens, useMaxCompletion)
+
+            var (responseCode, responseText) = executeOpenAiRequest(endpoint, token, allowInsecure, requestBody)
+
+            // Auto-recovery fallback if the endpoint explicitly requires the alternate parameter
+            if (responseCode == 400) {
+                if (requestBody.has("temperature") && responseText.contains("temperature", ignoreCase = true) &&
+                        (responseText.contains("deprecated", ignoreCase = true) ||
+                         responseText.contains("not supported", ignoreCase = true) ||
+                         responseText.contains("unrecognized", ignoreCase = true) ||
+                         responseText.contains("extra_forbidden", ignoreCase = true) ||
+                         responseText.contains("invalid", ignoreCase = true))) {
+                    Log.i("ProofreadService", "Retrying without temperature parameter")
+                    requestBody.remove("temperature")
+                    val retryResult = executeOpenAiRequest(endpoint, token, allowInsecure, requestBody)
+                    responseCode = retryResult.first
+                    responseText = retryResult.second
+                }
+                if (responseCode == 400 && !useMaxCompletion && (responseText.contains("max_completion_tokens", ignoreCase = true) ||
+                        responseText.contains("max_tokens is not supported", ignoreCase = true))) {
+                    Log.i("ProofreadService", "Retrying with max_completion_tokens parameter")
+                    useMaxCompletion = true
+                    requestBody = buildOpenAiRequestBody(modelName, messagesArray, maxTokens, true)
+                    val retryResult = executeOpenAiRequest(endpoint, token, allowInsecure, requestBody)
+                    responseCode = retryResult.first
+                    responseText = retryResult.second
+                } else if (responseCode == 400 && useMaxCompletion && responseText.contains("max_tokens", ignoreCase = true) &&
+                        responseText.contains("unrecognized", ignoreCase = true)) {
+                    Log.i("ProofreadService", "Retrying with legacy max_tokens parameter")
+                    useMaxCompletion = false
+                    requestBody = buildOpenAiRequestBody(modelName, messagesArray, maxTokens, false)
+                    val retryResult = executeOpenAiRequest(endpoint, token, allowInsecure, requestBody)
+                    responseCode = retryResult.first
+                    responseText = retryResult.second
+                }
+            }
+
+            if (responseCode == HttpURLConnection.HTTP_OK) {
+                parseOpenAIResponse(responseText, showThinking)
+            } else if (responseCode == 429) {
+                Result.failure(ProofreadException(context.getString(R.string.api_error_rate_limit)))
+            } else if (responseCode == HttpURLConnection.HTTP_UNAVAILABLE) {
+                Result.failure(ProofreadException(context.getString(R.string.api_error_service_unavailable)))
+            } else {
+                Result.failure(ProofreadException("API error ($responseCode): $responseText"))
+            }
+        } catch (e: Exception) {
+            Log.e("ProofreadService", "Request failed", e)
+            Result.failure(ProofreadException("Request failed: ${e.message}"))
+        }
+    }
+
+    private fun isReasoningOrNewerModel(model: String): Boolean {
+        val m = model.lowercase(Locale.US)
+        return m.startsWith("o1") || m.startsWith("o3") || m.contains("gpt-5") || m.contains("gpt-6") ||
+                m.contains("reasoner") || m.contains("reasoning") ||
+                m.contains("claude-haiku-5") || m.contains("claude-3-7") || m.contains("claude-4")
+    }
+
+    private fun shouldUseMaxCompletionTokens(modelName: String, isGroq: Boolean): Boolean {
+        if (isGroq) return false
+        return isOpenAiUseMaxCompletionTokens() || isReasoningOrNewerModel(modelName)
+    }
+
+    private fun buildOpenAiRequestBody(
+        modelName: String,
+        messagesArray: JSONArray,
+        maxTokens: Int,
+        useMaxCompletionTokens: Boolean
+    ): JSONObject {
+        return JSONObject().apply {
+            put("model", modelName)
+            put("messages", messagesArray)
+            val isReasoning = isReasoningOrNewerModel(modelName)
+            if (!isReasoning && !isOpenAiOmitTemperature()) {
                 put("temperature", 0.1)
+            }
+            if (useMaxCompletionTokens) {
+                put("max_completion_tokens", maxTokens)
+            } else {
                 put("max_tokens", maxTokens)
             }
+        }
+    }
+
+    private fun executeOpenAiRequest(
+        endpoint: String,
+        token: String,
+        allowInsecure: Boolean,
+        requestBody: JSONObject
+    ): Pair<Int, String> {
+        val url = URL(endpoint)
+        val connection = url.openConnection() as HttpURLConnection
+        if (allowInsecure && connection is javax.net.ssl.HttpsURLConnection) {
+            bypassSSLVerification(connection)
+        }
+        try {
+            connection.requestMethod = "POST"
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.setRequestProperty("Authorization", "Bearer $token")
+            connection.setRequestProperty("User-Agent", "LeanType/1.0")
+            connection.doOutput = true
+            connection.connectTimeout = 30000
+            connection.readTimeout = 60000
 
             OutputStreamWriter(connection.outputStream).use { writer ->
                 writer.write(requestBody.toString())
             }
 
             val responseCode = connection.responseCode
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use(BufferedReader::readText)
-                parseOpenAIResponse(response, showThinking)
-            } else if (responseCode == 429) {
-                Result.failure(ProofreadException(context.getString(R.string.api_error_rate_limit)))
-            } else if (responseCode == HttpURLConnection.HTTP_UNAVAILABLE) {
-                Result.failure(ProofreadException(context.getString(R.string.api_error_service_unavailable)))
+            val body = if (responseCode == HttpURLConnection.HTTP_OK) {
+                connection.inputStream.bufferedReader().use(BufferedReader::readText)
             } else {
-                val errorBody = connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) ?: "Unknown error"
-                Result.failure(ProofreadException("API error ($responseCode): $errorBody"))
+                connection.errorStream?.bufferedReader()?.use(BufferedReader::readText) ?: "Unknown error"
             }
-        } catch (e: Exception) {
-            Log.e("ProofreadService", "Request failed", e)
-            Result.failure(ProofreadException("Request failed: ${e.message}"))
+            return Pair(responseCode, body)
         } finally {
             connection.disconnect()
         }
@@ -941,6 +1042,33 @@ class ProofreadService(private val context: Context) {
     class TranslateException(message: String) : Exception(message)
 
     companion object {
+        @Volatile
+        private var sharedSecurePrefs: SharedPreferences? = null
+
+        private fun getSecurePrefs(context: Context): SharedPreferences {
+            sharedSecurePrefs?.let { return it }
+            synchronized(this) {
+                sharedSecurePrefs?.let { return it }
+                return try {
+                    val appContext = context.applicationContext
+                    val masterKey = MasterKey.Builder(appContext)
+                        .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                        .build()
+                    EncryptedSharedPreferences.create(
+                        appContext,
+                        PREFS_NAME,
+                        masterKey,
+                        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
+                    ).also { sharedSecurePrefs = it }
+                } catch (e: Exception) {
+                    // Fallback to regular prefs if encryption fails (not cached, so the next instance retries)
+                    Log.w("ProofreadService", "Failed to create encrypted prefs, using regular prefs", e)
+                    context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                }
+            }
+        }
+
         private const val PREFS_NAME = "gemini_prefs"
         private const val KEY_API_KEY = "gemini_api_key"
         private const val KEY_MODEL_NAME = "gemini_model_name"
@@ -961,7 +1089,7 @@ class ProofreadService(private val context: Context) {
         private const val DEFAULT_TARGET_LANGUAGE = "keyboard"
         private const val DEFAULT_SOURCE_LANGUAGE = "auto"
         private const val DEFAULT_HF_MODEL = "gpt-4o-mini"
-        const val DEFAULT_VOICE_GEMINI_MODEL = "gemini-2.0-flash"
+        const val DEFAULT_VOICE_GEMINI_MODEL = "gemini-flash-latest"
         const val DEFAULT_VOICE_HF_MODEL = "whisper-1"
         
         val AVAILABLE_MODELS = listOf(

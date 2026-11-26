@@ -10,12 +10,13 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.calculator.CalculatorHistoryManager
 import helium314.keyboard.latin.calculator.MathEvaluator
 import helium314.keyboard.latin.common.ColorType
-import helium314.keyboard.latin.databinding.OtpSuggestionBinding
+import helium314.keyboard.latin.databinding.InlineSuggestionBinding
 import helium314.keyboard.latin.utils.ToolbarKey
 
 class MathSuggestionManager(private val latinIME: LatinIME) {
 
     private var mathSuggestionView: View? = null
+    private var cachedBinding: InlineSuggestionBinding? = null
     private var lastDismissedExpression: String? = null
     private val historyManager by lazy { CalculatorHistoryManager.getInstance(latinIME) }
 
@@ -31,8 +32,13 @@ class MathSuggestionManager(private val latinIME: LatinIME) {
         val match = MathEvaluator.evaluateInline(textBefore, historyManager.getLastAnswer()?.let { runCatching { java.math.BigDecimal(it) }.getOrNull() }) ?: return null
         if (match.expression == lastDismissedExpression) return null
 
-        val binding = OtpSuggestionBinding.inflate(LayoutInflater.from(latinIME), parent, false)
-        val textView = binding.otpSuggestionText
+        val binding = cachedBinding?.also { b ->
+            (b.root.parent as? ViewGroup)?.removeView(b.root)
+            b.root.isGone = false
+        } ?: InlineSuggestionBinding.inflate(LayoutInflater.from(latinIME), parent, false).also {
+            cachedBinding = it
+        }
+        val textView = binding.inlineSuggestionText
         latinIME.mSettings.getCustomTypeface()?.let { textView.typeface = it }
         
         textView.text = match.resultFormatted
@@ -51,9 +57,11 @@ class MathSuggestionManager(private val latinIME: LatinIME) {
             lastDismissedExpression = match.expression
         }
 
-        val closeButton = binding.otpSuggestionClose
+        val closeButton = binding.inlineSuggestionClose
         closeButton.setImageDrawable(latinIME.mKeyboardSwitcher.keyboard?.mIconsSet?.getIconDrawable(ToolbarKey.CLOSE_HISTORY.name.lowercase()))
         closeButton.setOnClickListener {
+            AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, it, HapticEvent.KEY_PRESS)
+            binding.root.isGone = true
             lastDismissedExpression = match.expression
             removeMathSuggestion()
         }
@@ -68,11 +76,8 @@ class MathSuggestionManager(private val latinIME: LatinIME) {
     }
 
     fun removeMathSuggestion() {
-        val view = mathSuggestionView ?: return
-        if (view.parent != null && !view.isGone) {
-            latinIME.setNeutralSuggestionStrip()
-            latinIME.mHandler.postResumeSuggestions(false)
-        }
-        view.isGone = true
+        mathSuggestionView?.isGone = true
+        mathSuggestionView = null
+        latinIME.removeExternalSuggestions()
     }
 }

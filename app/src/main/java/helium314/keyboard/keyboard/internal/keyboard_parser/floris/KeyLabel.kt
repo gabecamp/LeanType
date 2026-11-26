@@ -6,6 +6,7 @@ import helium314.keyboard.keyboard.internal.KeyboardCodesSet
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyData.Companion.replaceIconWithLabelIfNoDrawable
+import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.InputTypeUtils
 import helium314.keyboard.latin.utils.ToolbarKey
@@ -19,6 +20,8 @@ object KeyLabel {
     const val LANGUAGE_SWITCH = "language_switch"
     const val ACTION = "action"
     const val DELETE = "delete"
+    const val FORWARD_DELETE = "forward_delete"
+    const val DELETE_FORWARD = "delete_forward"
     const val SHIFT = "shift"
     const val NUMPAD = "numpad"
     const val SYMBOL = "symbol"
@@ -61,6 +64,7 @@ object KeyLabel {
         "currency_slot_6" -> CURRENCY5
         "enter" -> ACTION
         "half_space" -> ZWNJ
+        "delete_forward" -> FORWARD_DELETE
         else -> this
     }
 
@@ -98,6 +102,7 @@ object KeyLabel {
             SPACE -> getSpaceLabel(params)
             ACTION -> "${getActionKeyLabel(params)}|${getActionKeyCode(params)}"
             DELETE -> "!icon/delete_key|!code/key_delete"
+            FORWARD_DELETE, DELETE_FORWARD -> "!icon/${KeyboardIconsSet.NAME_FORWARD_DELETE_KEY}|!code/key_forward_delete"
             SHIFT -> "${getShiftLabel(params)}|!code/key_shift"
             COM -> params.mLocaleKeyboardInfos.tlds.first()
             LANGUAGE_SWITCH -> "!icon/language_switch_key|!code/key_language_switch"
@@ -111,6 +116,15 @@ object KeyLabel {
             CTRL, ALT, FN, META, ESCAPE -> label.uppercase(Locale.US)
             TAB -> "!icon/tab_key|!code/${KeyCode.TAB}"
             TIMESTAMP -> "⌚"
+            "Cut" -> params.mContext?.getString(android.R.string.cut) ?: label
+            "Copy" -> params.mContext?.getString(android.R.string.copy) ?: label
+            "Paste" -> params.mContext?.getString(android.R.string.paste) ?: label
+            "Select all" -> params.mContext?.getString(android.R.string.selectAll) ?: label
+            "Undo" -> params.mContext?.getString(R.string.undo) ?: label
+            "Redo" -> params.mContext?.getString(R.string.redo) ?: label
+            "Select" -> params.mContext?.getString(helium314.keyboard.latin.R.string.label_select) ?: label
+            "All" -> params.mContext?.getString(helium314.keyboard.latin.R.string.label_all) ?: label
+            "Word" -> params.mContext?.getString(helium314.keyboard.latin.R.string.label_word) ?: label
             else -> {
                 if (label.startsWith("layout_")) {
                     label.substringAfter("layout_")

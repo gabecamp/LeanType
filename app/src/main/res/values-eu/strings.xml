@@ -4,12 +4,10 @@
     modified
     SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
 --><resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
-    <string name="use_contacts_dict">"Bilatu kontaktu-izenak"</string>
     <string name="vibrate_on_keypress">"Egin dar-dar sakatzean"</string>
     <string name="sound_on_keypress">"Soinua teklak sakatzean"</string>
     <string name="popup_on_keypress">Handitu tekla sakatzean</string>
     <string name="settings_screen_preferences">"Hobespenak"</string>
-    <string name="settings_screen_gesture">Keinu-idazketa</string>
     <string name="settings_screen_correction">"Testu-zuzenketa"</string>
     <string name="settings_screen_advanced">"Aurreratuak"</string>
     <string name="settings_screen_theme">"Gaia"</string>
@@ -18,7 +16,6 @@
     <string name="show_language_switch_key">"Hizkuntza aldatzeko tekla"</string>
     <string name="abbreviation_unit_milliseconds">"%s ms"</string>
     <string name="settings_system_default">Sistemak lehenetsitakoa</string>
-    <string name="use_contacts_dict_summary">Erabili kontaktuen izenak iradokizunak eta zuzenketak egiteko</string>
     <string name="use_personalized_dicts">"Iradokizun pertsonalizatuak"</string>
     <string name="use_double_space_period">Zuriunearen sakatze bikoitzaren tartea</string>
     <string name="use_double_space_period_summary">"Zuriune-tekla bi aldiz sakatuta, puntua eta zuriunea txertatzen dira"</string>
@@ -32,7 +29,6 @@
     <string name="prefs_block_potentially_offensive_summary">"Ez iradoki iraingarria izan daitekeen hitzik"</string>
     <string name="autocorrect">"Zuzenketa automatikoa"</string>
     <string name="auto_correction_summary">Zuriuneak eta puntuak automatikoki zuzentzeko gaizki idatzitako hitzak</string>
-    <string name="auto_correction_threshold_mode_off">"Desaktibatu"</string>
     <string name="auto_correction_threshold_mode_modest">"Zuhurra"</string>
     <string name="auto_correction_threshold_mode_aggressive">Ausarta</string>
     <string name="auto_correction_threshold_mode_very_aggressive">Oso ausarta</string>
@@ -54,7 +50,6 @@
     <string name="subtype_no_language">"Ez dago hizkuntzarik"</string>
     <string name="subtype_emoji">"Emojiak"</string>
     <string name="add">"Gehitu"</string>
-    <string name="remove">"Kendu"</string>
     <string name="save">"Gorde"</string>
     <string name="subtype_locale">"Hizkuntza"</string>
     <string name="keyboard_layout_set">"Diseinua"</string>
@@ -65,7 +60,6 @@
     <string name="prefs_enable_emoji_alt_physical_key_summary">"Teklatu fisikoko Alt tekla sakatuta emojiak agertzen dira"</string>
     <string name="button_default">"Lehenetsia"</string>
     <string name="setup_welcome_title">Ongi etorri %s aplikaziora</string>
-    <string name="setup_welcome_additional_description">Keinu-idazketarekin</string>
     <string name="setup_start_action">"Hasi erabiltzen"</string>
     <string name="setup_steps_title">%s konfiguratzen</string>
     <string name="setup_step1_title">%s gaitu</string>
@@ -77,8 +71,6 @@
     <string name="setup_step3_title">"Dena prest duzu!"</string>
     <string name="setup_step3_instruction">Gogokoen dituzun aplikazioetan idatz dezakezu dagoeneko %s erabilita.</string>
     <string name="setup_finish_action">"Amaituta"</string>
-    <string name="show_setup_wizard_icon">"Erakutsi aplikazioaren ikonoa"</string>
-    <string name="show_setup_wizard_icon_summary">Bistaratu aplikazioaren ikonoa panelean</string>
     <string name="dictionary_category_title">"Hiztegi gehigarriak"</string>
     <string name="dictionary_available">"Hiztegia erabilgarri"</string>
     <string name="settings">"Ezarpenak"</string>
@@ -90,12 +82,10 @@
     <string name="user_dict_settings_add_shortcut_hint">"Aukerako lasterbidea"</string>
     <string name="user_dict_settings_edit_dialog_title">"Editatu hitza"</string>
     <string name="user_dict_settings_all_languages">"Hizkuntza guztietan"</string>
-    <string name="user_dict_settings_more_languages">"Hizkuntza gehiago…"</string>
     <string name="settings_category_clipboard_history">Arbelaren historia</string>
     <string name="settings_category_correction">Zuzenketak</string>
     <string name="settings_category_suggestions">Iradokizunak</string>
     <string name="settings_category_experimental">Esperimentala</string>
-    <string name="settings_category_miscellaneous">Denetarikoa</string>
     <string name="settings_no_limit">Mugarik ez</string>
     <string name="abbreviation_unit_minutes">%sminutu</string>
     <string name="number_row_summary">Erakutsi beti zenbakien errenkada</string>
@@ -112,11 +102,10 @@
     <string name="autospace_after_punctuation">Zuriunea puntuazioen ondoren</string>
     <string name="incognito">Behartu ezkutuko modua</string>
     <string name="subtype_akkhor_bn_BD">%s (Akkhor hizkuntza)</string>
-    <string name="settings_category_input">Sarrera</string>
     <string name="key_borders">Teklen ertzak</string>
     <string name="day_night_mode">Egun/gau modu automatikoa</string>
     <string name="day_night_mode_summary">Itxurak sistemaren ezarpenei jarraituko die</string>
-    <string name="ime_settings">LeanType ezarpenak</string>
+    <string name="ime_settings">LeanType</string>
     <string name="settings_category_additional_keys">Tekla gehigarriak</string>
     <string name="android_spell_checker_settings">LeanType ortografia zuzentzailearen ezarpenak</string>
     <string name="show_emoji_key">Emoji tekla</string>
@@ -236,17 +225,13 @@
     <string name="day_or_night_image">Irudia eguneko edo gaueko moduan ezarri nahi duzu?</string>
     <string name="day_or_night_day">Eguna</string>
     <string name="day_or_night_night">Gaua</string>
-    <string name="setup_step3_action">Konfiguratu teklatua</string>
     <string name="replace_dictionary">Ordeztu hiztegia</string>
-    <string name="remove_dictionary_message">Erabiltzaileak gehitutako \"%s\" hiztegia benetan kendu?</string>
-    <string name="no_dictionary_dont_show_again_button">Ez erakutsi berriro</string>
     <string name="dictionary_link_text">hemen</string>
     <string name="available_dictionary_experimental">%s (esperimentala)</string>
     <string name="dictionary_file_error">Errorea: hautatutako fitxategia ez da baliozko hiztegi-fitxategi bat</string>
     <string name="dictionary_file_wrong_script">Errorea: script-a ez da bateragarria teklatu honekin</string>
     <string name="dictionary_load_error">Errore bat gertatu da hiztegi-fitxategia kargatzean</string>
     <string name="user_dict_word_already_present">Hitz hau %s erabiltzailearen hiztegian dago jada. Mesedez, idatzi beste bat.</string>
-    <string name="user_dict_add_word_button">Gehitu hitz bat</string>
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Borobildua</string>
     <string name="theme_colors">Koloreak</string>
     <string name="theme_colors_night">Koloreak (gauekoak)</string>
@@ -312,7 +297,6 @@
     <string name="pinned_toolbar_keys">Hautatu ainguratu beharreko tresna-barrako teklak</string>
     <string name="quick_pin_toolbar_keys">Ainguratu tresna-barrako tekla luze sakatzean</string>
     <string name="auto_hide_toolbar">Ezkutatu automatikoki tresna-barra</string>
-    <string name="auto_show_toolbar">Erakutsi automatikoki tresna-barra</string>
     <string name="auto_show_toolbar_summary">Erakutsi tresna-barra sarrera hastean edo testua hautatzean</string>
     <string name="quick_pin_toolbar_keys_summary">Honek ainguratuta ez dauden tresna-barrako teklak sakatu luzeko beste ekintza batzuk desgaituko ditu</string>
     <string name="settings_screen_toolbar">Tresna-barra</string>
@@ -390,7 +374,6 @@
     <string name="number_row_hints">Erakutsi zenbaki-errenkadako argibideak</string>
     <string name="locales_with_dict">Hiztegiak dituzten hizkuntzak</string>
     <string name="show_tld_popup_keys">Erakutsi TLD popup teklak</string>
-    <string name="custom_subtype">Azpimota pertsonalizatua</string>
     <string name="show_tld_popup_keys_summary">URLak eta helbide elektronikoak idaztean, periodoen teklen popupak lehen mailako domeinuekin ordeztu</string>
     <string name="layout_number_row_basic" tools:keep="@string/layout_number_row_basic">Zenbakien errenkada (oinarrizkoa)</string>
     <string name="subtype_baishakhi_bn_IN">%s (Baishakhi)</string>
@@ -431,13 +414,11 @@
     <string name="landscape">Horizontala</string>
     <string name="label_zwj_key" tools:keep="@string/label_zwj_key">Zero zabalerako karakterea</string>
     <string name="customize_toolbar_key_code_reset_message">Benetan garbitu nahi duzu pertsonalizatutako tekla kodeak?</string>
-    <string name="prefs_language_swipe_distance">Aldatu hizkuntza lerratzeko distantzia</string>
+    <string name="prefs_language_swipe_distance">Arrastatze horizontalaren atalasea</string>
     <string name="toolbar_mode">Tresna-barra modua</string>
     <string name="space_swipe_hide_keyboard_entry">Ezkutatu teklatua</string>
     <string name="suggest_punctuation">Puntuazio iradokizunak</string>
     <string name="suggest_punctuation_summary">Erakutsi puntuazioa beste iradokizunik ez dagoenean</string>
-    <string name="about_wiki_link">Joan Wikira</string>
-    <string name="about_wiki_link_description">Edozein erabiltzailek hobetu dezake Wikia!</string>
     <string name="popup_order_and_hint_source">Popup teklen ordena eta iturria</string>
     <string name="inline_emoji_search">Sareko emojien bilaketa</string>
     <string name="inline_emoji_search_summary">Iradoki emojiak bakarrik hitz baten aurretik bi puntu daudenean</string>
@@ -450,5 +431,4 @@
     <string name="subtype_khipro_bn">%s (Khipro)</string>
     <string name="layout_emoji_bottom_row_with_action" tools:keep="@string/layout_emoji_bottom_row_with_action">Emojien beheko errenkada ekintza-teklarekin</string>
     <string name="layout_clip_bottom_row_with_action" tools:keep="@string/layout_clip_bottom_row_with_action">Arbelaren beheko errenkada ekintza-teklarekin</string>
-    <string name="prefs_bottom_row_scale">Beheko lerroaren eskala</string>
 </resources>

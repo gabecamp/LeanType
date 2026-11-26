@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
+import helium314.keyboard.event.HapticEvent
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.settings.Defaults
@@ -34,6 +35,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.POPUP_KEYS_MAIN
 import helium314.keyboard.keyboard.internal.keyboard_parser.POPUP_KEYS_MORE
 import helium314.keyboard.keyboard.internal.keyboard_parser.POPUP_KEYS_NORMAL
 import helium314.keyboard.keyboard.internal.keyboard_parser.morePopupKeysResId
+import helium314.keyboard.settings.fineTuneExpanded
 import helium314.keyboard.settings.NextScreenIcon
 import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.Setting
@@ -42,69 +44,106 @@ import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.settings.SettingsWithoutKey
 import helium314.keyboard.settings.Theme
 import helium314.keyboard.settings.initPreview
+import helium314.keyboard.settings.preferences.ExpandablePreference
 import helium314.keyboard.settings.preferences.ListPreference
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.SliderPreference
 import helium314.keyboard.settings.preferences.SwitchPreference
+import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.core.content.edit
+import helium314.keyboard.latin.common.splitOnWhitespace
+import helium314.keyboard.latin.utils.checkTimestampFormat
+import helium314.keyboard.settings.dialogs.TextInputDialog
+import helium314.keyboard.settings.preferences.TextInputPreference
 import helium314.keyboard.settings.previewDark
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.math.roundToInt
 
 @Composable
 fun PreferencesScreen(
     onClickBack: () -> Unit,
 ) {
-    val prefs = LocalContext.current.prefs()
-    val b = (LocalContext.current.getActivity() as? SettingsActivity)?.prefChanged?.collectAsState()
-    if ((b?.value ?: 0) < 0)
-        Log.v("irrelevant", "stupid way to trigger recomposition on preference change")
+    val ctx = LocalContext.current
+    val prefs = ctx.prefs()
+    val activity = ctx.getActivity() as? SettingsActivity
+    val prefChanged = (activity?.prefChanged ?: MutableStateFlow(0)).collectAsState()
+
+    val hasVibrator = AudioAndHapticFeedbackManager.getInstance().hasVibrator()
+    val vibrateOn = hasVibrator && prefs.getBoolean(Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON)
+    val hasAmplitude = AudioAndHapticFeedbackManager.getInstance().hasAmplitudeControl()
+    val showNumberRow = prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW)
+    val showNumberRowInSymbols = prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS, Defaults.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS)
+    val showHints = prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)
     val clipboardHistoryEnabled = prefs.getBoolean(Settings.PREF_ENABLE_CLIPBOARD_HISTORY, Defaults.PREF_ENABLE_CLIPBOARD_HISTORY)
-    val items = listOf(
-        R.string.settings_category_input,
-        Settings.PREF_KEY_LONGPRESS_TIMEOUT,
-        Settings.PREF_MORE_POPUP_KEYS,
-        Settings.PREF_EMOJI_SKIN_TONE,
-        Settings.PREF_SHOW_EMOJI_KEY,
-        if (AudioAndHapticFeedbackManager.getInstance().hasVibrator())
-            Settings.PREF_VIBRATE_ON else null,
-        if (prefs.getBoolean(Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON))
-            Settings.PREF_VIBRATION_DURATION_SETTINGS else null,
-        if (prefs.getBoolean(Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON) && AudioAndHapticFeedbackManager.getInstance().hasAmplitudeControl())
-            Settings.PREF_VIBRATION_AMPLITUDE_SETTINGS else null,
-        if (prefs.getBoolean(Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON))
-            Settings.PREF_VIBRATE_IN_DND_MODE else null,
 
-        R.string.settings_category_additional_keys,
-        Settings.PREF_SHOW_NUMBER_ROW,
-        if (SubtypeSettings.getEnabledSubtypes(true).any { it.locale().language in localesWithLocalizedNumberRow })
-            Settings.PREF_LOCALIZED_NUMBER_ROW else null,
-        if (prefs.getBoolean(Settings.PREF_SHOW_HINTS, Defaults.PREF_SHOW_HINTS)
-            && prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW))
-            Settings.PREF_SHOW_NUMBER_ROW_HINTS else null,
-        if (!prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW))
-            Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS else null,
-        if (!prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW)
-            && prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS, Defaults.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS))
-            Settings.PREF_COMPACT_NUMBER_ROW_IN_SYMBOLS else null,
-        Settings.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD,
-        Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY,
-        Settings.PREF_LANGUAGE_SWITCH_KEY,
-        Settings.PREF_SPACE_TO_CHANGE_LANG,
-        Settings.PREF_DIRECT_IME_SWITCH_TARGET,
-        Settings.PREF_REMOVE_REDUNDANT_POPUPS,
+    val fineTuneHapticsExpanded = fineTuneExpanded(prefs, Settings.PREF_EXPAND_FINE_TUNE_HAPTICS, Defaults.PREF_EXPAND_FINE_TUNE_HAPTICS)
+    val fineTuneAdditionalKeysExpanded = fineTuneExpanded(prefs, Settings.PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS, Defaults.PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS)
+    val fineTuneClipboardExpanded = fineTuneExpanded(prefs, Settings.PREF_EXPAND_FINE_TUNE_CLIPBOARD, Defaults.PREF_EXPAND_FINE_TUNE_CLIPBOARD)
 
-        R.string.settings_category_app_profiles,
-        SettingsWithoutKey.APP_QUIRKS,
-        Settings.PREF_SAVE_SUBTYPE_PER_APP,
+    val items = remember(
+        hasVibrator, vibrateOn, hasAmplitude, showNumberRow, showNumberRowInSymbols, showHints, clipboardHistoryEnabled,
+        fineTuneHapticsExpanded, fineTuneAdditionalKeysExpanded, fineTuneClipboardExpanded, prefChanged.value
+    ) {
+        listOf(
+            // Input & Haptics
+            R.string.settings_category_input_sound_vibration,
+            Settings.PREF_KEY_LONGPRESS_TIMEOUT,
+            Settings.PREF_EMOJI_SKIN_TONE,
+            Settings.PREF_SHOW_EMOJI_KEY,
+            SettingsWithoutKey.KEYPRESS_AUDIO,
+            if (hasVibrator) Settings.PREF_VIBRATE_ON else null,
+            if (vibrateOn) Settings.PREF_VIBRATION_DURATION_SETTINGS else null,
+            if (vibrateOn) Settings.PREF_EXPAND_FINE_TUNE_HAPTICS else null,
+            if (vibrateOn && fineTuneHapticsExpanded) Settings.PREF_HAPTIC_ENGINE else null,
+            if (vibrateOn && fineTuneHapticsExpanded && hasAmplitude)
+                Settings.PREF_VIBRATION_AMPLITUDE_SETTINGS else null,
+            if (vibrateOn && fineTuneHapticsExpanded) Settings.PREF_VIBRATE_IN_DND_MODE else null,
 
-        R.string.settings_category_window_modes,
-        Settings.PREF_REMEMBER_FLOATING_KEYBOARD,
-        Settings.PREF_PERSIST_TEXT_EDIT_MODE,
+            // Additional keys
+            R.string.settings_category_additional_keys,
+            Settings.PREF_SHOW_NUMBER_ROW,
+            Settings.PREF_SHOW_LANGUAGE_SWITCH_KEY,
+            Settings.PREF_SPACE_TO_CHANGE_LANG,
+            Settings.PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS,
+            if (fineTuneAdditionalKeysExpanded && SubtypeSettings.getEnabledSubtypes(true).any { it.locale().language in localesWithLocalizedNumberRow })
+                Settings.PREF_LOCALIZED_NUMBER_ROW else null,
+            if (fineTuneAdditionalKeysExpanded && SubtypeSettings.getEnabledSubtypes(true).any { it.locale().language in localesWithLocalizedNumberRow })
+                Settings.PREF_LOCALIZED_NUMBERS_IN_POPUPS else null,
+            if (fineTuneAdditionalKeysExpanded && showHints && showNumberRow)
+                Settings.PREF_SHOW_NUMBER_ROW_HINTS else null,
+            if (fineTuneAdditionalKeysExpanded && !showNumberRow)
+                Settings.PREF_SHOW_NUMBER_ROW_IN_SYMBOLS else null,
+            if (fineTuneAdditionalKeysExpanded && !showNumberRow && showNumberRowInSymbols)
+                Settings.PREF_COMPACT_NUMBER_ROW_IN_SYMBOLS else null,
+            if (fineTuneAdditionalKeysExpanded) Settings.PREFS_LONG_PRESS_SYMBOLS_FOR_NUMPAD else null,
+            if (fineTuneAdditionalKeysExpanded) Settings.PREF_LANGUAGE_SWITCH_KEY else null,
+            if (fineTuneAdditionalKeysExpanded) Settings.PREF_DIRECT_IME_SWITCH_TARGET else null,
+            if (fineTuneAdditionalKeysExpanded) Settings.PREF_REMOVE_REDUNDANT_POPUPS else null,
+            if (fineTuneAdditionalKeysExpanded) Settings.PREF_MORE_POPUP_KEYS else null,
+            if (fineTuneAdditionalKeysExpanded) Settings.PREF_CUSTOM_CURRENCY_KEY else null,
+            if (fineTuneAdditionalKeysExpanded) Settings.PREF_TIMESTAMP_FORMAT else null,
 
-        R.string.settings_category_clipboard_history,
-        Settings.PREF_ENABLE_CLIPBOARD_HISTORY,
-        if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME else null,
-        if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST else null,
-        if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_FOLD_PINNED else null,
-    )
+            // Window modes
+            R.string.settings_category_window_modes,
+            Settings.PREF_REMEMBER_FLOATING_KEYBOARD,
+            Settings.PREF_FLOATING_KEYBOARD_LANDSCAPE,
+            Settings.PREF_PERSIST_TEXT_EDIT_MODE,
+
+            // Clipboard history
+            R.string.settings_category_clipboard_history,
+            Settings.PREF_ENABLE_CLIPBOARD_HISTORY,
+            if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME else null,
+            if (clipboardHistoryEnabled) Settings.PREF_CLIPBOARD_SKIP_SENSITIVE else null,
+            if (clipboardHistoryEnabled) Settings.PREF_EXPAND_FINE_TUNE_CLIPBOARD else null,
+            if (clipboardHistoryEnabled && fineTuneClipboardExpanded)
+                Settings.PREF_CLIPBOARD_HISTORY_PINNED_FIRST else null,
+            if (clipboardHistoryEnabled && fineTuneClipboardExpanded)
+                Settings.PREF_CLIPBOARD_FOLD_PINNED else null,
+            if (clipboardHistoryEnabled && fineTuneClipboardExpanded)
+                Settings.PREF_CLIPBOARD_FONT_SCALE else null,
+        )
+    }
     SearchSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_preferences),
@@ -113,6 +152,29 @@ fun PreferencesScreen(
 }
 
 fun createPreferencesSettings(context: Context) = listOf(
+    Setting(context, Settings.PREF_CUSTOM_CURRENCY_KEY, R.string.customize_currencies) { setting ->
+        var showDialog by rememberSaveable { mutableStateOf(false) }
+        Preference(
+            name = setting.title,
+            onClick = { showDialog = true }
+        )
+        if (showDialog) {
+            val prefs = LocalContext.current.prefs()
+            TextInputDialog(
+                onDismissRequest = { showDialog = false },
+                textInputLabel = { Text(stringResource(R.string.customize_currencies_detail)) },
+                initialText = prefs.getString(setting.key, Defaults.PREF_CUSTOM_CURRENCY_KEY) ?: Defaults.PREF_CUSTOM_CURRENCY_KEY,
+                onConfirmed = { prefs.edit { putString(setting.key, it) }; KeyboardLayoutSet.onSystemLocaleChanged() },
+                title = { Text(stringResource(R.string.customize_currencies)) },
+                neutralButtonText = if (prefs.contains(setting.key)) stringResource(R.string.button_default) else null,
+                onNeutral = { prefs.edit { remove(setting.key)}; KeyboardLayoutSet.onSystemLocaleChanged() },
+                checkTextValid = { text -> text.splitOnWhitespace().none { it.length > 8 } }
+            )
+        }
+    },
+    Setting(context, Settings.PREF_TIMESTAMP_FORMAT, R.string.timestamp_format_title) { setting ->
+        TextInputPreference(setting, Defaults.PREF_TIMESTAMP_FORMAT) { checkTimestampFormat(it) }
+    },
     Setting(context, Settings.PREF_KEY_LONGPRESS_TIMEOUT, R.string.prefs_key_longpress_timeout_settings) { setting ->
         SliderPreference(
             name = setting.title,
@@ -139,14 +201,11 @@ fun createPreferencesSettings(context: Context) = listOf(
         )
         ListPreference(setting, items, Defaults.PREF_EMOJI_SKIN_TONE) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
-    Setting(context, Settings.PREF_SAVE_SUBTYPE_PER_APP, R.string.save_subtype_per_app) {
-        SwitchPreference(it, Defaults.PREF_SAVE_SUBTYPE_PER_APP)
-    },
-    Setting(context, SettingsWithoutKey.APP_QUIRKS, R.string.app_quirks_title) {
+    Setting(context, SettingsWithoutKey.KEYPRESS_AUDIO, R.string.sound_packs_title, R.string.sound_on_keypress) {
         Preference(
-            name = stringResource(R.string.app_quirks_title),
-            description = stringResource(R.string.app_quirks_summary),
-            onClick = { SettingsDestination.navigateTo(SettingsDestination.AppQuirks) }
+            name = it.title,
+            description = it.description,
+            onClick = { SettingsDestination.navigateTo(SettingsDestination.Sound) }
         ) { NextScreenIcon() }
     },
     Setting(context, Settings.PREF_VIBRATE_ON, R.string.vibrate_on_keypress) {
@@ -154,9 +213,6 @@ fun createPreferencesSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_VIBRATE_IN_DND_MODE, R.string.vibrate_in_dnd_mode) {
         SwitchPreference(it, Defaults.PREF_VIBRATE_IN_DND_MODE)
-    },
-    Setting(context, Settings.PREF_SOUND_ON, R.string.sound_on_keypress) {
-        SwitchPreference(it, Defaults.PREF_SOUND_ON)
     },
     Setting(context, Settings.PREF_SHOW_NUMBER_ROW, R.string.number_row, R.string.number_row_summary) {
         SwitchPreference(it, Defaults.PREF_SHOW_NUMBER_ROW) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
@@ -169,6 +225,12 @@ fun createPreferencesSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_LOCALIZED_NUMBER_ROW, R.string.localized_number_row, R.string.localized_number_row_summary) {
         SwitchPreference(it, Defaults.PREF_LOCALIZED_NUMBER_ROW) {
+            KeyboardLayoutSet.onSystemLocaleChanged()
+            KeyboardSwitcher.getInstance().reloadKeyboard()
+        }
+    },
+    Setting(context, Settings.PREF_LOCALIZED_NUMBERS_IN_POPUPS, R.string.localized_numbers_in_popups, R.string.localized_numbers_in_popups_summary) {
+        SwitchPreference(it, Defaults.PREF_LOCALIZED_NUMBERS_IN_POPUPS) {
             KeyboardLayoutSet.onSystemLocaleChanged()
             KeyboardSwitcher.getInstance().reloadKeyboard()
         }
@@ -224,6 +286,17 @@ fun createPreferencesSettings(context: Context) = listOf(
             }
         })
     },
+    Setting(context, Settings.PREF_FLOATING_KEYBOARD_LANDSCAPE, R.string.floating_keyboard_landscape_title, R.string.floating_keyboard_landscape_summary) {
+        SwitchPreference(it, Defaults.PREF_FLOATING_KEYBOARD_LANDSCAPE, onCheckedChange = { enabled ->
+            if (!enabled) {
+                LatinIME.getInstance()?.floatingKeyboardManager?.let { fkm ->
+                    if (fkm.isAutoLandscapeFloating) {
+                        fkm.hide(showDockedKeyboard = true)
+                    }
+                }
+            }
+        })
+    },
     Setting(context, Settings.PREF_PERSIST_TEXT_EDIT_MODE, R.string.persist_text_edit_mode_title, R.string.persist_text_edit_mode_summary) {
         SwitchPreference(it, Defaults.PREF_PERSIST_TEXT_EDIT_MODE)
     },
@@ -232,6 +305,10 @@ fun createPreferencesSettings(context: Context) = listOf(
     {
         val ctx = LocalContext.current
         SwitchPreference(it, Defaults.PREF_ENABLE_CLIPBOARD_HISTORY) { ClipboardDao.getInstance(ctx)?.clearNonPinned() }
+    },
+    Setting(context, Settings.PREF_CLIPBOARD_SKIP_SENSITIVE,
+        R.string.clipboard_skip_sensitive, R.string.clipboard_skip_sensitive_summary) {
+        SwitchPreference(it, Defaults.PREF_CLIPBOARD_SKIP_SENSITIVE)
     },
     Setting(context, Settings.PREF_CLIPBOARD_HISTORY_RETENTION_TIME, R.string.clipboard_history_retention_time) { setting ->
         val ctx = LocalContext.current
@@ -251,6 +328,25 @@ fun createPreferencesSettings(context: Context) = listOf(
     },
     Setting(context, Settings.PREF_CLIPBOARD_FOLD_PINNED, R.string.clipboard_fold_pinned) {
         SwitchPreference(it, Defaults.PREF_CLIPBOARD_FOLD_PINNED)
+    },
+    Setting(context, Settings.PREF_CLIPBOARD_FONT_SCALE, R.string.clipboard_font_scale) { def ->
+        SliderPreference(
+            name = def.title,
+            key = def.key,
+            default = Defaults.PREF_CLIPBOARD_FONT_SCALE,
+            range = 0.5f..1.5f,
+            description = { "${(100 * it).roundToInt()}%" }
+        )
+    },
+    Setting(context, Settings.PREF_HAPTIC_ENGINE, R.string.prefs_haptic_engine) { setting ->
+        val items = listOf(
+            stringResource(R.string.haptic_engine_system) to Settings.HAPTIC_ENGINE_SYSTEM,
+            stringResource(R.string.haptic_engine_primitives) to Settings.HAPTIC_ENGINE_PRIMITIVES,
+            stringResource(R.string.haptic_engine_oneshot) to Settings.HAPTIC_ENGINE_ONESHOT,
+        )
+        ListPreference(setting, items, Defaults.PREF_HAPTIC_ENGINE) {
+            AudioAndHapticFeedbackManager.getInstance().performHapticFeedback(null, HapticEvent.KEY_PRESS)
+        }
     },
     Setting(context, Settings.PREF_VIBRATION_DURATION_SETTINGS, R.string.prefs_keypress_vibration_duration_settings) { setting ->
         SliderPreference(
@@ -281,7 +377,22 @@ fun createPreferencesSettings(context: Context) = listOf(
                 AudioAndHapticFeedbackManager.getInstance().vibrate(safeDuration.toLong(), it.toInt())
             } }
         )
-    }
+    },
+    Setting(context, Settings.PREF_EXPAND_FINE_TUNE_HAPTICS,
+        R.string.fine_tune_haptics_title, R.string.fine_tune_haptics_summary
+    ) {
+        ExpandablePreference(it, Defaults.PREF_EXPAND_FINE_TUNE_HAPTICS)
+    },
+    Setting(context, Settings.PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS,
+        R.string.fine_tune_additional_keys_title, R.string.fine_tune_additional_keys_summary
+    ) {
+        ExpandablePreference(it, Defaults.PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS)
+    },
+    Setting(context, Settings.PREF_EXPAND_FINE_TUNE_CLIPBOARD,
+        R.string.fine_tune_clipboard_title, R.string.fine_tune_clipboard_summary
+    ) {
+        ExpandablePreference(it, Defaults.PREF_EXPAND_FINE_TUNE_CLIPBOARD)
+    },
 )
 
 // todo (later): not good to have it hardcoded, but reading a bunch of files may be noticeably slow
@@ -309,7 +420,8 @@ private fun getDirectImeSwitchItems(context: Context): List<Pair<String, String>
     items.add(context.getString(R.string.direct_ime_switch_none) to "")
 
     enabledImis.forEach { imi ->
-        val subtypes = if (imi != thisImi) richImm.getEnabledInputMethodSubtypes(imi, true)
+        val isThisIme = (thisImi != null && imi == thisImi) || imi.packageName == context.packageName
+        val subtypes = if (!isThisIme) richImm.getEnabledInputMethodSubtypes(imi, true)
             else richImm.getEnabledInputMethodSubtypes(imi, true).sortedBy { it.displayName() }
         if (subtypes.isEmpty()) {
             val label = imi.loadLabel(pm).toString()
@@ -318,7 +430,7 @@ private fun getDirectImeSwitchItems(context: Context): List<Pair<String, String>
         } else {
             subtypes.forEach { subtype ->
                 if (!subtype.isAuxiliary) {
-                    val subtypeName = if (imi == thisImi) {
+                    val subtypeName = if (isThisIme) {
                         subtype.displayName()
                     } else {
                         subtype.getDisplayName(context, imi.packageName, imi.serviceInfo.applicationInfo)

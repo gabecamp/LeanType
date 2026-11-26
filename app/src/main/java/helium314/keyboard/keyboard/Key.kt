@@ -20,6 +20,7 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.PopupSet
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.common.StringUtils
+import helium314.keyboard.latin.common.isEmoji
 import helium314.keyboard.latin.utils.ToolbarKey
 import helium314.keyboard.latin.utils.toolbarKeyStrings
 import java.util.Arrays
@@ -600,10 +601,10 @@ open class Key : Comparable<Key> {
     fun isOnKey(x: Int, y: Int): Boolean = hitBox.contains(x, y)
 
     fun squaredDistanceToEdge(x: Int, y: Int): Int {
-        val left = this.x
-        val right = left + width
-        val top = this.y
-        val bottom = top + height
+        val left = hitBox.left
+        val right = hitBox.right - 1
+        val top = hitBox.top
+        val bottom = hitBox.bottom - 1
         val edgeX = if (x < left) left else minOf(x, right)
         val edgeY = if (y < top) top else minOf(y, bottom)
         val dx = x - edgeX
@@ -837,7 +838,8 @@ open class Key : Comparable<Key> {
                 actionFlags = actionFlags or ACTION_FLAGS_NO_KEY_PREVIEW
             }
             when (mCode) {
-                KeyCode.DELETE, KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT, KeyCode.ARROW_UP, KeyCode.ARROW_DOWN,
+                KeyCode.DELETE, KeyCode.FORWARD_DELETE, KeyCode.FORWARD_DELETE_WORD,
+                KeyCode.ARROW_LEFT, KeyCode.ARROW_RIGHT, KeyCode.ARROW_UP, KeyCode.ARROW_DOWN,
                 KeyCode.WORD_LEFT, KeyCode.WORD_RIGHT, KeyCode.PAGE_UP, KeyCode.PAGE_DOWN -> {
                     if (mPopupKeys == null) {
                         actionFlags = actionFlags or ACTION_FLAGS_IS_REPEATABLE
@@ -1083,7 +1085,7 @@ open class Key : Comparable<Key> {
 
         private fun computeHashCode(key: Key): Int {
             return Arrays.hashCode(
-                arrayOf(
+                arrayOf<Any?>(
                     key.x,
                     key.y,
                     key.width,
@@ -1111,12 +1113,8 @@ open class Key : Comparable<Key> {
         }
 
         private fun isEmoticon(text: String?): Boolean {
-            if (text == null || text.length < 2) return false
-            for (i in 0 until text.length) {
-                val c = text[i]
-                if (c in '!'..'~') return true
-            }
-            return false
+            if (text.isNullOrEmpty()) return false
+            return !isEmoji(text)
         }
 
         private fun getDisabledIconName(iconName: String): String? {

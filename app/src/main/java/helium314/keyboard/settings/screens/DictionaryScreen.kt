@@ -3,6 +3,7 @@ package helium314.keyboard.settings.screens
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.personalization.PersonalizationHelper
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.Links
 import helium314.keyboard.latin.common.LocaleUtils
@@ -80,12 +83,13 @@ fun DictionaryScreen(
     val ctx = LocalContext.current
     val enabledLanguages = SubtypeSettings.getEnabledSubtypes(true).map { it.locale().language }
     val cachedDictFolders = DictionaryInfoUtils.getCacheDirectories(ctx).map { it.name }
-    val comparer = compareBy<Locale>({ it.language !in enabledLanguages }, { it.toLanguageTag() !in cachedDictFolders }, { it.displayName })
+    val comparer = compareBy<Locale>({ it.language !in enabledLanguages }, { it.toLanguageTag() !in cachedDictFolders }, { it.localizedDisplayName(ctx.resources) })
     val dictionaryLocales = listOf(Locale.forLanguageTag(SubtypeLocaleUtils.NO_LANGUAGE)) + getDictionaryLocales(ctx)
         .filter { it.language != SubtypeLocaleUtils.NO_LANGUAGE }
         .sortedWith(comparer)
     var selectedLocale: Locale? by remember { mutableStateOf(null) }
     var showAddDictDialog by remember { mutableStateOf(false) }
+    var showClearHistoryDialog by rememberSaveable { mutableStateOf(false) }
     val dictPicker = dictionaryFilePicker(selectedLocale)
 
     SearchScreen(
@@ -137,6 +141,14 @@ fun DictionaryScreen(
                             value = { NextScreenIcon() }
                         )
 
+                        // Clear Learned Words Entry
+                        Preference(
+                            name = stringResource(R.string.clear_learned_words_title),
+                            description = stringResource(R.string.clear_learned_words_summary),
+                            icon = R.drawable.ic_clear_all,
+                            onClick = { showClearHistoryDialog = true }
+                        )
+
                         // Dictionary Source Entry
                         Preference(
                             name = stringResource(R.string.dictionary_source_title),
@@ -163,7 +175,7 @@ fun DictionaryScreen(
                     )
                 ) {
                     Column {
-                        PreferenceCategory("Word learning")
+                        PreferenceCategory(stringResource(R.string.word_learning_category))
 
                         SwitchPreference(
                             name = stringResource(R.string.add_to_personal_dictionary),
@@ -259,13 +271,14 @@ fun DictionaryScreen(
                                 types.add(0, internalDictLabel)
                             
                             // Render active dictionaries as stylized badges
-                            Row(
+                            androidx.compose.foundation.layout.FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 if (types.isEmpty()) {
                                     Text(
-                                        text = "No active dictionaries",
+                                        text = stringResource(R.string.dictionary_no_active),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                     )
@@ -291,7 +304,9 @@ fun DictionaryScreen(
                                                 text = type,
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = badgeTextColor,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                softWrap = false
                                             )
                                         }
                                     }
@@ -304,6 +319,16 @@ fun DictionaryScreen(
             }
         }
     )
+    if (showClearHistoryDialog) {
+        ConfirmationDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            onConfirmed = {
+                PersonalizationHelper.clearUserHistory(ctx)
+                Toast.makeText(ctx, ctx.getString(R.string.clear_learned_words_success), Toast.LENGTH_SHORT).show()
+            },
+            content = { Text(stringResource(R.string.clear_learned_words_confirmation)) }
+        )
+    }
     if (showAddDictDialog) {
         PreferenceDialog(
             onDismissRequest = { showAddDictDialog = false },
@@ -347,7 +372,7 @@ fun DictionaryScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Download from GitHub")
+                        Text(stringResource(R.string.dictionary_download_from_github))
                     }
                 }
             }

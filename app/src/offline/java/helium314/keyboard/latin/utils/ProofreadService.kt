@@ -110,7 +110,7 @@ class ProofreadService(private val context: Context) {
                 val threads = if (cores <= 4) cores else 4
                 
                 Log.i(TAG, "Loading GGUF model via AI Plugin: path=$modelPath threads=$threads")
-                val success = provider.loadModel(context, modelPath, threads, 2048)
+                val success = provider.loadModel(context, modelPath, threads, 4096)
                 if (success) {
                     currentModelPath = modelPath
                     isModelLoaded = true
@@ -145,6 +145,9 @@ class ProofreadService(private val context: Context) {
     fun getApiKey(): String? = null
     fun setApiKey(apiKey: String?) { /* No-op */ }
     fun hasApiKey(): Boolean = false
+    fun getSecureSettings(): Map<String, Any?> = emptyMap()
+    fun restoreSecureSettings(map: Map<String, Any?>) { /* No-op */ }
+    fun clearSecureSettings() { /* No-op */ }
     
     // HuggingFace stubs
     fun getHuggingFaceToken(): String? = null
@@ -330,6 +333,10 @@ class ProofreadService(private val context: Context) {
         showThinking: Boolean? = null,
         targetLanguage: String? = null
     ): Result<String> = withContext(Dispatchers.IO) {
+        if (text.length > 12000) {
+            return@withContext Result.failure(ProofreadException("Text is too long for offline model (${text.length} characters). Please select a shorter passage."))
+        }
+
         val modelPath = getModelPath()
         if (modelPath.isNullOrBlank()) {
             return@withContext Result.failure(ProofreadException("Model not loaded. Please select a GGUF model file."))
@@ -348,7 +355,11 @@ class ProofreadService(private val context: Context) {
         ModelHolder.cancelUnload()
 
         try {
-            val maxTokens = sharedPrefs.getInt(Settings.PREF_OFFLINE_MAX_TOKENS, Defaults.PREF_OFFLINE_MAX_TOKENS)
+            val configuredMaxTokens = sharedPrefs.getInt(Settings.PREF_OFFLINE_MAX_TOKENS, Defaults.PREF_OFFLINE_MAX_TOKENS)
+            // Ensure enough tokens are allocated to complete the output without premature mid-sentence truncation
+            val estimatedTokensNeeded = (text.length / 2.5).toInt() + 128
+            val effectiveMaxTokens = maxOf(configuredMaxTokens, estimatedTokensNeeded, 512).coerceAtMost(2048)
+
             val temp = sharedPrefs.getFloat(Settings.PREF_OFFLINE_TEMP, Defaults.PREF_OFFLINE_TEMP)
             val topP = sharedPrefs.getFloat(Settings.PREF_OFFLINE_TOP_P, Defaults.PREF_OFFLINE_TOP_P)
             val topK = sharedPrefs.getInt(Settings.PREF_OFFLINE_TOP_K, Defaults.PREF_OFFLINE_TOP_K)
@@ -357,7 +368,16 @@ class ProofreadService(private val context: Context) {
             
             // Build the prompt
             val systemPrompt = overridePrompt ?: getSystemPrompt().ifBlank { Defaults.PREF_OFFLINE_SYSTEM_PROMPT }
-            val fullPrompt = if (systemPrompt.contains("{text}")) {
+            val chatFormat = chatFormat(modelPath)
+            val fullPrompt = if (chatFormat != null) {
+                // Chat models get the instruction as system message and the text as user message,
+                // the few-shot examples below would end up in their answer
+                val noThinking = !showThinkingVal
+                if (systemPrompt.contains("{text}")) chatFormat.build(null, systemPrompt.replace("{text}", text), noThinking)
+                // no text, e.g. a custom key that only uses the clipboard: the prompt is the request
+                else if (text.isBlank()) chatFormat.build(null, systemPrompt.trim(), noThinking)
+                else chatFormat.build(systemPrompt.trim(), text, noThinking)
+            } else if (systemPrompt.contains("{text}")) {
                 systemPrompt.replace("{text}", text)
             } else if (overridePrompt != null) {
                 // Translation or specific override
@@ -391,13 +411,18 @@ class ProofreadService(private val context: Context) {
             }
             
             // Use provider to generate completion
-            val output = provider.generate(fullPrompt, mapOf(
-                "temperature" to temp.toDouble(),
-                "top_p" to topP.toDouble(),
-                "top_k" to topK,
-                "min_p" to minP.toDouble(),
-                "max_tokens" to maxTokens
-            ))
+            OfflineAiLoader.isBusy = true
+            val output = try {
+                provider.generate(fullPrompt, mapOf(
+                    "temperature" to temp.toDouble(),
+                    "top_p" to topP.toDouble(),
+                    "top_k" to topK,
+                    "min_p" to minP.toDouble(),
+                    "max_tokens" to effectiveMaxTokens
+                ))
+            } finally {
+                OfflineAiLoader.isBusy = false
+            }
 
             // Schedule unload after work is done
             ModelHolder.scheduleUnload(context)
@@ -425,7 +450,8 @@ class ProofreadService(private val context: Context) {
                 cleanProofreadOutput(text, cleanedOutput)
             }
 
-            Log.i(TAG, "inference via plugin: input='$text' generated='$output' final='$finalOutput'")
+            // only the lengths: the texts are private, and the system log can be read by other tools
+            Log.i(TAG, "inference via plugin: input ${text.length} chars, generated ${output.length} chars, result ${finalOutput.length} chars, chat format ${chatFormat ?: "none"}")
             if (finalOutput.isNotBlank()) {
                 Result.success(finalOutput)
             } else {
@@ -438,6 +464,38 @@ class ProofreadService(private val context: Context) {
             Result.failure(ProofreadException(e.message ?: "Unknown error"))
         }
     }
+
+    /**
+     * Chat models expect their chat format. Without it they answer badly, take the few-shot examples
+     * as part of the text, and thinking models (Qwen3) first "think" and use up the available tokens.
+     * Detected by the model file name; other models get the plain prompt as before.
+     */
+    internal enum class ChatFormat {
+        /** ChatML; an empty think block switches thinking off */
+        QWEN,
+        /** Liquid LFM2: ChatML, the begin token is added by llama.cpp */
+        LFM2;
+
+        fun build(system: String?, user: String, noThinking: Boolean = true): String = buildString {
+            if (!system.isNullOrBlank()) append("<|im_start|>system\n$system<|im_end|>\n")
+            append("<|im_start|>user\n$user<|im_end|>\n<|im_start|>assistant\n")
+            if (this@ChatFormat == QWEN && noThinking) append("<think>\n\n</think>\n\n")
+        }
+
+        companion object {
+            fun forModel(name: String): ChatFormat? {
+                val lower = name.lowercase()
+                return when {
+                    lower.contains("qwen") -> QWEN
+                    lower.contains("lfm") -> LFM2
+                    else -> null
+                }
+            }
+        }
+    }
+
+    private fun chatFormat(modelPath: String): ChatFormat? =
+        ChatFormat.forModel(modelPath + " " + runCatching { getModelName() }.getOrDefault(""))
 
     private fun stripThinkingTags(text: String): String {
         return text
@@ -669,7 +727,7 @@ class ProofreadService(private val context: Context) {
         private const val KEY_DECODER_PATH = "offline_decoder_path"
         private const val KEY_TOKENIZER_PATH = "offline_tokenizer_path"
         val AVAILABLE_MODELS = listOf("GGUF Model (Local)")
-        const val DEFAULT_VOICE_GEMINI_MODEL = "gemini-2.0-flash"
+        const val DEFAULT_VOICE_GEMINI_MODEL = "gemini-flash-latest"
         const val DEFAULT_VOICE_HF_MODEL = "whisper-1"
     }
 }

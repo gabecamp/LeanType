@@ -4,7 +4,6 @@ package helium314.keyboard.settings.screens
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.view.inputmethod.EditorInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -91,11 +90,7 @@ fun AppQuirksScreen(
             val intent = Intent(Intent.ACTION_MAIN).apply {
                 addCategory(Intent.CATEGORY_LAUNCHER)
             }
-            val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                PackageManager.MATCH_ALL
-            } else {
-                0
-            }
+            val flags = PackageManager.MATCH_ALL
             val resolveInfos = pm.queryIntentActivities(intent, flags)
             val appList = mutableListOf<AppEntry>()
             val visited = mutableSetOf<String>()
@@ -119,7 +114,7 @@ fun AppQuirksScreen(
 
             // Include configured packages or defaults that might not have launcher intents
             val extraPackages = AppQuirksManager.getAllUserQuirks().keys +
-                    "com.google.android.apps.nexuslauncher"
+                    listOf("com.google.android.apps.nexuslauncher", "md.obsidian")
             for (pkg in extraPackages) {
                 if (visited.add(pkg)) {
                     try {
@@ -156,7 +151,7 @@ fun AppQuirksScreen(
                 Text(stringResource(R.string.app_quirks_title))
             },
             menu = listOf(
-                (if (filterConfiguredOnly) "Show All Apps" else stringResource(R.string.app_quirks_filter_configured)) to {
+                (if (filterConfiguredOnly) stringResource(R.string.app_quirks_filter_all) else stringResource(R.string.app_quirks_filter_configured)) to {
                     filterConfiguredOnly = !filterConfiguredOnly
                 }
             ),
@@ -255,6 +250,34 @@ fun AppQuirksScreen(
                         MaterialTheme.colorScheme.onSecondaryContainer
                     ))
                 }
+                if (effective?.alwaysShowSuggestions == true) {
+                    badges.add(BadgeInfo(
+                        stringResource(R.string.app_quirks_badge_always_suggestions),
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    ))
+                }
+                if (effective?.hideSuggestionStrip == true) {
+                    badges.add(BadgeInfo(
+                        stringResource(R.string.app_quirks_badge_no_suggestions),
+                        MaterialTheme.colorScheme.tertiaryContainer,
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    ))
+                }
+                if (effective?.hideToolbar == true) {
+                    badges.add(BadgeInfo(
+                        stringResource(R.string.app_quirks_badge_no_toolbar),
+                        MaterialTheme.colorScheme.secondaryContainer,
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    ))
+                }
+                if (effective?.useSelectionForWordReplacement == true) {
+                    badges.add(BadgeInfo(
+                        stringResource(R.string.app_quirks_badge_selection_replacement),
+                        MaterialTheme.colorScheme.primaryContainer,
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    ))
+                }
                 if (effective?.forceEnterAction != null) {
                     val actionLabel = when (effective.forceEnterAction) {
                         EditorInfo.IME_ACTION_NONE -> stringResource(R.string.app_quirks_enter_action_none)
@@ -272,7 +295,7 @@ fun AppQuirksScreen(
                     ))
                 } else if (userQuirk != null && userQuirk.hasCustomSettings()) {
                     badges.add(BadgeInfo(
-                        "Custom",
+                        stringResource(R.string.app_quirks_badge_custom),
                         MaterialTheme.colorScheme.surfaceVariant,
                         MaterialTheme.colorScheme.onSurfaceVariant
                     ))
@@ -339,8 +362,9 @@ fun AppQuirksScreen(
                             )
                             if (badges.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Row(
+                                androidx.compose.foundation.layout.FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     badges.forEach { badge ->
@@ -352,6 +376,8 @@ fun AppQuirksScreen(
                                             Text(
                                                 text = badge.text,
                                                 style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 1,
+                                                softWrap = false,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                             )
                                         }
@@ -400,6 +426,10 @@ private fun AppQuirkDialog(
     var disableAutoSpace by remember { mutableStateOf(initialEffective.disableAutoSpace) }
     var allowTypeNullKeyboard by remember { mutableStateOf(initialEffective.allowTypeNullKeyboard) }
     var autoCorrectionMode by remember { mutableStateOf(initialEffective.autoCorrectionMode) }
+    var hideSuggestionStrip by remember { mutableStateOf(initialEffective.hideSuggestionStrip) }
+    var alwaysShowSuggestions by remember { mutableStateOf(initialEffective.alwaysShowSuggestions) }
+    var useSelectionForWordReplacement by remember { mutableStateOf(initialEffective.useSelectionForWordReplacement) }
+    var hideToolbar by remember { mutableStateOf(initialEffective.hideToolbar) }
     var selectedAction by remember { mutableStateOf(initialEffective.forceEnterAction) }
 
     val options = listOf(
@@ -435,6 +465,10 @@ private fun AppQuirkDialog(
                 disableAutoSpace = disableAutoSpace,
                 allowTypeNullKeyboard = allowTypeNullKeyboard,
                 autoCorrectionMode = autoCorrectionMode,
+                hideSuggestionStrip = hideSuggestionStrip,
+                hideToolbar = hideToolbar,
+                alwaysShowSuggestions = alwaysShowSuggestions,
+                useSelectionForWordReplacement = useSelectionForWordReplacement,
             )
             AppQuirksManager.saveQuirk(newQuirk)
             onSaved()
@@ -466,6 +500,36 @@ private fun AppQuirkDialog(
         },
         content = {
             Column(modifier = Modifier.fillMaxWidth()) {
+                QuirkToggleRow(
+                    title = stringResource(R.string.app_quirks_always_show_suggestions),
+                    summary = stringResource(R.string.app_quirks_always_show_suggestions_summary),
+                    checked = alwaysShowSuggestions,
+                    onCheckedChange = {
+                        alwaysShowSuggestions = it
+                        if (it) hideSuggestionStrip = false
+                    }
+                )
+                QuirkToggleRow(
+                    title = stringResource(R.string.app_quirks_hide_suggestion_strip),
+                    summary = stringResource(R.string.app_quirks_hide_suggestion_strip_summary),
+                    checked = hideSuggestionStrip,
+                    onCheckedChange = {
+                        hideSuggestionStrip = it
+                        if (it) alwaysShowSuggestions = false
+                    }
+                )
+                QuirkToggleRow(
+                    title = stringResource(R.string.app_quirks_hide_toolbar),
+                    summary = stringResource(R.string.app_quirks_hide_toolbar_summary),
+                    checked = hideToolbar,
+                    onCheckedChange = { hideToolbar = it }
+                )
+                QuirkToggleRow(
+                    title = stringResource(R.string.app_quirks_use_selection_replacement),
+                    summary = stringResource(R.string.app_quirks_use_selection_replacement_summary),
+                    checked = useSelectionForWordReplacement,
+                    onCheckedChange = { useSelectionForWordReplacement = it }
+                )
                 QuirkToggleRow(
                     title = stringResource(R.string.app_quirks_force_web_editor),
                     summary = stringResource(R.string.app_quirks_force_web_editor_summary),

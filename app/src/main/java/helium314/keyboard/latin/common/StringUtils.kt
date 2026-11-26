@@ -4,6 +4,7 @@ package helium314.keyboard.latin.common
 
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.settings.SpacingAndPunctuations
+import helium314.keyboard.latin.style.UnicodeStyleEngine
 import helium314.keyboard.latin.utils.ScriptUtils
 import helium314.keyboard.latin.utils.SpannableStringUtils
 import helium314.keyboard.latin.utils.TextRange
@@ -111,7 +112,22 @@ fun getFullEmojiAtEnd(text: CharSequence): String {
     }
     val result = s.substring(offset)
     if (isEmoji(result)) return result
-    return if (offset == 0) result else s.substring(s.length - Character.charCount(lastCodepoint))
+    // Reaching the start of the text only means that everything before the cursor consists of codepoints that
+    // might be emoji. That is also true for circled letters, arrows or math symbols, and deleting all of those
+    // at once is wrong, so keep the whole text only if it has emoji sequence parts.
+    return if (offset == 0 && hasEmojiSequenceParts(result)) result else s.substring(s.length - Character.charCount(lastCodepoint))
+}
+
+/** Whether [s] contains something that joins or modifies emoji: ZWJ, variation selector, keycap, skin tone, flag letter, tag. */
+private fun hasEmojiSequenceParts(s: String): Boolean {
+    var i = 0
+    while (i < s.length) {
+        val cp = s.codePointAt(i)
+        if (cp == 0x200D || cp == 0xFE0F || cp == 0xFE0E || cp == 0x20E3
+            || cp in 0x1F3FB..0x1F3FF || cp in 0x1F1E6..0x1F1FF || cp in 0xE0020..0xE007F) return true
+        i += Character.charCount(cp)
+    }
+    return false
 }
 
 /**
@@ -216,8 +232,8 @@ fun getTouchedWordRange(before: CharSequence, after: CharSequence, script: Strin
 // actually this should not be in STRING Utils, but only used for getTouchedWordRange
 private fun isPartOfCompositionForScript(codePoint: Int, spacingAndPunctuations: SpacingAndPunctuations, script: String) =
     spacingAndPunctuations.isWordConnector(codePoint) // We always consider word connectors part of compositions.
-        // Otherwise, it's part of composition if it's part of script and not a separator.
-        || (!spacingAndPunctuations.isWordSeparator(codePoint) && ScriptUtils.isLetterPartOfScript(codePoint, script))
+        // Otherwise, it's part of composition if it's part of script (or styled letter) and not a separator.
+        || (!spacingAndPunctuations.isWordSeparator(codePoint) && (ScriptUtils.isLetterPartOfScript(codePoint, script) || UnicodeStyleEngine.isStyledCharacter(codePoint)))
 
 /** split the string on the first of consecutive space only, further consecutive spaces are added to the next split */
 fun String.splitOnFirstSpacesOnly(): List<String> {
@@ -277,6 +293,11 @@ fun getSecondInSymbolPair(pairs: List<IntArray>, codePoint: Int): Int {
     return Constants.NOT_A_CODE
 }
 
+/** returns whether the codepoint is a closing symbol in any pair */
+fun isClosingSymbolInPair(pairs: List<IntArray>, codePoint: Int): Boolean {
+    return pairs.any { it[1] == codePoint }
+}
+
 /** returns whether the text contains a codepoint that might be an emoji */
 fun mightBeEmoji(text: CharSequence): Boolean {
     loopOverCodePoints(text) { cp, _ ->
@@ -289,9 +310,10 @@ fun mightBeEmoji(text: CharSequence): Boolean {
 fun isEmoji(c: Int): Boolean = StringUtils.mightBeEmoji(c) && isEmoji(StringUtils.newSingleCodePointString(c))
 
 /** returns whether the text is a single emoji */
-fun isEmoji(text: CharSequence): Boolean = mightBeEmoji(text) && text.matches(emoRegex)
+fun isEmoji(text: CharSequence): Boolean = mightBeEmoji(text) && (text.matches(emoRegex) || (StringUtils.codePointCount(text) == 1 && text.codePointAt(0) in 0x1F300..0x1FAFF))
 
-fun String.splitOnWhitespace() = split(Regex("\\s+")).filter { it.isNotEmpty() }
+private val WHITESPACE_REGEX = Regex("\\s+")
+fun String.splitOnWhitespace() = split(WHITESPACE_REGEX).filter { it.isNotEmpty() }
 
 // from https://github.com/mathiasbynens/emoji-test-regex-pattern, MIT license
 // matches single emojis only

@@ -175,7 +175,10 @@ class HandwritingView @JvmOverloads constructor(
         if (recognizer != null) {
             recognizer.setLanguage(language)
             recognitionExecutor.execute {
-                val isReady = recognizer.isLanguageReady(language)
+                // The plugin reports false when ML Kit's model manager times out during cold-start init,
+                // so retry before claiming the model is missing
+                val isReady = HandwritingModelImporter.hasModelDirectly(context, language) ||
+                    (1..LANGUAGE_READY_ATTEMPTS).any { recognizer.isLanguageReady(language) }
                 mainHandler.post {
                     if (!isReady) {
                         toolbar?.visibility = View.VISIBLE
@@ -294,7 +297,10 @@ class HandwritingView @JvmOverloads constructor(
         recognitionExecutor.execute {
             try {
                 val results = recognizer.recognize(strokes)
-                if (results.isNullOrEmpty()) return@execute
+                if (results.isNullOrEmpty()) {
+                    showRecognitionFailed()
+                    return@execute
+                }
 
                 mainHandler.post {
                     val mainCandidate = results[0]
@@ -355,15 +361,32 @@ class HandwritingView @JvmOverloads constructor(
                 }
             } catch (e: Exception) {
                 Log.e("HandwritingView", "Error during recognition", e)
+                showRecognitionFailed()
             }
         }
+    }
+
+    // the strokes are already cleared, so say why nothing was typed
+    private fun showRecognitionFailed() {
+        mainHandler.post {
+            if (!isShown) return@post
+            KeyboardSwitcher.getInstance().showToast(context.getString(R.string.handwriting_not_recognized), true)
+        }
+    }
+
+    private fun exitToAlphabet() {
+        val switcher = KeyboardSwitcher.getInstance()
+        switcher.setAlphabetKeyboard()
+        // Shift updates are skipped while handwriting is showing, so apply the current auto-caps state now
+        val latinIME = switcher.latinIME ?: return
+        switcher.requestUpdatingShiftState(latinIME.currentAutoCapsState, latinIME.currentRecapitalizeState)
     }
 
     // Intercept KeyboardActionListener events for the bottom row
     override fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean) {
         if (primaryCode == KeyCode.ALPHA) {
             // Close handwriting mode
-            KeyboardSwitcher.getInstance().setAlphabetKeyboard()
+            exitToAlphabet()
             return
         }
         if (primaryCode == KeyCode.CLEAR_HANDWRITING) {
@@ -399,7 +422,7 @@ class HandwritingView @JvmOverloads constructor(
     override fun onLongPressKey(primaryCode: Int) {
         if (primaryCode == KeyCode.CLEAR_HANDWRITING) {
             PointerTracker.cancelAllPointerTrackers()
-            KeyboardSwitcher.getInstance().setAlphabetKeyboard()
+            exitToAlphabet()
             return
         }
         keyboardActionListener?.onLongPressKey(primaryCode)
@@ -471,5 +494,10 @@ class HandwritingView @JvmOverloads constructor(
                 }
             }
         }
+    }
+
+    companion object {
+        // Each check waits about 1s inside the plugin; ML Kit's model manager can take a few seconds on cold start
+        private const val LANGUAGE_READY_ATTEMPTS = 3
     }
 }

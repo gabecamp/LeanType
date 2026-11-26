@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -198,6 +199,7 @@ fun SubtypeScreen(
                         }
                         if (hasLocalizedNumberRow(currentSubtype.locale, ctx)) {
                             val checked = currentSubtype.getExtraValueOf(ExtraValue.LOCALIZED_NUMBER_ROW)?.toBoolean()
+                            val checkedPopups = currentSubtype.getExtraValueOf(ExtraValue.LOCALIZED_NUMBERS_IN_POPUPS)?.toBoolean()
                             WithSmallTitle(stringResource(R.string.number_row)) {
                                 ActionRow {
                                     Text(stringResource(R.string.localized_number_row),
@@ -216,6 +218,25 @@ fun SubtypeScreen(
                                     )
                                     DefaultButton(checked == null) {
                                         setCurrentSubtype(currentSubtype.without(ExtraValue.LOCALIZED_NUMBER_ROW))
+                                    }
+                                }
+                                ActionRow {
+                                    Text(stringResource(R.string.localized_numbers_in_popups),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(start = 10.dp)
+                                    )
+                                    Switch(
+                                        checked = checkedPopups ?: prefs.getBoolean(
+                                            Settings.PREF_LOCALIZED_NUMBERS_IN_POPUPS,
+                                            Defaults.PREF_LOCALIZED_NUMBERS_IN_POPUPS
+                                        ),
+                                        onCheckedChange = {
+                                            setCurrentSubtype(currentSubtype.with(ExtraValue.LOCALIZED_NUMBERS_IN_POPUPS, it.toString()))
+                                        }
+                                    )
+                                    DefaultButton(checkedPopups == null) {
+                                        setCurrentSubtype(currentSubtype.without(ExtraValue.LOCALIZED_NUMBERS_IN_POPUPS))
                                     }
                                 }
                             }
@@ -321,8 +342,27 @@ fun SubtypeScreen(
                             }
                             WithSmallTitle(stringResource(type.displayNameId)) {
                                 val explicitLayout = currentSubtype.layoutName(type)
-                                val layout = explicitLayout ?: Settings.readDefaultLayoutName(type, prefs)
-                                val defaultLayouts = LayoutUtils.getAvailableLayouts(type, ctx)
+                                val isArabicSymbols = type == LayoutType.SYMBOLS && (currentSubtype.locale.script() == ScriptUtils.SCRIPT_ARABIC || explicitLayout == "symbols_arabic")
+                                val isCjkSymbols = type == LayoutType.SYMBOLS && (currentSubtype.locale.language == "zh" || explicitLayout == "symbols_cjk")
+                                val defaultLayout = if (isArabicSymbols) {
+                                    prefs.getString(Settings.PREF_LAYOUT_PREFIX + "SYMBOLS_ARABIC", "symbols_arabic") ?: "symbols_arabic"
+                                } else if (isCjkSymbols) {
+                                    prefs.getString(Settings.PREF_LAYOUT_PREFIX + "SYMBOLS_CJK", "symbols_cjk") ?: "symbols_cjk"
+                                } else {
+                                    Settings.readDefaultLayoutName(type, prefs)
+                                }
+                                val layout = if (isArabicSymbols && explicitLayout == "symbols_arabic") defaultLayout
+                                    else if (isCjkSymbols && explicitLayout == "symbols_cjk") defaultLayout
+                                    else (explicitLayout ?: defaultLayout)
+                                val defaultLayouts = if (isArabicSymbols) {
+                                    listOf("symbols_arabic")
+                                } else if (isCjkSymbols) {
+                                    listOf("symbols_cjk")
+                                } else if (type == LayoutType.SYMBOLS) {
+                                    listOf("symbols")
+                                } else {
+                                    LayoutUtils.getAvailableLayouts(type, ctx)
+                                }
                                 val customLayouts = LayoutUtilsCustom.getLayoutFiles(type, ctx).map { it.name }
                                 DropDownField(
                                     items = defaultLayouts + customLayouts,
@@ -331,7 +371,7 @@ fun SubtypeScreen(
                                         setCurrentSubtype(currentSubtype.withLayout(type, it))
                                     },
                                     extraButton = {
-                                        DefaultButton(explicitLayout == null) {
+                                        DefaultButton(explicitLayout == null || (isArabicSymbols && explicitLayout == "symbols_arabic") || (isCjkSymbols && explicitLayout == "symbols_cjk")) {
                                             setCurrentSubtype(currentSubtype.withoutLayout(type))
                                         }
                                     },
@@ -446,9 +486,13 @@ private fun PopupOrderDialog(
     title: String,
     showDefault: Boolean
 ) {
-    class KeyAndState(var name: String, var state: Boolean)
-    val items = initialValue.split(Separators.ENTRY).map {
-        KeyAndState(it.substringBefore(Separators.KV), it.substringAfter(Separators.KV).toBoolean())
+    class KeyAndState(var name: String, initialState: Boolean) {
+        var state by mutableStateOf(initialState)
+    }
+    val items = remember(initialValue) {
+        initialValue.split(Separators.ENTRY).map {
+            KeyAndState(it.substringBefore(Separators.KV), it.substringAfter(Separators.KV).toBoolean())
+        }
     }
     val ctx = LocalContext.current
     ReorderDialog(
@@ -462,15 +506,16 @@ private fun PopupOrderDialog(
         items = items,
         title = { Text(title) },
         displayItem = { item ->
-            var checked by rememberSaveable { mutableStateOf(item.state) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KeyboardIconsSet.instance.GetIcon(item.name)
                 val text = item.name.lowercase().getStringResourceOrName("popup_keys_", ctx)
                 Text(text, Modifier.weight(1f))
-                Switch(
-                    checked = checked,
-                    onCheckedChange = { item.state = it; checked = it }
-                )
+                key(item.name) {
+                    Switch(
+                        checked = item.state,
+                        onCheckedChange = { item.state = it }
+                    )
+                }
             }
         },
         getKey = { it.name }
@@ -567,7 +612,9 @@ private fun MainLayoutRow(
             val layoutText = stringResource(R.string.message_add_custom_layout, wikiLink).htmlToAnnotated()
             val discussionLink = stringResource(R.string.discussion_section_link).withHtmlLink(Links.CUSTOM_LAYOUTS)
             val discussionSectionText = stringResource(R.string.get_layouts_message, discussionLink).htmlToAnnotated()
-            val annotated = layoutText + AnnotatedString("\n") + discussionSectionText
+            val keycodesLink = stringResource(R.string.keycodes_link_text).withHtmlLink(Links.KEYCODES_URL)
+            val keycodesSectionText = stringResource(R.string.message_keycodes_reference, keycodesLink).htmlToAnnotated()
+            val annotated = layoutText + AnnotatedString("\n") + discussionSectionText + AnnotatedString("\n") + keycodesSectionText
 
             ConfirmationDialog(
                 onDismissRequest = { showAddLayoutDialog = false },

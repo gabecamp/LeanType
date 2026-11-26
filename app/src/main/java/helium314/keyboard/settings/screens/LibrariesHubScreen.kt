@@ -11,6 +11,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -19,6 +20,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.cjk.CjkPluginLoader
+import helium314.keyboard.latin.common.Links
 import helium314.keyboard.latin.handwriting.HandwritingLoader
 import helium314.keyboard.latin.ocr.OcrPluginLoader
 import helium314.keyboard.latin.settings.Defaults
@@ -31,6 +34,7 @@ import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.NextScreenIcon
 import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.SettingsActivity
+import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.PreferenceCategory
 
@@ -43,6 +47,8 @@ fun LibrariesHubScreen(
     onClickOcr: () -> Unit = {},
     onClickAIIntegration: () -> Unit = {},
     onClickSound: () -> Unit = {},
+    onClickGif: () -> Unit = { SettingsDestination.navigateTo(SettingsDestination.Gif) },
+    onClickCjk: () -> Unit = { SettingsDestination.navigateTo(SettingsDestination.Cjk) },
 ) {
     val context = LocalContext.current
     val prefs = remember { context.prefs() }
@@ -73,7 +79,7 @@ fun LibrariesHubScreen(
                     )
                 ) {
                     Column {
-                        PreferenceCategory("Active Engines & Capabilities")
+                        PreferenceCategory(stringResource(R.string.libraries_active_engines_title))
 
                         // Offline AI Plugin (Only available in offline flavor)
                         val isOfflineAiSupported = BuildConfig.FLAVOR == "offline" &&
@@ -100,7 +106,7 @@ fun LibrariesHubScreen(
                         val isHandwritingSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
                         val handwritingInstalled = isHandwritingSupported && HandwritingLoader.hasPlugin(context)
                         val summary = when {
-                            !isHandwritingSupported -> "Requires Android 8.0+"
+                            !isHandwritingSupported -> stringResource(R.string.libraries_requires_android, "8.0+")
                             handwritingInstalled -> stringResource(R.string.libraries_status_active)
                             else -> stringResource(R.string.libraries_status_not_installed)
                         }
@@ -116,7 +122,7 @@ fun LibrariesHubScreen(
                         val isOcrSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
                         val ocrInstalled = isOcrSupported && OcrPluginLoader.hasPlugin(context)
                         val ocrSummary = when {
-                            !isOcrSupported -> "Requires Android 8.0+"
+                            !isOcrSupported -> stringResource(R.string.libraries_requires_android, "8.0+")
                             ocrInstalled -> stringResource(R.string.libraries_status_active)
                             else -> stringResource(R.string.libraries_status_not_installed)
                         }
@@ -134,14 +140,14 @@ fun LibrariesHubScreen(
                         val voicePluginManager = remember { helium314.keyboard.latin.voice.VoicePluginManager(context) }
                         val voiceInstalled = voicePluginManager.isPluginInstalled()
                         val voiceSummary = when (voiceProvider) {
-                            com.leanbitlab.leantype.voice.VoiceConstants.VOICE_PROVIDER_ONLINE -> "Online AI"
+                            com.leanbitlab.leantype.voice.VoiceConstants.VOICE_PROVIDER_ONLINE -> stringResource(R.string.voice_provider_online_ai)
                             com.leanbitlab.leantype.voice.VoiceConstants.VOICE_PROVIDER_OFFLINE -> {
                                 if (voiceInstalled) stringResource(R.string.libraries_status_active)
                                 else stringResource(R.string.libraries_status_not_installed)
                             }
-                            com.leanbitlab.leantype.voice.VoiceConstants.VOICE_PROVIDER_THIRD_PARTY -> "System / Third-Party"
+                            com.leanbitlab.leantype.voice.VoiceConstants.VOICE_PROVIDER_THIRD_PARTY -> stringResource(R.string.voice_provider_system_third_party)
                             com.leanbitlab.leantype.voice.VoiceConstants.VOICE_PROVIDER_NONE -> stringResource(R.string.voice_provider_none)
-                            else -> if (voiceInstalled) "Installed" else stringResource(R.string.libraries_status_not_installed)
+                            else -> if (voiceInstalled) stringResource(R.string.installed) else stringResource(R.string.libraries_status_not_installed)
                         }
                         Preference(
                             name = stringResource(R.string.voice_input_title),
@@ -154,7 +160,7 @@ fun LibrariesHubScreen(
                         val isTranslationSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
                         val translationInstalled = isTranslationSupported && TranslationLoader.hasPlugin(context)
                         val translationSummary = when {
-                            !isTranslationSupported -> "Requires Android 7.0+"
+                            !isTranslationSupported -> stringResource(R.string.libraries_requires_android, "7.0+")
                             translationInstalled -> stringResource(R.string.libraries_status_active)
                             else -> stringResource(R.string.libraries_status_not_installed)
                         }
@@ -165,6 +171,42 @@ fun LibrariesHubScreen(
                             enabled = isTranslationSupported,
                             icon = R.drawable.ic_translate
                         ) { if (isTranslationSupported) NextScreenIcon() }
+
+                        // CJK Input Plugin (Chinese, Japanese, Korean)
+                        val cjkInstalled = CjkPluginLoader.hasPlugin(context)
+                        val cjkVersion = remember(cjkInstalled) { CjkPluginLoader.getPluginVersion(context) }
+                        val cjkSummary = when {
+                            cjkInstalled -> {
+                                if (cjkVersion != null) "${stringResource(R.string.libraries_status_active)} (v$cjkVersion)"
+                                else stringResource(R.string.libraries_status_active)
+                            }
+                            else -> stringResource(R.string.libraries_status_not_installed)
+                        }
+                        Preference(
+                            name = stringResource(R.string.cjk_settings_title),
+                            description = cjkSummary,
+                            onClick = onClickCjk,
+                            icon = R.drawable.ic_settings_languages
+                        ) { NextScreenIcon() }
+
+                        // GIF Search Plugin
+                        val gifManager = remember { helium314.keyboard.latin.gif.GifPluginManager.get(context) }
+                        val gifState = gifManager.state.collectAsState()
+                        val gifSummary = when (gifState.value) {
+                            // unbound while unused, so disconnected / connecting is the normal idle state of a trusted plugin
+                            helium314.keyboard.latin.gif.GifPluginManager.State.CONNECTED,
+                            helium314.keyboard.latin.gif.GifPluginManager.State.CONNECTING,
+                            helium314.keyboard.latin.gif.GifPluginManager.State.DISCONNECTED -> stringResource(R.string.libraries_status_active)
+                            helium314.keyboard.latin.gif.GifPluginManager.State.UNTRUSTED_PLUGIN -> stringResource(R.string.gif_error_untrusted)
+                            helium314.keyboard.latin.gif.GifPluginManager.State.NOT_INSTALLED -> stringResource(R.string.libraries_status_not_installed)
+                            else -> stringResource(R.string.installed)
+                        }
+                        Preference(
+                            name = stringResource(R.string.gif_settings_title),
+                            description = gifSummary,
+                            onClick = onClickGif,
+                            icon = R.drawable.ic_gif
+                        ) { NextScreenIcon() }
 
                         // Keypress Audio & Sound Packs Plugin
                         val currentSoundStyle = prefs.getString(Settings.PREF_KEYPRESS_SOUND_STYLE, Defaults.PREF_KEYPRESS_SOUND_STYLE) ?: Defaults.PREF_KEYPRESS_SOUND_STYLE
@@ -197,12 +239,12 @@ fun LibrariesHubScreen(
                     )
                 ) {
                     Column {
-                        PreferenceCategory("Storage & Maintenance")
+                        PreferenceCategory(stringResource(R.string.libraries_storage_category_title))
 
                         Preference(
-                            name = "Storage & Cache",
-                            description = "Inspect and delete plugins, offline models, dictionaries, and cache",
-                            onClick = { helium314.keyboard.settings.SettingsDestination.navigateTo(helium314.keyboard.settings.SettingsDestination.Storage) },
+                            name = stringResource(R.string.libraries_storage_cache_title),
+                            description = stringResource(R.string.libraries_storage_cache_desc),
+                            onClick = { SettingsDestination.navigateTo(SettingsDestination.Storage) },
                             icon = R.drawable.ic_settings_advanced
                         ) { NextScreenIcon() }
                     }
@@ -218,12 +260,12 @@ fun LibrariesHubScreen(
                     )
                 ) {
                     Column {
-                        PreferenceCategory("Documentation")
+                        PreferenceCategory(stringResource(R.string.libraries_documentation_title))
 
                         Preference(
-                            name = "Features Guide",
-                            description = "View the detailed features.md guide on GitHub",
-                            onClick = { uriHandler.openUri("https://github.com/LeanBitLab/HeliboardL/blob/main/docs/FEATURES.md") },
+                            name = stringResource(R.string.libraries_features_guide_title),
+                            description = stringResource(R.string.libraries_features_guide_desc),
+                            onClick = { uriHandler.openUri(Links.FEATURES_URL) },
                             icon = R.drawable.ic_settings_about_wiki
                         ) { NextScreenIcon() }
                     }

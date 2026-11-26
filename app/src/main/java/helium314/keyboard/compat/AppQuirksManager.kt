@@ -37,16 +37,25 @@ object AppQuirksManager {
         }
     }
 
-    /**
-     * Built-in default quirks for known application quirks.
-     */
     fun defaultQuirk(packageName: String): AppQuirk? {
-        return when (packageName) {
+        return when {
             // Google decided to set inputType multiline and imeOptions no_enter_action
             // on their search bar in Pixel launcher, and keyboards ignore the flag to perform search.
-            "com.google.android.apps.nexuslauncher" -> AppQuirk(
+            packageName == "com.google.android.apps.nexuslauncher" -> AppQuirk(
                 packageName = packageName,
                 stripNoEnterAction = true
+            )
+            // Obsidian uses a Chromium WebView editor where synchronous cursor IPC causes backspace lag;
+            // treat it as a web editor for direct, non-blocking input and deletion.
+            packageName == "md.obsidian" || packageName.startsWith("md.obsidian.") -> AppQuirk(
+                packageName = packageName,
+                forceWebEditor = true
+            )
+            // Acode is a web-based code editor using Ace editor which relies on TYPE_NULL inputs.
+            packageName == "com.foxdebug.acode" || packageName.startsWith("com.foxdebug.acode") || packageName.contains("acode") -> AppQuirk(
+                packageName = packageName,
+                forceWebEditor = true,
+                allowTypeNullKeyboard = true
             )
             else -> null
         }
@@ -155,8 +164,11 @@ object AppQuirksManager {
      */
     fun isTypeNullKeyboardAllowed(packageName: String?): Boolean {
         if (packageName == null) return false
-        if (packageName == "com.termux" || packageName.startsWith("com.termux.") || packageName.endsWith(".termux") || packageName.contains("terminal")) return true
-        if (packageName.contains("dialer", ignoreCase = true) || packageName.contains("contacts", ignoreCase = true) || packageName.contains("phone", ignoreCase = true)) return true
+        val pkg = packageName.lowercase()
+        if (pkg == "com.termux" || pkg.startsWith("com.termux.") || pkg.endsWith(".termux") || pkg.contains("terminal")) return true
+        if (pkg.contains("dialer") || pkg.contains("contacts") || pkg.contains("phone")) return true
+        if (pkg.contains("acode") || pkg.contains("editor") || pkg.contains("ide") || pkg.contains("code") || pkg.contains("edit")) return true
+        if (pkg.contains("dict") || pkg.contains("lexicon")) return true
         if (isWebEditor(packageName)) return true
         return getEffectiveQuirk(packageName)?.allowTypeNullKeyboard == true
     }
@@ -168,6 +180,40 @@ object AppQuirksManager {
     fun getAutoCorrectionOverride(packageName: String?): Int {
         if (packageName == null) return AUTOCORRECT_DEFAULT
         return getEffectiveQuirk(packageName)?.autoCorrectionMode ?: AUTOCORRECT_DEFAULT
+    }
+
+    /**
+     * Returns whether suggestion strip is hidden for this application.
+     */
+    fun isSuggestionStripHidden(packageName: String?): Boolean {
+        if (packageName == null) return false
+        return getEffectiveQuirk(packageName)?.hideSuggestionStrip == true
+    }
+
+    /**
+     * Returns whether suggestions are always forced on for this application.
+     */
+    fun isAlwaysShowSuggestions(packageName: String?): Boolean {
+        if (packageName == null) return false
+        return getEffectiveQuirk(packageName)?.alwaysShowSuggestions == true
+    }
+
+    /**
+     * Returns whether toolbar is hidden for this application.
+     */
+    fun isToolbarHidden(packageName: String?): Boolean {
+        if (packageName == null) return false
+        return getEffectiveQuirk(packageName)?.hideToolbar == true
+    }
+
+    /**
+     * Returns whether word replacement should use selection and commit instead of composition.
+     */
+    fun shouldUseSelectionForWordReplacement(packageName: String?): Boolean {
+        if (packageName == null) return false
+        val quirk = getEffectiveQuirk(packageName)
+        if (quirk?.useSelectionForWordReplacement == true) return true
+        return BrowserDetector.isChromiumBrowser(packageName)
     }
 
     fun getUserQuirk(packageName: String): AppQuirk? = userQuirks[packageName]
