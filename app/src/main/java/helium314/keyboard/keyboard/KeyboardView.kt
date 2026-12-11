@@ -378,11 +378,13 @@ open class KeyboardView @JvmOverloads constructor(
             mPaint.style = Paint.Style.FILL
             canvas.drawPath(hexPath, mPaint)
 
-            if (mColors.hasKeyBorders) {
-                val borderColor = ColorUtils.setAlphaComponent(mColors.get(ColorType.KEY_TEXT), 45)
-                mPaint.color = borderColor
+            val sv = mSettingsValues ?: Settings.getValues()
+            val customBorderColor = sv.mHexBorderColor
+            // a custom border color is explicitly asked for, so it is drawn even if the theme has no key borders
+            if ((mColors.hasKeyBorders || customBorderColor != null) && sv.mHexBorderWidth > 0f) {
+                mPaint.color = customBorderColor ?: ColorUtils.setAlphaComponent(mColors.get(ColorType.KEY_TEXT), 45)
                 mPaint.style = Paint.Style.STROKE
-                mPaint.strokeWidth = resources.displayMetrics.density * 1.2f
+                mPaint.strokeWidth = resources.displayMetrics.density * sv.mHexBorderWidth
                 canvas.drawPath(hexPath, mPaint)
                 mPaint.style = Paint.Style.FILL
             }

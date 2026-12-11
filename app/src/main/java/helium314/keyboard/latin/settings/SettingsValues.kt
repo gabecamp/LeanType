@@ -132,6 +132,10 @@ open class SettingsValues(
     val mKeyBorderRadius: Float
     val mKeyBorderRadiusFunctional: Float
     val mKeyBorderRadiusAction: Float
+    /** outline width of hexagonal keys in dp */
+    val mHexBorderWidth: Float
+    /** custom outline color of hexagonal keys, null for the automatic one derived from the key text color */
+    val mHexBorderColor: Int?
     val mShowMorePopupKeys: String
     val mPopupKeyTypes: List<String>
     val mPopupKeyLabelSources: List<String>
@@ -486,6 +490,8 @@ open class SettingsValues(
         mKeyBorderRadius = prefs.getFloat(Settings.PREF_KEY_BORDER_RADIUS, Defaults.PREF_KEY_BORDER_RADIUS)
         mKeyBorderRadiusFunctional = prefs.getFloat(Settings.PREF_KEY_BORDER_RADIUS_FUNCTIONAL, Defaults.PREF_KEY_BORDER_RADIUS_FUNCTIONAL)
         mKeyBorderRadiusAction = prefs.getFloat(Settings.PREF_KEY_BORDER_RADIUS_ACTION, Defaults.PREF_KEY_BORDER_RADIUS_ACTION)
+        mHexBorderWidth = prefs.getInt(Settings.PREF_HEX_BORDER_WIDTH, Defaults.PREF_HEX_BORDER_WIDTH).coerceIn(0, 60) / 10f
+        mHexBorderColor = if (prefs.contains(Settings.PREF_HEX_BORDER_COLOR)) prefs.getInt(Settings.PREF_HEX_BORDER_COLOR, 0) else null
         mSettingsValuesForSuggestion = SettingsValuesForSuggestion(mBlockPotentiallyOffensive, prefs.getBoolean(Settings.PREF_GESTURE_SPACE_AWARE, Defaults.PREF_GESTURE_SPACE_AWARE), mGestureMethod)
         mSpacingAndPunctuations = SpacingAndPunctuations(res, mUrlDetectionEnabled, isSymbolComposingApp)
         mBottomPaddingScale = Settings.readBottomPaddingScale(prefs, isLandscape, mScreenProfile)

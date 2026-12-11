@@ -18,6 +18,7 @@ import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.getActivity
@@ -34,6 +35,7 @@ import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.preferences.SliderPreference
 import helium314.keyboard.settings.preferences.SwitchPreference
 import helium314.keyboard.settings.Theme
+import helium314.keyboard.settings.dialogs.ColorPickerDialog
 import helium314.keyboard.settings.dialogs.ColorThemePickerDialog
 import helium314.keyboard.settings.dialogs.CustomizeIconsDialog
 import helium314.keyboard.settings.dialogs.InfoDialog
@@ -98,6 +100,8 @@ fun AppearanceScreen(
                 Settings.PREF_KEY_BORDER_RADIUS_FUNCTIONAL else null,
             if (fineTuneThemeExpanded && themeBordersEnabled)
                 Settings.PREF_KEY_BORDER_RADIUS_ACTION else null,
+            if (fineTuneThemeExpanded) Settings.PREF_HEX_BORDER_WIDTH else null,
+            if (fineTuneThemeExpanded) Settings.PREF_HEX_BORDER_COLOR else null,
             if (fineTuneThemeExpanded) Settings.PREF_NAVBAR_COLOR else null,
             if (fineTuneThemeExpanded) SettingsWithoutKey.BACKGROUND_IMAGE_LANDSCAPE else null,
             if (fineTuneThemeExpanded) Settings.PREF_BACKGROUND_BLUR_AMOUNT else null,
@@ -310,6 +314,46 @@ fun createAppearanceSettings(context: Context) = listOf(
                 else "${radius.toInt()}dp"
             }
         ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_HEX_BORDER_WIDTH, R.string.hex_border_width, R.string.hex_border_summary) { setting ->
+        SliderPreference(
+            name = setting.title,
+            key = setting.key,
+            default = Defaults.PREF_HEX_BORDER_WIDTH,
+            range = 0f..60f,
+            stepSize = 1,
+            description = { tenths ->
+                val dp = "%.1fdp".format(Locale.US, tenths / 10f)
+                if (tenths == Defaults.PREF_HEX_BORDER_WIDTH) "$dp (${stringResource(R.string.button_default)})" else dp
+            }
+        ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_HEX_BORDER_COLOR, R.string.hex_border_color, R.string.hex_border_summary) { setting ->
+        var showDialog by rememberSaveable { mutableStateOf(false) }
+        val prefs = LocalContext.current.prefs()
+        val b = (LocalContext.current.getActivity() as? SettingsActivity)?.prefChanged?.collectAsState()
+        if ((b?.value ?: 0) < 0) Log.v("irrelevant", "trigger recomposition on preference change")
+        val customColor = if (prefs.contains(setting.key)) prefs.getInt(setting.key, 0) else null
+        Preference(
+            name = setting.title,
+            onClick = { showDialog = true },
+            description = customColor?.let { "#%08X".format(Locale.US, it) } ?: stringResource(R.string.hex_border_color_auto)
+        )
+        if (showDialog) {
+            ColorPickerDialog(
+                onDismissRequest = { showDialog = false },
+                initialColor = customColor ?: Settings.getValues().mColors.get(ColorType.KEY_TEXT),
+                title = setting.title,
+                showDefault = customColor != null,
+                onDefault = {
+                    prefs.edit { remove(setting.key) }
+                    KeyboardSwitcher.getInstance().setThemeNeedsReload()
+                }
+            ) { color ->
+                prefs.edit { putInt(setting.key, color) }
+                KeyboardSwitcher.getInstance().setThemeNeedsReload()
+            }
+        }
     },
     Setting(context, Settings.PREF_THEME_DAY_NIGHT, R.string.day_night_mode, R.string.day_night_mode_summary) {
         SwitchPreference(it, Defaults.PREF_THEME_DAY_NIGHT) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
