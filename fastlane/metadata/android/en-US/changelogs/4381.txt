@@ -1,0 +1,4 @@
+- New: hex QWERTY layout and symbol long-presses on the Typewise hex layout.
+- New: hex key border width and color settings (Appearance).
+- Custom layouts with "hex" in the name render as hexagons.
+- The app can now download and install updates from this fork's releases.

@@ -16,8 +16,10 @@ object Links {
     const val LICENSE = "$GITHUB/blob/main/LICENSE"
     const val SPONSOR = "https://github.com/sponsors/LeanBitLab"
     const val OPEN_COLLECTIVE = "https://opencollective.com/leanbitlab-org"
-    const val GITHUB_RELEASES_API = "https://api.github.com/repos/LeanBitLab/LeanType/releases/latest"
-    const val GITHUB_RELEASES_PAGE = "$GITHUB/releases"
+    // this fork: app updates are looked up (and installed from) its own releases
+    const val FORK_GITHUB = "https://github.com/gabecamp/LeanType"
+    const val GITHUB_RELEASES_API = "https://api.github.com/repos/gabecamp/LeanType/releases/latest"
+    const val GITHUB_RELEASES_PAGE = "$FORK_GITHUB/releases"
     const val FEATURES_URL = "$GITHUB/blob/main/docs/FEATURES.md"
     const val KEYCODES_URL = "$FEATURES_URL#30-comprehensive-keycodes--actions-reference"
     const val TEXT_EXPANDER_GUIDE_URL = "$FEATURES_URL#12-versatile-text-expander--modifiers"

@@ -49,6 +49,7 @@ object AppUpdatesManager {
     const val PREF_FREQUENCY = "pref_auto_check_updates_frequency"
     const val PREF_LAST_CHECK = "pref_last_update_check_time"
     const val PREF_APP_LATEST_TAG = "pref_app_latest_tag"
+    const val PREF_APP_LATEST_APK_URL = "pref_app_latest_apk_url"
     const val PREF_PLUGIN_LATEST_PREFIX = "pref_plugin_latest_"
 
     private val _updateState = MutableStateFlow(0)
@@ -219,20 +220,24 @@ object AppUpdatesManager {
         if (BuildConfig.FLAVOR != "standard") return Pair(false, emptyList())
         return withContext(Dispatchers.IO) {
             val appUpdateDeferred = async {
-                fetchLatestTag(Links.GITHUB_RELEASES_API)
+                fetchLatestAppRelease()
             }
 
             // fetch the latest tag of every plugin, not only installed ones, so a plugin installed later
             // shows its update state without waiting for the next check
             val latestTagsDeferred = PLUGINS.map { plugin -> plugin to async { fetchLatestTag(plugin.repoReleasesApi) } }
 
-            val appRemoteTag = appUpdateDeferred.await()
+            val appRelease = appUpdateDeferred.await()
+            val appRemoteTag = appRelease?.first
             val latestTags = latestTagsDeferred.map { (plugin, tag) -> plugin to tag.await() }
 
             context.prefs().edit {
                 putLong(PREF_LAST_CHECK, System.currentTimeMillis())
                 if (appRemoteTag != null) {
                     putString(PREF_APP_LATEST_TAG, appRemoteTag)
+                    // null if the release has no matching APK, then the screen only links to the release page
+                    if (appRelease.second != null) putString(PREF_APP_LATEST_APK_URL, appRelease.second)
+                    else remove(PREF_APP_LATEST_APK_URL)
                 }
                 for ((plugin, tag) in latestTags) {
                     if (tag != null) putString("$PREF_PLUGIN_LATEST_PREFIX${plugin.id}", tag)
@@ -256,6 +261,40 @@ object AppUpdatesManager {
                 latestVersion = latestVer,
                 isUpdateAvailable = isAvail
             )
+        }
+    }
+
+    fun getAppLatestApkUrl(context: Context): String? {
+        if (BuildConfig.FLAVOR != "standard") return null
+        return context.prefs().getString(PREF_APP_LATEST_APK_URL, null)
+    }
+
+    /** @return tag and APK download URL (null if there is none for this flavor) of the latest release of this app */
+    private fun fetchLatestAppRelease(): Pair<String, String?>? {
+        return try {
+            val conn = URL(Links.GITHUB_RELEASES_API).openConnection() as HttpURLConnection
+            conn.connectTimeout = 6000
+            conn.readTimeout = 6000
+            conn.setRequestProperty("User-Agent", "LeanType-Android")
+            conn.connect()
+            if (conn.responseCode != 200) return null
+            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            val tag = json.optString("tag_name", "").trim().ifEmpty { return null }
+            val assets = json.optJSONArray("assets")
+            // the full release APK of this flavor, not the english-only "lite" one
+            val suffix = "-${BuildConfig.FLAVOR}-release.apk"
+            var apkUrl: String? = null
+            for (i in 0 until (assets?.length() ?: 0)) {
+                val asset = assets!!.getJSONObject(i)
+                if (asset.optString("name").endsWith(suffix)) {
+                    apkUrl = asset.optString("browser_download_url").ifEmpty { null }
+                    break
+                }
+            }
+            tag to apkUrl
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to check app update: ${e.message}")
+            null
         }
     }
 

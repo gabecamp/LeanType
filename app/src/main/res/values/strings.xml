@@ -1950,6 +1950,11 @@ New dictionary:
     <string name="updates_new_update_title">New Update Available</string>
     <string name="updates_new_update_desc">Version %s is ready to install</string>
     <string name="updates_view_release">View Release</string>
+    <string name="updates_install">Download and install</string>
+    <string name="updates_downloading">Downloading… %d%%</string>
+    <string name="updates_downloading_unknown">Downloading…</string>
+    <string name="updates_allow_install">Allow installing from this app, then tap again</string>
+    <string name="updates_install_failed">Update failed: %s</string>
     <string name="updates_installed_version">Installed: v%1$s (%2$s)</string>
     <string name="updates_badge_update">Update</string>
     <string name="updates_badge_latest">Latest</string>

@@ -60,6 +60,7 @@ import helium314.keyboard.settings.preferences.ListPreference
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.PreferenceCategory
 import helium314.keyboard.settings.preferences.SwitchPreference
+import helium314.keyboard.settings.updates.AppUpdateInstaller
 import helium314.keyboard.settings.updates.AppUpdatesManager
 import kotlinx.coroutines.launch
 
@@ -84,6 +85,9 @@ fun UpdatesScreen(
     var updateCheckStatus by remember { mutableStateOf<String?>(null) }
     val isAppUpdateAvailable = remember(updateTrigger) { AppUpdatesManager.hasAppUpdate(context) }
     val latestVersionTag = remember(updateTrigger) { AppUpdatesManager.getAppLatestVersion(context) }
+    val latestApkUrl = remember(updateTrigger) { AppUpdatesManager.getAppLatestApkUrl(context) }
+    var installProgress by remember { mutableStateOf<Float?>(null) } // null: not downloading, negative: size unknown
+    var installMessage by remember { mutableStateOf<String?>(null) }
     val pluginStatuses = remember(updateTrigger) { AppUpdatesManager.getInstalledPluginStatuses(context) }
     var isAutoCheckEnabled by remember { mutableStateOf(prefs.getBoolean(AppUpdatesManager.PREF_AUTO_CHECK, true)) }
 
@@ -234,18 +238,58 @@ fun UpdatesScreen(
                                 }
 
                                 Spacer(modifier = Modifier.height(12.dp))
+                                val progress = installProgress
+                                val message = installMessage
+                                if (progress != null) {
+                                    Text(
+                                        text = if (progress < 0f) stringResource(R.string.updates_downloading_unknown)
+                                            else stringResource(R.string.updates_downloading, (progress * 100).toInt()),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                } else if (message != null) {
+                                    Text(
+                                        text = message,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.End
                                 ) {
-                                    Button(
+                                    OutlinedButton(
                                         onClick = {
                                             val intent = Intent(Intent.ACTION_VIEW, Links.GITHUB_RELEASES_PAGE.toUri())
                                             context.startActivity(intent)
                                         },
                                         shape = RoundedCornerShape(12.dp)
                                     ) {
-                                        Text(stringResource(R.string.updates_view_release), fontWeight = FontWeight.Bold)
+                                        Text(stringResource(R.string.updates_view_release))
+                                    }
+                                    if (latestApkUrl != null) {
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Button(
+                                            enabled = installProgress == null,
+                                            onClick = {
+                                                installMessage = null
+                                                installProgress = 0f
+                                                scope.launch {
+                                                    val result = AppUpdateInstaller.downloadAndInstall(context, latestApkUrl) { installProgress = it }
+                                                    installProgress = null
+                                                    installMessage = when (result) {
+                                                        is AppUpdateInstaller.Result.Failed -> context.getString(R.string.updates_install_failed, result.message)
+                                                        AppUpdateInstaller.Result.NeedsInstallPermission -> context.getString(R.string.updates_allow_install)
+                                                        AppUpdateInstaller.Result.Started -> null
+                                                    }
+                                                }
+                                            },
+                                            shape = RoundedCornerShape(12.dp)
+                                        ) {
+                                            Text(stringResource(R.string.updates_install), fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
                             }
