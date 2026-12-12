@@ -55,7 +55,7 @@ fun LoadOfflineAiPluginPreference(
     onSuccess: (() -> Unit)? = null,
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
-    var isDownloading by rememberSaveable { mutableStateOf(false) }
+    var isDownloading by remember { mutableStateOf(false) }
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var remoteVersion by remember { mutableStateOf<String?>(null) }
     var updateAvailable by remember { mutableStateOf(false) }
@@ -91,7 +91,7 @@ fun LoadOfflineAiPluginPreference(
     val launcher = filePicker { uri ->
         val success = OfflineAiLoader.loadPlugin(ctx, uri)
         if (success) {
-            FeedbackManager.message(ctx, R.string.offline_ai_plugin_loaded_restarting)
+            if (restartOnSuccess) FeedbackManager.message(ctx, R.string.offline_ai_plugin_loaded_restarting)
             onSuccess?.invoke()
             showDialog = false
             if (restartOnSuccess) {
@@ -145,7 +145,7 @@ fun LoadOfflineAiPluginPreference(
                     isDownloading = false
                     downloadProgress = 0f
                     if (success) {
-                        FeedbackManager.message(ctx, R.string.offline_ai_plugin_loaded_restarting)
+                        if (restartOnSuccess) FeedbackManager.message(ctx, R.string.offline_ai_plugin_loaded_restarting)
                         onSuccess?.invoke()
                         showDialog = false
                         if (restartOnSuccess) {
@@ -216,16 +216,14 @@ fun LoadOfflineAiPluginPreference(
                         }
                     }
                 } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         if (!hasPlugin || updateAvailable) {
                             Button(
                                 onClick = { startDownload() },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Text(if (updateAvailable) stringResource(R.string.updates_badge_update) else if (hasInternet) stringResource(R.string.download) else stringResource(R.string.button_download_in_browser))
                             }
@@ -241,16 +239,16 @@ fun LoadOfflineAiPluginPreference(
                                         launcher.launch(intent)
                                     } catch (_: Exception) { }
                                 },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text(stringResource(R.string.button_load_from_file))
+                                Text(stringResource(R.string.button_import))
                             }
                         }
                         if (hasPlugin) {
                             Button(
                                 onClick = {
                                     OfflineAiLoader.removePlugin(ctx)
-                                    FeedbackManager.message(ctx, R.string.offline_ai_plugin_removed_restarting)
+                                    if (restartOnSuccess) FeedbackManager.message(ctx, R.string.offline_ai_plugin_removed_restarting)
                                     onSuccess?.invoke()
                                     showDialog = false
                                     if (restartOnSuccess) {
@@ -264,9 +262,9 @@ fun LoadOfflineAiPluginPreference(
                                     containerColor = MaterialTheme.colorScheme.error,
                                     contentColor = MaterialTheme.colorScheme.onError
                                 ),
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text(stringResource(R.string.load_offline_ai_plugin_button_delete))
+                                Text(stringResource(R.string.delete))
                             }
                         }
                     }

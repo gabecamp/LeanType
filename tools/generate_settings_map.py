@@ -96,11 +96,17 @@ def build():
     S = load_strings()
     kt = {f: f.read_text(encoding="utf-8") for f in SETTINGS.rglob("*.kt")}
     defre = re.compile(r"Setting\(\s*context,\s*([\w.]+),\s*R\.string\.(\w+)")
+    combined_re = re.compile(r'Setting\(\s*(Settings\.\w+),[^\n]*\n\s*"\$\{context\.getString\(R\.string\.(\w+)\)\}: '
+                             r'\$\{context\.getString\(R\.string\.(\w+)\)\}"')
     key_title = {}
     for t in kt.values():
         for k, s in defre.findall(t):
             if s in S:
                 key_title.setdefault(k.split(".")[-1], S[s])
+        # titles combined from two existing strings: Setting(KEY, "${...R.string.a)}: ${...R.string.b)}")
+        for k, a, b in combined_re.findall(t):
+            if a in S and b in S:
+                key_title.setdefault(k.split(".")[-1], f"{S[a]}: {S[b]}")
     fun_file = {}
     for f, t in kt.items():
         for fn in re.findall(r"^fun (\w+)\(", t, re.M):
@@ -159,7 +165,7 @@ def build():
         for body in bodies:
             for m in re.finditer(r"\b(?:val items|settings)\s*=\s*", body):
                 blk = expression_after(body, m.end())
-                toks = re.findall(r"R\.string\.(settings_category_\w+)|(?:Settings|SettingsWithoutKey)\.(\w+)", blk)
+                toks = re.findall(r"R\.string\.(settings_category_\w+|fine_tune_\w+_title|auto_cap(?=[,)\s])|switch_keyboard_after)|(?:Settings|SettingsWithoutKey)\.(\w+)", blk)
                 cur = ["", []]
                 for cat, key in toks:
                     if cat:
@@ -176,7 +182,8 @@ def build():
             # preference composables, e.g. LanguagePackPreference: their first stringResource is the row name
             for fn in re.findall(r"\b(\w+Preference)\(", body):
                 pf = fun_file.get(fn)
-                if pf and "/preferences/" in str(pf):
+                # SwitchPreference is generic: the caller names the row
+                if pf and "/preferences/" in str(pf) and fn != "SwitchPreference":
                     pt = kt[pf][kt[pf].find(f"fun {fn}("):]
                     m2 = re.search(r"stringResource\(R\.string\.(\w+)\)", pt)
                     if m2 and S.get(m2[1]) and S[m2[1]] not in seen:

@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.dialogs
 
+import helium314.keyboard.latin.dictionary.LeanTypeDictionaries
+import helium314.keyboard.latin.dictionary.MainDictChoice
+import helium314.keyboard.latin.dictionary.DictPackInstaller
+import androidx.compose.runtime.key
+import androidx.compose.material3.RadioButton
 import android.content.Intent
 import android.content.Context
 import helium314.keyboard.dictionarypack.DictionaryPackConstants
@@ -16,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.ui.text.font.FontWeight
@@ -45,6 +51,7 @@ import helium314.keyboard.settings.DeleteButton
 import helium314.keyboard.settings.ExpandButton
 import helium314.keyboard.settings.Theme
 import helium314.keyboard.settings.dictionaryFilePicker
+import helium314.keyboard.settings.dictionaryPickerIntent
 import helium314.keyboard.settings.previewDark
 import helium314.keyboard.settings.screens.getUserAndInternalDictionaries
 import java.io.File
@@ -64,11 +71,12 @@ fun DictionaryDialog(
     val ctx = LocalContext.current
     var refreshTrigger by remember { mutableStateOf(0) }
     val (dictionaries, hasInternal) = remember(refreshTrigger) { getUserAndInternalDictionaries(ctx, locale) }
-    val mainDict = dictionaries.firstOrNull {
-        it.name == Dictionary.TYPE_MAIN + "_" + DictionaryInfoUtils.USER_DICTIONARY_SUFFIX
-                || it.name == DictionaryInfoUtils.MAIN_DICT_FILE_NAME
+    val mains = remember(refreshTrigger) {
+        DictionaryInfoUtils.getCachedDictsForLocale(locale, ctx).filter { MainDictChoice.isMain(it) }.sortedBy { it.name }
     }
-    val addonDicts = dictionaries.filterNot { it == mainDict }
+    val chosen = remember(refreshTrigger) { MainDictChoice.selected(mains.toTypedArray(), ctx.prefs()) }
+    // next-word data belongs to the LeanType dictionary and is deleted with it
+    val addonDicts = dictionaries.filterNot { MainDictChoice.isMain(it) || it.name == DictPackInstaller.NGRAM_DICT }
     val picker = dictionaryFilePicker(locale)
     ThreeButtonAlertDialog(
         onDismissRequest = onDismissRequest,
@@ -111,8 +119,16 @@ fun DictionaryDialog(
                     )
                 }
 
-                if (mainDict != null) {
-                    DictionaryDetails(mainDict) { refreshTrigger++ }
+                mains.forEach { dict ->
+                    key(dict.path) {
+                        val select = if (mains.size < 2) null else { {
+                            MainDictChoice.select(dict, ctx.prefs())
+                            ctx.sendBroadcast(Intent(DictionaryPackConstants.NEW_DICTIONARY_INTENT_ACTION))
+                            refreshTrigger++
+                            Unit
+                        } }
+                        DictionaryDetails(dict, dict == chosen, select) { refreshTrigger++ }
+                    }
                 }
                 if (addonDicts.isNotEmpty()) {
                     HorizontalDivider()
@@ -125,49 +141,51 @@ fun DictionaryDialog(
                 val knownDicts = remember {
                     helium314.keyboard.latin.utils.getKnownDictionariesForLocale(locale, ctx)
                 }
-                if (knownDicts.isNotEmpty()) {
-                    HorizontalDivider()
-                    Text(stringResource(R.string.dictionary_available),
-                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    knownDicts.forEach { (desc, link) ->
-                        DownloadableDictionaryRow(locale, desc, link, refreshTrigger) {
-                            refreshTrigger++
-                        }
-                    }
-                } else {
-                    val dictString = createDictionaryTextAnnotated(locale)
-                    if (dictString.isNotEmpty()) {
-                        HorizontalDivider()
-                        Text(stringResource(R.string.dictionary_available),
-                            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(dictString, style = LocalTextStyle.current.merge(lineHeight = 1.8.em))
+                OutlinedButton(
+                    onClick = {
+                        picker.launch(dictionaryPickerIntent)
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
+                ) { Text(stringResource(R.string.button_import)) }
+                val dictString = if (knownDicts.isEmpty()) createDictionaryTextAnnotated(locale) else null
+                HorizontalDivider()
+                Text(stringResource(R.string.dictionary_available),
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                val hasLeanType = LeanTypeDictionarySection(locale, refreshTrigger) { refreshTrigger++ }
+                if (hasLeanType && (knownDicts.isNotEmpty() || !dictString.isNullOrEmpty()))
+                    DictionarySourceName("HeliBoard")
+                knownDicts.forEach { (desc, link) ->
+                    DownloadableDictionaryRow(locale, desc, link, refreshTrigger) {
+                        refreshTrigger++
                     }
                 }
+                if (!dictString.isNullOrEmpty())
+                    Text(dictString, style = LocalTextStyle.current.merge(lineHeight = 1.8.em))
             }
         },
-        scrollContent = true,
-        neutralButtonText = stringResource(R.string.add_new_dictionary_title),
-        onNeutral = {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE)
-                .setType("application/octet-stream")
-            picker.launch(intent)
-        }
+        scrollContent = true
     )
 }
 
 @Composable
-private fun DictionaryDetails(dict: File, onDelete: () -> Unit) {
+private fun DictionaryDetails(
+    dict: File,
+    selected: Boolean = false,
+    onSelect: (() -> Unit)? = null, // set if there are several main dictionaries to choose from
+    onDelete: () -> Unit
+) {
     val ctx = LocalContext.current
     val header = DictionaryInfoUtils.getDictionaryFileHeaderOrNull(dict) ?: return
     val type = header.mIdString.substringBefore(":")
     var showDetails by remember { mutableStateOf(false) }
     val title = when (type) {
-        DictionaryInfoUtils.DEFAULT_MAIN_DICT -> stringResource(R.string.main_dictionary)
+        DictionaryInfoUtils.DEFAULT_MAIN_DICT -> when (dict.name) {
+            MainDictChoice.LEANTYPE -> "LeanType"
+            DictionaryInfoUtils.MAIN_DICT_FILE_NAME -> "HeliBoard"
+            else -> stringResource(R.string.main_dictionary)
+        }
         Dictionary.TYPE_EMOJI -> stringResource(R.string.subtype_emoji)
         else -> type
     }
@@ -178,16 +196,13 @@ private fun DictionaryDetails(dict: File, onDelete: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 4.dp)
         ) {
+            if (onSelect != null)
+                RadioButton(selected = selected, onClick = onSelect)
             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = stringResource(R.string.dictionary_installed_on_device),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
                 )
             }
             Row(
@@ -197,9 +212,14 @@ private fun DictionaryDetails(dict: File, onDelete: () -> Unit) {
                 DeleteButton(
                     tint = MaterialTheme.colorScheme.error
                 ) {
-                    dict.delete()
-                    dict.parentFile?.name?.constructLocale()?.let { dictLocale ->
-                        ctx.prefs().edit().remove("pref_dict_download_link_${type}_${dictLocale}").apply()
+                    dict.deleteRecursively() // the next-word dictionary is a directory
+                    val dirName = dict.parentFile?.name ?: ""
+                    if (dict.name == MainDictChoice.LEANTYPE) {
+                        File(dict.parentFile, DictPackInstaller.NGRAM_DICT).deleteRecursively()
+                        File(dict.parentFile, DictPackInstaller.EMOJI_DICT).delete()
+                        ctx.prefs().edit().remove(LeanTypeDictionaries.versionKey(dirName)).apply()
+                    } else if (dict.name != MainDictChoice.IMPORTED) {
+                        ctx.prefs().edit().remove("pref_dict_download_link_${type}_${dirName.constructLocale()}").apply()
                     }
                     ctx.sendBroadcast(Intent(DictionaryPackConstants.NEW_DICTIONARY_INTENT_ACTION))
                     onDelete()

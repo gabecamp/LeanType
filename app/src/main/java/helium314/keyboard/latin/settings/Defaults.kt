@@ -38,7 +38,7 @@ object Defaults {
         LayoutType.PHONE_SYMBOLS -> "phone_symbols"
         LayoutType.EMOJI_BOTTOM -> "emoji_bottom_row"
         LayoutType.CLIPBOARD_BOTTOM -> "clip_bottom_row"
-        LayoutType.HANDWRITING_BOTTOM -> "handwriting_bottom_row"
+        LayoutType.HANDWRITING_BOTTOM -> "handwriting_bottom_row_with_action"
         LayoutType.EDITING -> "editing_gboard"
         LayoutType.CUSTOM1 -> "symbols"
         LayoutType.CUSTOM2 -> "symbols"
@@ -87,24 +87,12 @@ object Defaults {
     const val PREF_KEY_PREVIEW_RADIUS = 5f
     const val PREF_AUTO_CORRECTION = false
     const val PREF_AUTO_CORRECT_AGGRESSIVENESS = 2
-    const val PREF_EXPAND_FINE_TUNE_AUTOCORRECT = false
-    const val PREF_EXPAND_FINE_TUNE_PREDICTION = false
-    const val PREF_EXPAND_FINE_TUNE_THEME = false
-    const val PREF_EXPAND_FINE_TUNE_KEY_PREVIEWS = false
-    const val PREF_EXPAND_FINE_TUNE_KEYBOARD_LAYOUT = false
-    const val PREF_EXPAND_FINE_TUNE_FOLDABLE = false
-    const val PREF_EXPAND_FINE_TUNE_HAPTICS = false
-    const val PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS = false
-    const val PREF_EXPAND_FINE_TUNE_CLIPBOARD = false
-    const val PREF_EXPAND_FINE_TUNE_TOOLBAR = false
-    const val PREF_EXPAND_FINE_TUNE_GESTURE = false
-    const val PREF_EXPAND_FINE_TUNE_SWIPES = false
-    const val PREF_EXPAND_FINE_TUNE_ADVANCED = false
     const val PREF_AUTO_CORRECT_TRIGGER = "both"
     const val PREF_MORE_AUTO_CORRECTION = false
     const val PREF_AUTO_CORRECT_THRESHOLD = 0.067f
     const val PREF_AUTOCORRECT_SHORTCUTS = true
     const val PREF_BACKSPACE_REVERTS_AUTOCORRECT = true
+    const val PREF_AUTO_CORRECT_WORDS_WITH_NUMBERS = false
     const val PREF_AUTO_CORRECT_INDICATOR_UNDERLINE = true
     const val PREF_BACKSPACE_REPEAT_DELETES_WORDS = false
     const val PREF_CENTER_SUGGESTION_TEXT_TO_ENTER = false
@@ -124,6 +112,7 @@ object Defaults {
     const val PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD = true
     const val PREF_PHYSICAL_KEYBOARD_SUGGESTION_SHORTCUTS = "alt"
     const val PREF_PHYSICAL_KEYBOARD_LAYOUT = "match_soft_keyboard"
+    const val PREF_PHYSICAL_KEY_LONG_PRESS_POPUP = false
     const val PREF_ADDITIONAL_SUBTYPES = "de${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwerty${Separators.SETS}" +
             "fr${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwertz${Separators.SETS}" +
             "hu${Separators.SET}${ExtraValue.KEYBOARD_LAYOUT_SET}=MAIN:qwerty"
@@ -153,6 +142,7 @@ object Defaults {
     const val PREF_SPACE_VERTICAL_SWIPE = "touchpad_mode"
     const val PREF_SPACE_VERTICAL_DOWN_SWIPE = "none"
     const val PREF_VERTICAL_SWIPE_THRESHOLD = 24
+    const val PREF_CURSOR_SWIPE_STEP = 10
     const val PREF_DELETE_SWIPE = true
     const val PREF_DELETE_SWIPE_WORD_BY_WORD = false
     const val PREF_AUTO_PAIR_SYMBOLS = false
@@ -227,6 +217,7 @@ object Defaults {
     const val PREF_ANIMATION_SPEED_SCALE = 1.0f
     const val PREF_MORE_POPUP_KEYS = "main"
     const val PREF_SPACE_TO_CHANGE_LANG = true
+    const val PREF_SPACE_LONG_PRESS = "input_method_picker"
     const val PREF_LANGUAGE_SWIPE_DISTANCE = 5
     const val PREF_FULL_KEYBOARD_SWIPE = "none"
     const val PREF_FULL_SWIPE_SWITCH_LANGUAGE = false
@@ -251,6 +242,7 @@ object Defaults {
     const val PREF_CLOUD_AI_MAX_TOKENS = 4096
     const val PREF_ENABLE_CLIPBOARD_HISTORY = true
     const val PREF_CLIPBOARD_HISTORY_RETENTION_TIME = 15 // minutes
+    const val PREF_CLIPBOARD_HISTORY_MAX_ENTRIES = 510 // above 500 means no limit
     const val PREF_CLIPBOARD_HISTORY_PINNED_FIRST = true
     const val PREF_CLIPBOARD_FOLD_PINNED = false
     const val PREF_CLEAR_CLIPBOARD_ICON = "bin"

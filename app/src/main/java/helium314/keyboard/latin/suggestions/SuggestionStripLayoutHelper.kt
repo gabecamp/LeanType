@@ -35,10 +35,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import helium314.keyboard.accessibility.AccessibilityUtils
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.latin.PhysicalKeyChoices
 import helium314.keyboard.latin.PunctuationSuggestions
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.SuggestedWords
@@ -64,6 +64,8 @@ internal class SuggestionStripLayoutHelper(
     val mDividerWidth: Int
     val mSuggestionsStripHeight: Int
     private var mSuggestionsCountInStrip: Int
+    /** visible height of text expander chips, set by the strip view as it depends on the toolbar key size */
+    var chipHeight = 0
     val mMoreSuggestionsRowHeight: Int
     private var mMaxMoreSuggestionsRow: Int
     val mMinMoreSuggestionsWidth: Float
@@ -141,7 +143,8 @@ internal class SuggestionStripLayoutHelper(
         mMoreSuggestionsHint = getMoreSuggestionsHint(
             res,
             res.getDimension(R.dimen.config_more_suggestions_hint_text_size),
-            colorMoreSuggestionsHint
+            colorMoreSuggestionsHint,
+            OutlinedTextView.outlineColor(colors)
         )
         mOriginalCenterSuggestionWeight = mCenterSuggestionWeight
         mCenterPositionInStrip = mSuggestionsCountInStrip / 2
@@ -330,10 +333,11 @@ internal class SuggestionStripLayoutHelper(
         return indexInSuggestedWords
     }
 
+    // shows the entries from left to right, unlike words, which are ordered around the center
     private fun layoutPunctuationsAndReturnStartIndexOfMoreSuggestions(
-        punctuationSuggestions: PunctuationSuggestions, stripView: ViewGroup
+        punctuationSuggestions: SuggestedWords, stripView: ViewGroup, maxInStrip: Int = PUNCTUATIONS_IN_STRIP
     ): Int {
-        val countInStrip = minOf(punctuationSuggestions.size(), PUNCTUATIONS_IN_STRIP)
+        val countInStrip = minOf(punctuationSuggestions.size(), maxInStrip)
         for (positionInStrip in 0 until countInStrip) {
             if (positionInStrip != 0) {
                 addDivider(stripView, mDividerViews[positionInStrip])
@@ -369,6 +373,10 @@ internal class SuggestionStripLayoutHelper(
             return layoutPunctuationsAndReturnStartIndexOfMoreSuggestions(
                 suggestedWords as PunctuationSuggestions, stripView
             )
+        }
+
+        if (suggestedWords is PhysicalKeyChoices) {
+            return layoutPunctuationsAndReturnStartIndexOfMoreSuggestions(suggestedWords, stripView, mSuggestionsCountInStrip)
         }
 
         val wordCountToShow = suggestedWords.getWordCountToShow()
@@ -457,7 +465,9 @@ internal class SuggestionStripLayoutHelper(
                 suggestedWords, maxSuggestions
             )
         }
-        if (wordCountToShow == 1 || getTextScaleX(centerWordView.text, centerWidth, centerWordView.paint) < MIN_TEXT_XSCALE) {
+        val centerInfo = (centerWordView.tag as? Int)?.let { suggestedWords.getInfo(it) }
+        if (wordCountToShow == 1 || (!isExpanderPreview(centerInfo)
+                    && getTextScaleX(centerWordView.text, centerWidth, centerWordView.paint) < MIN_TEXT_XSCALE)) {
             val countInStrip = 1
             mMoreSuggestionsAvailable = wordCountToShow > countInStrip
             layoutWord(context, mCenterPositionInStrip, stripWidth - mPadding, suggestedWords)
@@ -501,11 +511,7 @@ internal class SuggestionStripLayoutHelper(
         thumbW: Int,
         thumbH: Int
     ) {
-        val colors = Settings.getValues().mColors
-        val chipBg = ContextCompat.getDrawable(context, R.drawable.clipboard_suggestion_background)?.mutate()
-        if (chipBg != null) {
-            colors.setColor(chipBg, ColorType.CLIPBOARD_SUGGESTION_BACKGROUND)
-        }
+        val chipBg = SuggestionChip.background(context, chipHeight)
         if (thumb != null && chipBg != null) {
             val layerDrawable = LayerDrawable(arrayOf(chipBg, thumb)).apply {
                 setLayerGravity(1, Gravity.CENTER)
@@ -527,8 +533,7 @@ internal class SuggestionStripLayoutHelper(
 
         if (isImage && !hasLabel) {
             val imageRef = wordInfo.mImageUri!!
-            val thumbH = 26.dpToPx(context.resources)
-            val thumbW = 40.dpToPx(context.resources)
+            val (thumbW, thumbH) = SuggestionChip.imageSize(width, chipHeight, context.resources)
             wordView.setPadding(0, 0, 0, 0)
             wordView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
             wordView.compoundDrawablePadding = 0
@@ -541,8 +546,8 @@ internal class SuggestionStripLayoutHelper(
             } else {
                 val requestKey = "${imageRef}_${thumbW}x${thumbH}"
                 mPendingImageKeys[wordView] = requestKey
-                val placeholder = TextExpanderImageUtils.getPlaceholderDrawable(context, thumbW, thumbH)
-                applyImageChipBackground(context, wordView, width, placeholder, thumbW, thumbH)
+                val placeholder = TextExpanderImageUtils.getPlaceholderDrawable(context, thumbH, thumbH)
+                applyImageChipBackground(context, wordView, width, placeholder, thumbH, thumbH) // an icon, not stretched
                 TextExpanderImageUtils.preloadThumbnailAsync(context, imageRef, thumbW, thumbH) { loaded ->
                     if (loaded != null && mPendingImageKeys[wordView] == requestKey) {
                         applyImageChipBackground(context, wordView, width, loaded, thumbW, thumbH)
@@ -555,20 +560,20 @@ internal class SuggestionStripLayoutHelper(
             }
             wordView.isEnabled = true
             return wordView
-        } else if (isImage && hasLabel) {
-            wordView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
-            wordView.compoundDrawablePadding = 0
+        } else if ((isImage || isExpanderPreview(wordInfo)) && hasLabel) {
             val padH = 10.dpToPx(context.resources)
+            wordView.background = SuggestionChip.background(context, chipHeight)
+            // set after the background, which would otherwise define the padding
             wordView.setPadding(padH, 0, padH, 0)
-
-            val colors = Settings.getValues().mColors
-            val chipBg = ContextCompat.getDrawable(context, R.drawable.clipboard_suggestion_background)?.mutate()
-            if (chipBg != null) {
-                colors.setColor(chipBg, ColorType.CLIPBOARD_SUGGESTION_BACKGROUND)
+            if (positionInStrip == mCenterPositionInStrip && mMoreSuggestionsAvailable) {
+                wordView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, mMoreSuggestionsHint)
+                wordView.compoundDrawablePadding = -mMoreSuggestionsHint.intrinsicHeight
+            } else {
+                wordView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null)
+                wordView.compoundDrawablePadding = 0
             }
-            wordView.background = chipBg
 
-            val textWidth = (width - 16.dpToPx(context.resources)).coerceAtLeast(10)
+            val textWidth = (width - 2 * padH).coerceAtLeast(10)
             val text = getEllipsizedTextWithSettingScaleX(word, textWidth, wordView.paint)
             val scaleX = wordView.textScaleX
             wordView.text = text
@@ -623,7 +628,7 @@ internal class SuggestionStripLayoutHelper(
         private const val VALID_TYPED_WORD_BOLD = 0x04
         private val SUPERSCRIPT_DIGITS = arrayOf("¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹")
 
-        private fun getMoreSuggestionsHint(res: Resources, textSize: Float, color: Int): Drawable {
+        private fun getMoreSuggestionsHint(res: Resources, textSize: Float, color: Int, outlineColor: Int?): Drawable {
             val paint = Paint()
             paint.isAntiAlias = true
             paint.textAlign = Paint.Align.CENTER
@@ -631,15 +636,28 @@ internal class SuggestionStripLayoutHelper(
             paint.color = color
             val bounds = Rect()
             paint.getTextBounds(MORE_SUGGESTIONS_HINT, 0, MORE_SUGGESTIONS_HINT.length, bounds)
-            val width = Math.round(bounds.width() + 0.5f)
+            val stroke = if (outlineColor == null) 0f else OutlinedTextView.strokeWidth(res)
+            val width = Math.round(bounds.width() + stroke + 0.5f)
             val height = Math.round(bounds.height() + 0.5f)
             val buffer = Bitmap.createBitmap(width, height * 3 / 2, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(buffer)
+            if (outlineColor != null) {
+                val outline = Paint(paint)
+                outline.style = Paint.Style.STROKE
+                outline.strokeWidth = stroke
+                outline.color = outlineColor
+                canvas.drawText(MORE_SUGGESTIONS_HINT, (width / 2).toFloat(), height.toFloat(), outline)
+            }
             canvas.drawText(MORE_SUGGESTIONS_HINT, (width / 2).toFloat(), height.toFloat(), paint)
             val bitmapDrawable = BitmapDrawable(res, buffer)
             bitmapDrawable.setTargetDensity(canvas)
             return bitmapDrawable
         }
+
+        // Text expander previews may be ellipsized, so a long one must not hide the other suggestions.
+        // Dictionary shortcuts have no display label: they are committed as shown and need to be readable.
+        fun isExpanderPreview(info: SuggestedWords.SuggestedWordInfo?): Boolean =
+            info != null && info.isKindOf(SuggestedWords.SuggestedWordInfo.KIND_SHORTCUT) && info.mDisplayLabel != null
 
         fun shouldOmitTypedWord(
             inputStyle: Int,

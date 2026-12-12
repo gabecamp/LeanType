@@ -100,8 +100,6 @@
     <string name="theme_name_dark" tools:keep="@string/theme_name_dark">Tumma</string>
     <string name="theme_colors">Värit</string>
     <string name="restore_error">Virhe varmuuskopiota palauttaessa: %s</string>
-    <string name="load_gesture_library_button_load">Lataa kirjasto</string>
-    <string name="load_gesture_library_button_delete">Poista kirjasto</string>
     <string name="button_restore">Palauta</string>
     <string name="language_and_layouts_title">Kielet ja asettelut</string>
     <string name="incognito">Pakota yksityinen tila</string>
@@ -110,13 +108,12 @@
     <string name="one_handed" tools:keep="@string/one_handed">Yksikätinen tila</string>
     <string name="close_history" tools:keep="@string/close_history">Tyhjennä leikepöydän historia</string>
     <string name="prefs_long_press_keyboard_to_change_lang">Vaihda syötemenetelmää välilyönnillä</string>
-    <string name="button_load_custom">Lataa tiedosto</string>
     <string name="file_read_error">Tiedostoa ei voi lukea</string>
     <string name="layout_phone" tools:keep="@string/layout_phone">Puhelin</string>
     <string name="add_dictionary">Valitse lisättävä sanakirja. Sanakirjoja .dict-muodossa voi ladata %s.</string>
     <string name="select_color_key_background">Näppäimen tausta</string>
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Pyöristetty</string>
-    <string name="clipboard_history_retention_time">Historian säilytysaika</string>
+    <string name="clipboard_history_retention">Historian säilytys</string>
     <string name="url_detection_title">URL-osoitteen havaitseminen</string>
     <string name="internal_dictionary_summary">Sisäinen pääsanakirja</string>
     <string name="customize_currencies">Mukauta valuuttoja</string>
@@ -126,7 +123,6 @@
     <string name="day_night_mode">Automaattinen päivä-/yötila</string>
     <string name="language_switch_key_behavior">Kielen vaihtonäppäimen toiminta</string>
     <string name="abbreviation_unit_minutes">%s min</string>
-    <string name="add_to_personal_dictionary">Lisää sanat henkilökohtaiseen sanakirjaan</string>
     <string name="prefs_always_show_suggestions">Näytä ehdotukset aina</string>
     <string name="more_autocorrect">Enemmän autom. korjausta</string>
     <string name="popup_keys_number" tools:keep="@string/popup_keys_number">Numerorivi</string>
@@ -178,7 +174,6 @@
     <string name="button_backup">Varmuuskopioi</string>
     <string name="secondary_locale">Kirjoitus useilla kielillä</string>
     <string name="load_gesture_library">Lataa elekirjoittamisen kirjasto</string>
-    <string name="load_gesture_library_summary">Tarjoa natiivi kirjasto ottaaksesi elekirjoittamisen käyttöön</string>
     <string name="popup_keys_layout" tools:keep="@string/popup_keys_layout">Asettelu</string>
     <string name="popup_keys_symbols" tools:keep="@string/popup_keys_symbols">Symbolit</string>
     <string name="dictionary_load_error">Virhe ladatessa sanakirjatiedostoa</string>
@@ -236,7 +231,6 @@
     <string name="word_left" tools:keep="@string/word_left">Sana vasen</string>
     <string name="page_up" tools:keep="@string/page_up">Sivu ylös</string>
     <string name="page_down" tools:keep="@string/page_down">Sivu alas</string>
-    <string name="add_to_personal_dictionary_summary">Käytä laitteen henkilökohtaista sanakirjaa opittujen sanojen tallentamiseen</string>
     <string name="more_autocorrect_summary">Korjaa automaattisesti, vaikka syöttökenttä ei sitä nimenomaisesti pyytäisi</string>
     <string name="show_popup_keys_normal">Näytä näppäimistökielillä määritellyt muunnelmat</string>
     <string name="center_suggestion_text_to_enter">Käytä aina keskimmäistä ehdotusta</string>
@@ -258,7 +252,6 @@
     <string name="prefs_always_show_suggestions_summary">Ohita muiden sovellusten pyyntö poistaa ehdotukset käytöstä (saattaa aiheuttaa ongelmia)</string>
     <string name="page_start" tools:keep="@string/page_start">Sivun alku</string>
     <string name="vibrate_in_dnd_mode">Värinä Älä häiritse -tilassa</string>
-    <string name="disable_personalized_dicts_message">Varoitus: Tämän asetuksen poistaminen käytöstä poistaa opitut tiedot</string>
     <string name="gesture_floating_preview_static">Kelluva esikatselu</string>
     <string name="gesture_floating_preview_static_summary">Katso ehdotettu sana elehtimisen aikana</string>
     <string name="show_popup_hints">Näytä toiminnalliset vihjeet</string>

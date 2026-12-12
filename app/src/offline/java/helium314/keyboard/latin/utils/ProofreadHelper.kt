@@ -46,6 +46,8 @@ object ProofreadHelper {
         val service = ProofreadService(context)
         val modelPath = service.getModelPath()
         if (modelPath.isNullOrBlank()) return
+        // the last load never finished, e.g. the model doesn't fit in memory: only load it when asked to
+        if (context.prefs().getBoolean(ProofreadService.KEY_LOAD_UNFINISHED, false)) return
         if (isPreloaded.compareAndSet(false, true)) {
             scope.launch {
                 ProofreadService.ModelHolder.loadModel(context, modelPath)
@@ -58,7 +60,8 @@ object ProofreadHelper {
      */
     fun cancelCurrentOperation() {
         if (currentJob?.isActive == true) {
-            currentJob?.cancel()
+            currentJob?.cancel() // the result is dropped
+            helium314.keyboard.latin.ai.OfflineAiLoader.cancelGeneration() // and the model stops computing it
             currentJob = null
             mainHandler.post {
                 KeyboardSwitcher.getInstance().hideLoadingAnimation()
@@ -76,6 +79,8 @@ object ProofreadHelper {
         text: String,
         noTextErrorResId: Int,
         errorResId: Int,
+        /** the toolbar key that started the request, it shows an X while the request runs */
+        loadingKey: ToolbarKey = ToolbarKey.PROOFREAD,
         skipModelCheck: Boolean = false,
         apiCall: suspend (ProofreadService) -> Result<String>,
         onSuccess: (String) -> Unit,
@@ -109,7 +114,7 @@ object ProofreadHelper {
 
         // Show loading animation on suggestion strip
         mainHandler.post {
-            KeyboardSwitcher.getInstance().showLoadingAnimation()
+            KeyboardSwitcher.getInstance().showLoadingAnimation(loadingKey)
         }
 
         // Launch coroutine for inference and track it for cancellation
@@ -320,6 +325,7 @@ object ProofreadHelper {
             text = text,
             noTextErrorResId = R.string.translate_no_text,
             errorResId = R.string.translate_error,
+            loadingKey = ToolbarKey.TRANSLATE,
             skipModelCheck = usePlugin,
             apiCall = { service ->
                 val pluginProvider = if (usePlugin) TranslationLoader.getProvider(context) else null
@@ -461,6 +467,8 @@ object ProofreadHelper {
         prompt: String,
         hasSelection: Boolean,
         showThinking: Boolean,
+        /** the key that started the request, it shows an X while it runs */
+        toolbarKey: ToolbarKey? = null,
         onSuccess: (String) -> Unit,
         onError: (String) -> Unit
     ) {
@@ -469,6 +477,7 @@ object ProofreadHelper {
             text = text,
             noTextErrorResId = R.string.proofread_no_text,
             errorResId = R.string.proofread_error,
+            loadingKey = toolbarKey ?: ToolbarKey.PROOFREAD,
             apiCall = { service -> service.proofread(text, overridePrompt = prompt, showThinking = showThinking) },
             onSuccess = onSuccess,
             onError = onError

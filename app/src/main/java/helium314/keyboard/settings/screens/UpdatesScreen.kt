@@ -65,9 +65,16 @@ import helium314.keyboard.settings.updates.AppUpdatesManager
 import kotlinx.coroutines.launch
 
 internal val currentChangelogItems = listOf(
-    "• Fixed: Words auto-corrected to emojis",
-    "• Shortcuts: Only personal dictionary shortcuts override valid words",
-    "• Auto-correct: No emoji replacements, except your own shortcuts"
+    "• Added: Swipe typing in all active languages with the open-source swipe plugin",
+    "• Added: LeanType dictionaries for 71 languages, with a choice of main dictionary",
+    "• Added: Color themes with previews",
+    "• Changed: Every settings category opens on its own page, no more fold-outs",
+    "• Changed: Backspace edits a suggestion tapped over a typed prefix",
+    "• Changed: Release builds load only official plugins",
+    "• Fixed: Accents and swapped letters in three-letter words",
+    "• Fixed: Swiping while another finger holds a popup",
+    "• Fixed: Crashes on window change, plugins for another CPU, and OCR without camera permission",
+    "• Fixed: Backup restore and dictionary reader security hardening"
 )
 
 @Composable
@@ -156,7 +163,98 @@ fun UpdatesScreen(
                     .padding(innerPadding)
                     .padding(vertical = 8.dp)
             ) {
-                // Support & Sponsorship (top, so it is easy to find)
+                // A new version comes first (the offline flavor has no update check)
+                if (isOnlineFlavor && isAppUpdateAvailable && latestVersionTag != null) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        ),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "🎉 " + stringResource(R.string.updates_new_update_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.updates_new_update_desc, latestVersionTag ?: ""),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                            val progress = installProgress
+                            val message = installMessage
+                            if (progress != null) {
+                                Text(
+                                    text = if (progress < 0f) stringResource(R.string.updates_downloading_unknown)
+                                        else stringResource(R.string.updates_downloading, (progress * 100).toInt()),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            } else if (message != null) {
+                                Text(
+                                    text = message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        val intent = Intent(Intent.ACTION_VIEW, Links.GITHUB_RELEASES_PAGE.toUri())
+                                        context.startActivity(intent)
+                                    },
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text(stringResource(R.string.updates_view_release))
+                                }
+                                if (latestApkUrl != null) {
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Button(
+                                        enabled = installProgress == null,
+                                        onClick = {
+                                            installMessage = null
+                                            installProgress = 0f
+                                            scope.launch {
+                                                val result = AppUpdateInstaller.downloadAndInstall(context, latestApkUrl) { installProgress = it }
+                                                installProgress = null
+                                                installMessage = when (result) {
+                                                    is AppUpdateInstaller.Result.Failed -> context.getString(R.string.updates_install_failed, result.message)
+                                                    AppUpdateInstaller.Result.NeedsInstallPermission -> context.getString(R.string.updates_allow_install)
+                                                    AppUpdateInstaller.Result.Started -> null
+                                                }
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(12.dp)
+                                    ) {
+                                        Text(stringResource(R.string.updates_install), fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Support & Sponsorship (near the top, so it is easy to find)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -203,99 +301,8 @@ fun UpdatesScreen(
                     }
                 }
 
-                // Section 1: App Updates (OMITTED entirely on offline flavor)
+                // Section 1: App Updates (offline flavor: a link to the releases page)
                 if (isOnlineFlavor) {
-                    // Minimal Update Indicator Banner if update is available
-                    if (isAppUpdateAvailable && latestVersionTag != null) {
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer
-                            ),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "🎉 " + stringResource(R.string.updates_new_update_title),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
-                                        Text(
-                                            text = stringResource(R.string.updates_new_update_desc, latestVersionTag ?: ""),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                        )
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-                                val progress = installProgress
-                                val message = installMessage
-                                if (progress != null) {
-                                    Text(
-                                        text = if (progress < 0f) stringResource(R.string.updates_downloading_unknown)
-                                            else stringResource(R.string.updates_downloading, (progress * 100).toInt()),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                } else if (message != null) {
-                                    Text(
-                                        text = message,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            val intent = Intent(Intent.ACTION_VIEW, Links.GITHUB_RELEASES_PAGE.toUri())
-                                            context.startActivity(intent)
-                                        },
-                                        shape = RoundedCornerShape(12.dp)
-                                    ) {
-                                        Text(stringResource(R.string.updates_view_release))
-                                    }
-                                    if (latestApkUrl != null) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Button(
-                                            enabled = installProgress == null,
-                                            onClick = {
-                                                installMessage = null
-                                                installProgress = 0f
-                                                scope.launch {
-                                                    val result = AppUpdateInstaller.downloadAndInstall(context, latestApkUrl) { installProgress = it }
-                                                    installProgress = null
-                                                    installMessage = when (result) {
-                                                        is AppUpdateInstaller.Result.Failed -> context.getString(R.string.updates_install_failed, result.message)
-                                                        AppUpdateInstaller.Result.NeedsInstallPermission -> context.getString(R.string.updates_allow_install)
-                                                        AppUpdateInstaller.Result.Started -> null
-                                                    }
-                                                }
-                                            },
-                                            shape = RoundedCornerShape(12.dp)
-                                        ) {
-                                            Text(stringResource(R.string.updates_install), fontWeight = FontWeight.Bold)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -460,11 +467,12 @@ fun UpdatesScreen(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         )
                     ) {
-                        Text(
-                            text = stringResource(R.string.updates_offline_notice),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
+                        // no internet permission here: open the releases page instead of checking
+                        Preference(
+                            name = stringResource(R.string.updates_check_title),
+                            description = stringResource(R.string.updates_installed_version, BuildConfig.VERSION_NAME, BuildConfig.FLAVOR),
+                            icon = R.drawable.ic_settings_updates,
+                            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Links.GITHUB_RELEASES_PAGE.toUri())) }
                         )
                     }
                 }
@@ -562,56 +570,7 @@ fun UpdatesScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(14.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val socialLinks = listOf(
-                                Triple(R.drawable.ic_social_web, stringResource(R.string.social_website), Links.OFFICIAL_SITE),
-                                Triple(R.drawable.ic_social_telegram, stringResource(R.string.social_telegram), Links.TELEGRAM),
-                                Triple(R.drawable.ic_social_reddit, stringResource(R.string.social_reddit), Links.REDDIT),
-                                Triple(R.drawable.ic_social_x, stringResource(R.string.social_x), Links.X_TWITTER),
-                                Triple(R.drawable.ic_social_youtube, stringResource(R.string.social_youtube), Links.YOUTUBE)
-                            )
-                            for ((iconRes, label, url) in socialLinks) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                                            context.startActivity(intent)
-                                        }
-                                        .padding(vertical = 4.dp)
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(12.dp),
-                                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        modifier = Modifier.size(44.dp)
-                                    ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier.fillMaxSize()
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(iconRes),
-                                                contentDescription = label,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(24.dp)
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
+                        SocialLinksRow()
                     }
                 }
             }

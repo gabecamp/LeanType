@@ -724,7 +724,7 @@ class ProofreadService(private val context: Context) {
     ): Pair<Int, String> {
         val url = URL(endpoint)
         val connection = url.openConnection() as HttpURLConnection
-        if (allowInsecure && connection is javax.net.ssl.HttpsURLConnection) {
+        if (allowInsecure && connection is javax.net.ssl.HttpsURLConnection && !NetworkUtils.isPublicProviderHost(url.host)) {
             bypassSSLVerification(connection)
         }
         try {
@@ -783,7 +783,8 @@ class ProofreadService(private val context: Context) {
                     }
                 }
                 val message = firstChoice.optJSONObject("message")
-                var content = message?.optString("content", "") ?: ""
+                // optString turns a JSON null into the text "null"
+                var content = if (message == null || message.isNull("content")) "" else message.optString("content", "")
 
                 if (message != null) {
                     val contentArray = message.optJSONArray("content")
@@ -961,9 +962,15 @@ class ProofreadService(private val context: Context) {
             return Result.failure(ProofreadException(context.getString(R.string.insecure_connection_blocked)))
         }
 
-        val url = URL(endpoint)
-        val connection = url.openConnection() as HttpURLConnection
-        if (allowInsecure && connection is javax.net.ssl.HttpsURLConnection) {
+        val url: URL
+        val connection: HttpURLConnection
+        try { // the endpoint is typed by the user
+            url = URL(endpoint)
+            connection = url.openConnection() as HttpURLConnection
+        } catch (e: Exception) {
+            return Result.failure(ProofreadException("Request failed: ${e.message}"))
+        }
+        if (allowInsecure && connection is javax.net.ssl.HttpsURLConnection && !NetworkUtils.isPublicProviderHost(url.host)) {
             bypassSSLVerification(connection)
         }
 
@@ -1139,7 +1146,7 @@ Text to proofread:
                 return inputText.trim()
             }
 
-            return cleaned
+            return ProofreadPunctuation.removeAdded(inputText, cleaned)
         }
 
         private fun cleanTranslationOutput(inputText: String, outputText: String): String {
@@ -1163,14 +1170,7 @@ Text to proofread:
             }
 
             // 2. Strip leading conversational preambles and section prefixes
-            val prefixRegex = Regex(
-                "^(?i)(?:sure[,!.]?\\s*(?:here(?:'s|\\s+is)\\s+(?:the\\s+)?(?:translated\\s+text|translation)[^:\n]*:?)?|" +
-                "(?:here(?:'s|\\s+is)\\s+(?:the\\s+)?(?:translated\\s+text|translation)[^:\n]*:?)|" +
-                "(?:translated\\s+text|translation)[^:\n]*:?|" +
-                "text\\s+to\\s+translate:?)\\s*",
-                RegexOption.MULTILINE
-            )
-            cleaned = cleaned.replace(prefixRegex, "").trim()
+            cleaned = helium314.keyboard.latin.ai.AiResultChecks.stripTranslationPreamble(cleaned)
 
             // 3. Remove markdown code blocks if wrapped in ```...```
             if (cleaned.startsWith("```") && cleaned.endsWith("```") && cleaned.length >= 6) {

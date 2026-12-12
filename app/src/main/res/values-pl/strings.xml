@@ -95,7 +95,6 @@
     <string name="settings_category_clipboard_history">Historia schowka</string>
     <string name="enable_clipboard_history">Włącz historię schowka</string>
     <string name="incognito">Wymuś tryb incognito</string>
-    <string name="clipboard_history_retention_time">Czas przechowywania historii</string>
     <string name="number_row_summary">Zawsze pokazuj rząd numeryczny</string>
     <string name="prefs_long_press_keyboard_to_change_lang">Zmień metodę wprowadzania za pomocą spacji</string>
     <string name="show_hints_summary">Pokazuj wskazówki dotyczące długiego naciśnięcia przycisku</string>
@@ -142,7 +141,6 @@
     <string name="theme_colors">Kolory</string>
     <string name="select_color_functional_key_background">Tło klawiszy funkcyjnych</string>
     <string name="subtype_generic_sebeolsik_390">%s (Sebeolsik 390)</string>
-    <string name="add_to_personal_dictionary_summary">Używaj słownika osobistego do przechowywania nauczonych słów</string>
     <string name="user_dict_word_already_present">To słowo znajduje się już w słowniku: %s. Wpisz inne.</string>
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Zaokrąglony</string>
     <string name="button_backup">Kopia</string>
@@ -155,7 +153,6 @@
     <string name="dictionary_file_wrong_script">Błąd: skrypt nie jest kompatybilny z tą klawiaturą</string>
     <string name="hidden_features_title">Opis ukrytych funkcji</string>
     <string name="popup_keys_language_priority" tools:keep="@string/popup_keys_language_priority">Język (dodatkowy)</string>
-    <string name="add_to_personal_dictionary">Dodawaj słowa do słownika osobistego</string>
     <string name="customize_background_image">Ustaw obraz jako tło klawiatury</string>
     <string name="edit_layout">Dotknij, aby edytować układ</string>
     <string name="theme_name_pink" tools:keep="@string/theme_name_pink">Różowe</string>
@@ -170,7 +167,6 @@
 \n
 \nUwaga: dodawanie zewnętrznego kodu może stanowić zagrożenie bezpieczeństwa. Korzystaj z biblioteki pochodzącej tylko z zaufanego źródła.</string>
     <string name="add_dictionary">Wybierz słownik do dodania. Słowniki w formacie .dict można pobrać %s.</string>
-    <string name="load_gesture_library_button_delete">Usuń bibliotekę</string>
     <string name="right" tools:keep="@string/right">W prawo</string>
     <string name="dictionary_load_error">Błąd podczas dodawania słownika</string>
     <string name="localized_number_row_summary">Preferuj liczby lokalne zamiast łacińskich</string>
@@ -229,7 +225,6 @@
     <string name="popup_order">Wybierz kolejność klawiszy w wyskakującym okienku</string>
     <string name="version">Wersja</string>
     <string name="hint_source">Wybierz źródło wskazówek</string>
-    <string name="load_gesture_library_summary">Dodaj natywną bibliotekę, aby umożliwić pisanie gestami</string>
     <string name="layout_symbols_shifted">Dodatkowe symbole</string>
     <string name="url_detection_summary">Próbuj wykrywać adresy URL i podobne jako pojedyncze słowo</string>
     <string name="button_select_language">Wybierz język</string>
@@ -283,9 +278,6 @@
     <string name="clear_clipboard" tools:keep="@string/clear_clipboard">Wyczyść schowek</string>
     <string name="day_or_night_night">Nocny</string>
     <string name="prefs_narrow_key_gaps">Mniejszy odstęp między klawiszami</string>
-    <string name="disable_personalized_dicts_message">Uwaga: wyłączenie tego ustawienia spowoduje usunięcie nauczonych podpowiedzi</string>
-    <string name="load_gesture_library_button_load">Dodaj bibliotekę</string>
-    <string name="button_load_custom">Dodaj plik</string>
     <string name="dialog_close">Zamknij</string>
     <string name="prefs_bottom_padding_scale">Wysokość dolnego odstępu</string>
     <string name="select_color_gesture">Gest</string>
@@ -495,8 +487,6 @@
     <string name="auto_correct_aggressiveness_desc_2">Zrównoważona (domyślna)\nStandardowa pewność korekty w obsługiwanych polach tekstowych.</string>
     <string name="auto_correct_aggressiveness_desc_3">Agresywna\nRozszerza autokorektę na więcej aplikacji i niewspomagane pola tekstowe.</string>
     <string name="auto_correct_aggressiveness_desc_4">Bardzo agresywna\nBezwarunkowa korekta dla każdego bliskiego dopasowania we wszystkich polach.</string>
-    <string name="fine_tune_autocorrect_summary">Skonfiguruj wyzwalacze, dodatkowe sytuacje i rozwijanie skrótów</string>
-    <string name="fine_tune_prediction_summary">Ręcznie dostosuj priorytet osobistych słów, dopasowania kontekstu i początki zdań</string>
     <string name="prioritize_personal_suggestions">Priorytet dla słów osobistych i nauczonych</string>
     <string name="prioritize_personal_suggestions_summary">Nadaj wyższy priorytet punktacji słownikowi osobistemu i nauczonym słowom podczas przewidywania następnego słowa</string>
     <string name="suggestion_balance_title">Balans sugestii</string>
@@ -528,25 +518,20 @@
     <string name="clipboard_no_search_results">Nie znaleziono wyników</string>
     <string name="clipboard_clear_all_confirmation">Czy na pewno chcesz wyczyścić całą historię?</string>
     <string name="clear_all">Wyczyść wszystko</string>
-    <string name="load_gesture_library_button_download">Pobierz bibliotekę</string>
     <string name="load_gesture_library_downloading">Pobieranie biblioteki gestów…</string>
     <string name="load_gesture_library_download_success">Pobieranie zakończone! Ponowne uruchamianie…</string>
     <string name="load_gesture_library_download_failed">Pobieranie nie powiodło się: %s</string>
     <string name="load_handwriting_plugin">Wczytaj wtyczkę pisma odręcznego</string>
-    <string name="load_handwriting_plugin_button_delete">Usuń wtyczkę</string>
     <string name="load_handwriting_plugin_failed">Nie udało się wczytać wtyczki APK pisma odręcznego</string>
     <string name="load_translation_plugin">Wczytaj wtyczkę tłumaczeń</string>
-    <string name="load_translation_plugin_button_delete">Usuń wtyczkę</string>
     <string name="load_translation_plugin_failed">Nie udało się wczytać wtyczki APK tłumaczeń</string>
     <string name="load_offline_ai_plugin">Wtyczka Offline AI</string>
     <string name="load_offline_ai_plugin_summary">Dostarcz wtyczkę APK, aby włączyć modele GGUF na urządzeniu</string>
-    <string name="load_offline_ai_plugin_button_delete">Usuń wtyczkę</string>
     <string name="load_offline_ai_plugin_failed">Nie udało się wczytać wtyczki APK Offline AI</string>
     <string name="ocr">Rozpoznawanie tekstu (OCR)</string>
     <string name="ocr_title">Rozpoznawanie tekstu (OCR)</string>
     <string name="ocr_settings_title">Ustawienia rozpoznawania tekstu</string>
     <string name="load_ocr_plugin">Wczytaj wtyczkę OCR</string>
-    <string name="load_ocr_plugin_button_delete">Usuń wtyczkę</string>
     <string name="load_ocr_plugin_success">Wtyczka OCR zaimportowana pomyślnie</string>
     <string name="load_ocr_plugin_failed">Nie udało się wczytać wtyczki APK OCR</string>
     <string name="ocr_plugin_required_title">Wymagana wtyczka OCR</string>
@@ -794,7 +779,6 @@
     <string name="updates_github_sponsor_desc">Wspieraj co miesiąc lub jednorazowo przez GitHub Sponsors</string>
     <string name="updates_opencollective_title">Przekaż darowiznę na Open Collective</string>
     <string name="updates_opencollective_desc">Wesprzyj nasz rozwój open-source przez Open Collective</string>
-    <string name="updates_offline_notice">Wersje offline nie mają uprawnień do internetu, aby automatycznie sprawdzać aktualizacje.</string>
     <string name="updates_community_title">Społeczność i media</string>
     <string name="updates_community_summary">Dołącz do naszych oficjalnych kanałów, aby uzyskać aktualizacje, opinie i dyskusje</string>
     <string name="social_website">Strona internetowa</string>
@@ -1076,12 +1060,9 @@ Zero AI w tle i zużycia sieci.</string>
     <string name="emoji_dict_load_failed">Nie udało się załadować słownika emoji z pliku</string>
     <string name="emoji_dict_download_failed">Nie udało się pobrać słownika emoji</string>
     <string name="word_learning_category">Uczenie się słów</string>
-    <string name="dictionary_installed_on_device">Zainstalowane na urządzeniu</string>
     <string name="dictionary_available_in_repo">Dostępne w repozytorium słowników</string>
-    <string name="dictionary_download_from_github">Pobierz z GitHub</string>
     <string name="dictionary_no_active">Brak aktywnych słowników</string>
     <string name="downloading_in_browser_import">Pobieranie w przeglądarce… zaimportuj słownik po zakończeniu</string>
-    <string name="personal_dict_import_gboard">Importuj słownik Gboard</string>
     <string name="personal_dict_imported_count">Zaimportowano %1$d słów</string>
     <string name="personal_dict_import_failed">Import nie powiódł się: %1$s</string>
     <string name="libraries_active_engines_title">Aktywne silniki i możliwości</string>
@@ -1149,7 +1130,6 @@ Ostrzeżenie: ładowanie zewnętrznego kodu może stanowić zagrożenie bezpiecz
     <string name="translation_import_failed">Nie udało się zaimportować modelu tłumaczenia</string>
     <string name="translation_model_browser_note">Pobierz model w przeglądarce, a następnie zaimportuj .zip</string>
     <string name="translation_model_app_note">Pobierz w aplikacji lub zaimportuj .zip</string>
-    <string name="translation_import_zip_button">Importuj .zip</string>
     <string name="translation_model_builtin">Wbudowany</string>
     <string name="translation_model_downloaded_offline_ready">Pobrany (Gotowy offline)</string>
     <string name="translation_model_removed">Usunięto model %s</string>
@@ -1158,7 +1138,6 @@ Ostrzeżenie: ładowanie zewnętrznego kodu może stanowić zagrożenie bezpiecz
     <string name="translation_model_url_not_available">Adres URL pobierania niedostępny</string>
     <string name="handwriting_models_title">Modele pisma ręcznego</string>
     <string name="handwriting_import_model_title">Importuj model pisma ręcznego</string>
-    <string name="handwriting_import_files_button">Importuj pliki</string>
     <string name="handwriting_browser_download_note">Pobierz modele w przeglądarce, a następnie zaimportuj</string>
     <string name="handwriting_app_download_note">Pobierz w aplikacji lub zaimportuj pliki</string>
     <string name="handwriting_status_ready_full">Gotowy (Pełny: Model + FST)</string>
@@ -1232,7 +1211,6 @@ Ostrzeżenie: ładowanie zewnętrznego kodu może stanowić zagrożenie bezpiecz
     <string name="label_all">Wszystko</string>
     <string name="label_word">Słowo</string>
     <string name="next_step">Dalej</string>
-    <string name="button_load_from_file">Załaduj z pliku</string>
 <string name="handwriting_plugin_update_available_dialog">Dostępna jest aktualizacja wtyczki pisma odręcznego!
 Wersja lokalna: %1$s
 Najnowsza wersja: %2$s
@@ -1266,8 +1244,6 @@ Ostrzeżenie: ładowanie zewnętrznego kodu może stanowić zagrożenie bezpiecz
 Ostrzeżenie: ładowanie zewnętrznego kodu może stanowić zagrożenie bezpieczeństwa. Używaj wyłącznie wtyczek z zaufanych źródeł.</string>
     <string name="ocr_plugin_button_update_version">Aktualizuj do %s</string>
     <string name="ocr_plugin_button_download_version">Pobierz wtyczkę (%s)</string>
-    <string name="ocr_plugin_button_download">Pobierz wtyczkę</string>
-    <string name="ocr_plugin_button_load_storage">Załaduj APK z pamięci</string>
     <string name="ocr_plugin_removed_restarting">Wtyczka OCR została usunięta. Ponowne uruchamianie...</string>
     <string name="ocr_plugin_open_browser_toast">Otwieranie wydań GitHub w przeglądarce… pobierz plik APK i użyj \'Załaduj APK z pamięci\'</string>
     <string name="ocr_plugin_downloading">Pobieranie wtyczki...</string>
@@ -1329,7 +1305,6 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="button_import">Importuj</string>
     <string name="sound_pack_browser_note">Pobierz w przeglądarce, a następnie zaimportuj .zip</string>
     <string name="sound_pack_app_note">Pobierz w aplikacji lub zaimportuj .zip</string>
-    <string name="sound_pack_import_zip">Importuj .zip</string>
     <string name="search_sound_pack_placeholder">Szukaj pakietu dźwiękowego…</string>
     <string name="sound_pack_default_system_desc">Domyślny dźwięk kliknięcia klawisza systemu</string>
     <string name="sound_pack_installed_title">Zainstalowane pakiety dźwiękowe</string>
@@ -1500,7 +1475,6 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="gif_plugin_not_installed_desc">Wtyczka GIF umożliwia wyszukiwanie i wstawianie plików GIPHY, Klipy i innych dostawców bez przyznawania dostępu sieciowego do klawiatury.</string>
     <string name="gif_plugin_untrusted_desc">Podpis zainstalowanej wtyczki GIF nie jest zgodny z zaufanym certyfikatem.</string>
     <string name="gif_plugin_unavailable_desc">Usługa wtyczki GIF nie odpowiada. Proszę uruchomić wtyczkę raz lub sprawdzić jej uprawnienia.</string>
-    <string name="gif_download_plugin">Pobierz wtyczkę</string>
     <string name="gif_providers_title">Dostępni dostawcy</string>
     <string name="gif_dialog_title">Skonfiguruj klucz API</string>
     <string name="gif_provider_configured">Skonfigurowane</string>
@@ -1553,7 +1527,6 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="cjk_settings_title">Wejście CJK</string>
     <string name="cjk_plugin_management">Zarządzanie wtyczkami</string>
     <string name="load_cjk_plugin">Załaduj wtyczkę towarzyszącą CJK</string>
-    <string name="load_cjk_plugin_button_delete">Usuń wtyczkę</string>
     <string name="load_cjk_plugin_success">Wtyczka CJK została pomyślnie zaimportowana</string>
     <string name="load_cjk_plugin_failed">Nie udało się załadować pakietu APK wtyczki CJK</string>
     <string name="cjk_plugin_active_status">Wtyczka aktywna</string>
@@ -1563,10 +1536,8 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="cjk_plugin_active_warning">Wtyczka towarzysząca CJK jest aktywna (wersja%s).\n\nOstrzeżenie: ładowanie kodu zewnętrznego może stanowić zagrożenie bezpieczeństwa. Używaj wyłącznie wtyczek pochodzących z zaufanego źródła.</string>
     <string name="cjk_plugin_download_dialog_msg">Pobierz lub załaduj oficjalną wtyczkę towarzyszącą LeanType CJK (APK), aby umożliwić wprowadzanie danych w języku chińskim Pinyin i japońskim Romaji-Kana-Kanji.\n\nOstrzeżenie: ładowanie kodu zewnętrznego może stanowić zagrożenie bezpieczeństwa. Używaj wyłącznie wtyczek pochodzących z zaufanego źródła.</string>
     <string name="cjk_plugin_download_dialog_version_msg">Pobierz lub załaduj wtyczkę LeanType CJK (%s), aby umożliwić wprowadzanie danych w języku chińskim Pinyin i japońskim Romaji-Kana-Kanji.\n\nOstrzeżenie: ładowanie kodu zewnętrznego może stanowić zagrożenie bezpieczeństwa. Używaj wyłącznie wtyczek pochodzących z zaufanego źródła.</string>
-    <string name="cjk_plugin_button_download">Pobierz i zainstaluj</string>
     <string name="cjk_plugin_button_download_version">Pobierz i zainstaluj (%s)</string>
     <string name="cjk_plugin_button_update_version">Zaktualizuj do%s</string>
-    <string name="cjk_plugin_button_load_storage">Załaduj z pamięci (APK)</string>
     <string name="cjk_plugin_loaded_restarting">Załadowano wtyczkę CJK. Ponowne uruchamianie...</string>
     <string name="cjk_plugin_removed_restarting">Usunięto wtyczkę CJK. Ponowne uruchamianie...</string>
     <string name="cjk_plugin_open_browser_toast">Otwieranie wersji GitHub w przeglądarce… pobierz plik APK i użyj opcji „Załaduj z pamięci masowej”</string>
@@ -1600,30 +1571,12 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="message_keycodes_reference">Odniesienie do kodów klawiszy i działań:%s</string>
     <string name="updates_plugins_title">Wtyczki towarzyszące</string>
     <string name="updates_plugin_update_available">Dostępna nowa wersja%s</string>
-    <string name="fine_tune_theme_summary">Dostosuj promień narożnika, kolor paska nawigacyjnego, rozmycie tła i niestandardowe ikony</string>
-    <string name="fine_tune_key_previews_summary">Skonfiguruj rozmiar podglądu wyskakującego okienka, promień, przesunięcie pionowe i szybkość animacji</string>
-    <string name="fine_tune_keyboard_layout_summary">Dostosuj dopełnienie boczne i dolne, wąskie odstępy między klawiszami, odstępy podziału i skalę czcionki</string>
-    <string name="fine_tune_haptics_summary">Skonfiguruj wybór silnika dotykowego, amplitudę wibracji i obejście trybu Nie przeszkadzać</string>
-    <string name="fine_tune_additional_keys_summary">Skonfiguruj zlokalizowane cyfry, rzędy numerów symboli, klawisze przełączników i zachowanie wyskakujących okienek</string>
-    <string name="fine_tune_clipboard_summary">Dostosuj kolejność przypiętych elementów, składanie i rozmiar czcionki schowka</string>
-    <string name="fine_tune_toolbar_summary">Skonfiguruj automatyczne rozwijanie, automatyczne ukrywanie pisania, wyrównanie klawiszy i tryby klawiatury sprzętowej</string>
-    <string name="fine_tune_gesture_summary">Skonfiguruj pływającą pozycję podglądu, prędkość zanikania śladu i pisanie gestami uwzględniającymi przestrzeń</string>
-    <string name="fine_tune_swipes_summary">Skonfiguruj czynności przesuwania w pionie, odległości przesuwania, czułość i ustawienia touchpada</string>
-    <string name="fine_tune_advanced_summary">Skonfiguruj układy klawiatury sprzętowej, wykrywanie adresów URL i flagi eksperymentalne</string>
     <string name="fine_tune_foldable_title">Składany i duży wyświetlacz</string>
-    <string name="fine_tune_foldable_summary">Skonfiguruj wysokość klawiatury, układ podziału i wyściółkę po rozłożeniu</string>
     <string name="unfolded_keyboard_height_scale">Wysokość klawiatury po rozłożeniu</string>
     <string name="unfolded_bottom_padding_scale">Rozłożona dolna wyściółka</string>
     <string name="unfolded_split_keyboard">Dzielona klawiatura po rozłożeniu</string>
     <string name="unfolded_split_spacer_scale">Rozłożona, dzielona skala dystansowa</string>
-    <string name="fine_tune_autocorrect_title">Autokorekta</string>
-    <string name="fine_tune_prediction_title">Szczegóły prognozy</string>
-    <string name="fine_tune_theme_title">Motyw i obramowania</string>
     <string name="fine_tune_key_previews_title">Kluczowe wyskakujące okienka i podglądy</string>
-    <string name="fine_tune_keyboard_layout_title">Rozmiar klawiatury i czcionki</string>
-    <string name="fine_tune_haptics_title">Haptyka i wibracje</string>
-    <string name="fine_tune_additional_keys_title">Klawisze dodatkowe i układowe</string>
-    <string name="fine_tune_clipboard_title">Zachowanie schowka</string>
     <string name="fine_tune_toolbar_title">Zachowanie paska narzędzi</string>
     <string name="fine_tune_gesture_title">Pisanie gestami</string>
     <string name="fine_tune_swipes_title">Gesty przesuwania i touchpad</string>
@@ -1637,10 +1590,7 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="blocked_words_import_failed">Nie udało się zaimportować zablokowanych słów:%1$s</string>
     <string name="blocked_words_export_failed">Nie udało się wyeksportować zablokowanych słów:%1$s</string>
     <string name="select_import_language">Wybierz domyślny język dla importowanych słów bez znaczników językowych:</string>
-    <string name="select_file">Wybierz plik</string>
     <string name="clear_learned_words_title">Wyczyść wyuczone słowa</string>
-    <string name="clear_learned_words_summary">Usuń wszystkie słowa i sugestie kolejnych słów wyciągnięte podczas pisania</string>
-    <string name="clear_learned_words_confirmation">Czy na pewno chcesz usunąć wszystkie poznane słowa i sugestie?</string>
     <string name="clear_learned_words_success">Nauczone słowa zostały usunięte</string>
     <string name="space_swipe_delete_word_entry">Usuń słowo</string>
     <string name="personal_dict_export">Eksportuj słownik</string>
@@ -1677,7 +1627,6 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="text_expander_shortcuts_count">%d skrótów</string>
     <string name="text_expander_all_hint">Format: === skrót === po którym następuje tekst rozwinięcia</string>
     <string name="text_expander_save_file">Zapisz jako plik</string>
-    <string name="text_expander_load_file">Załaduj z pliku</string>
     <string name="text_expander_file_name">tekst_skróty.txt</string>
     <string name="text_expander_file_error">Nie można odczytać ani zapisać pliku</string>
     <string name="text_expander_restore_previous">Przywróć poprzednie</string>
@@ -1802,9 +1751,6 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="language_pack_missing">%s: niezainstalowane, aplikacja wyświetla angielski</string>
     <string name="language_pack_dialog_title">Tłumaczenie dla: %s</string>
     <string name="language_pack_dialog_message">Aby zachować mały rozmiar aplikacji, jej tłumaczenia są pobierane osobno. Pobierz tłumaczenie dla języka %s lub zaimportuj je z pliku.</string>
-    <string name="language_pack_download">Pobierz tłumaczenie</string>
-    <string name="language_pack_import">Importuj z pliku</string>
-    <string name="language_pack_remove">Usuń tłumaczenie</string>
     <string name="language_pack_download_failed">Pobieranie nie powiodło się. Tłumaczenie dla tej wersji aplikacji jeszcze nie jest dostępne.</string>
     <string name="language_pack_wrong_build">Ten plik tłumaczenia został przygotowany dla innej wersji aplikacji.</string>
     <string name="language_pack_invalid">To nie jest plik tłumaczenia.</string>
@@ -1813,4 +1759,35 @@ Umożliwia lokalne wnioskowanie GGUF / llama.cpp na urządzeniu w celu korekty i
     <string name="storage_type_language_pack">tłumaczenie aplikacji</string>
     <string name="ocr_camera_failed">Nie udało się uruchomić aparatu. Stuknij, aby spróbować ponownie.</string>
     <string name="handwriting_not_recognized">Nie udało się rozpoznać pisma ręcznego. Spróbuj ponownie.</string>
+    <string name="cursor_swipe_step">Odległość przesuwania kursora</string>
+    <string name="cursor_swipe_step_summary">Odległość palca dla każdego znaku podczas przesuwania po spacji lub klawiszu usuwania. Wyższa wartość oznacza wolniejsze przesuwanie</string>
+    <string name="ai_cancelled">Anulowano żądanie AI</string>
+    <string name="learned_words">Nauczone słowa</string>
+    <string name="learned_words_summary">Przeglądaj i usuwaj pojedyncze słowa nauczone podczas pisania</string>
+    <string name="learned_words_empty">Brak nauczonych słów dla bieżących języków klawiatury</string>
+    <string name="clear_learned_words_details">Spowoduje to usunięcie wszystkich słów i sugestii następnego słowa nauczonych na podstawie pisania we wszystkich językach. Twój słownik osobisty i zablokowane słowa zostaną zachowane. Tej operacji nie można cofnąć.</string>
+    <string name="auto_add_learned_words">Automatycznie dodawaj nauczone słowa</string>
+    <string name="auto_add_learned_words_summary">Zapisuj słowa, których klawiatura uczy się z twojego pisania, w osobistym słowniku urządzenia</string>
+    <string name="prefs_physical_key_long_press_popup">Przytrzymaj klawisze fizyczne, aby wyświetlić znaki z menu</string>
+    <string name="prefs_physical_key_long_press_popup_summary">Przytrzymanie klawisza fizycznego pokazuje znaki z jego menu na pasku sugestii; wybierz jeden, aby zastąpić wpisaną literę</string>
+    <string name="clipboard_history_retention">Okres przechowywania historii</string>
+    <string name="abbreviation_unit_hours">%s g</string>
+    <string name="abbreviation_unit_days">%s d</string>
+    <string name="abbreviation_unit_months">%s mies</string>
+    <string name="abbreviation_unit_years">%s l</string>
+    <string name="theme_name_dynamic_vivid">Dynamiczne kolory (intensywne)</string>
+    <string name="theme_name_warm_night">Ciepła noc</string>
+    <string name="theme_name_high_contrast_light">Wysoki kontrast jasny</string>
+    <string name="theme_name_high_contrast_dark">Wysoki kontrast ciemny</string>
+    <string name="theme_name_arctic">Arktyczny</string>
+    <string name="theme_name_solar_light">Słoneczny jasny</string>
+    <string name="theme_name_solar_dark">Słoneczny ciemny</string>
+    <string name="theme_name_ocean">Ocean</string>
+    <string name="theme_name_dynamic_subtle">Dynamiczne kolory (subtelne)</string>
+    <string name="theme_name_clean_light">Czysty jasny</string>
+    <string name="theme_name_clean_dark">Czysty ciemny</string>
+    <string name="theme_name_graphite">Grafitowy</string>
+    <string name="theme_name_pure_black">Czysta czerń (przyciemniona)</string>
+    <string name="theme_name_deep_sea">Głęboki ocean</string>
+    <string name="theme_name_pastel">Pastelowy</string>
 </resources>

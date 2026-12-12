@@ -112,6 +112,9 @@ class VoiceInputManager(
     private var state = VoiceState.IDLE
     private var activeSessionId: String? = null
 
+    /** the field the dictation was started in: its text goes only there */
+    private var sessionEditor: String? = null
+
     private var audioRecord: AudioRecord? = null
     private var audioPipeWriteSide: ParcelFileDescriptor? = null
     private var audioPipeReadSide: ParcelFileDescriptor? = null
@@ -214,6 +217,7 @@ class VoiceInputManager(
         pluginManager.cancelSession()
         val sessionId = UUID.randomUUID().toString()
         activeSessionId = sessionId
+        sessionEditor = editorKey(ims.currentInputEditorInfo)
         needsCapitalStart = true
         sessionEmittedText = ""
         isCurrentSessionOnline = false
@@ -248,6 +252,7 @@ class VoiceInputManager(
             if (!bound) {
                 cancelConnectingTimeout()
                 notifyError("Failed to bind to voice plugin")
+                cleanupSession()
                 updateState(VoiceState.ERROR)
                 return
             }
@@ -265,6 +270,7 @@ class VoiceInputManager(
         }
         val sessionId = UUID.randomUUID().toString()
         activeSessionId = sessionId
+        sessionEditor = editorKey(ims.currentInputEditorInfo)
         needsCapitalStart = true
         sessionEmittedText = ""
         isCurrentSessionOnline = true
@@ -323,9 +329,9 @@ class VoiceInputManager(
             startPiecewiseRecording()
             return
         }
-        if (state == VoiceState.CONNECTING_PLUGIN) {
-            updateState(VoiceState.STARTING_SESSION)
-        }
+        // also when the plugin was already connected (state IDLE): the microphone starts below, and only in
+        // STARTING_SESSION the handshake timeout fires and stopVoice() works if the plugin does not answer yet
+        updateState(VoiceState.STARTING_SESSION)
 
         val pipe: Array<ParcelFileDescriptor>
         try {
@@ -422,14 +428,18 @@ class VoiceInputManager(
         }
 
         // Start hardware audio capture IMMEDIATELY so the green mic privacy dot appears without IPC delay
-        startAudioRecordingThread()
+        if (!startAudioRecordingThread()) {
+            failHandshake("Failed to start audio recording")
+            return
+        }
 
         try {
             val pfdForPlugin = audioPipeReadSide
             if (pfdForPlugin != null) {
                 audioPipeReadSide = null
                 try {
-                    pluginManager.startSession(config, pfdForPlugin, callback)
+                    if (!pluginManager.startSession(config, pfdForPlugin, callback))
+                        failHandshake("Failed to start voice session with plugin")
                 } finally {
                     closeQuietly(pfdForPlugin)
                 }
@@ -438,11 +448,16 @@ class VoiceInputManager(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Remote exception starting voice session", e)
-            cancelHandshakeTimeout()
-            notifyError("Failed to start voice session with plugin")
-            cleanupSession()
-            updateState(VoiceState.ERROR)
+            failHandshake("Failed to start voice session with plugin")
         }
+    }
+
+    private fun failHandshake(message: String) {
+        cancelHandshakeTimeout()
+        notifyError(message)
+        cleanupSession()
+        updateState(VoiceState.ERROR)
+        onOfflineSessionIdle?.invoke()
     }
 
     private fun startAudioRecordingThread(): Boolean {
@@ -536,7 +551,7 @@ class VoiceInputManager(
         val silenceTimeoutMs = if (silenceTimeoutSec > 0) silenceTimeoutSec * 1000L else 0L
         val initialTimeoutMs = if (silenceTimeoutSec > 0) maxOf(silenceTimeoutSec * 2000L, 6000L) else 0L
 
-        val maxDurationSec = resolveMaxDurationSec(ims.prefs().getString(VoiceConstants.PREF_VOICE_MAX_DURATION_SECONDS, null))
+        val maxDurationSec = resolveMaxDurationSec(ims.prefs().getString(VoiceConstants.PREF_VOICE_MAX_DURATION_SECONDS, null), piecewise)
         val maxDurationMs = maxDurationSec * 1000L
 
         val sensitivity = ims.prefs().getString(VoiceConstants.PREF_VOICE_MIC_SENSITIVITY, "normal")
@@ -546,6 +561,8 @@ class VoiceInputManager(
             else -> 120.0
         }
 
+        // a timeout posted by this thread must not end a later session
+        val sessionId = activeSessionId
         audioThread = Thread({
             val buffer = ByteArray(FRAME_SIZE_BYTES)
             var outputStream: FileOutputStream? = null
@@ -652,11 +669,14 @@ class VoiceInputManager(
                         if (silenceTimeoutMs > 0L) {
                             if (hasSpoken && (now - lastSpeechTime > silenceTimeoutMs)) {
                                 Log.i(TAG, "Silence timeout (${silenceTimeoutMs}ms) detected after speech. Stopping voice input.")
-                                mainHandler.post { stopVoice() }
+                                mainHandler.post { if (activeSessionId == sessionId) stopVoice() }
                                 break
                             } else if (!hasSpoken && (now - sessionStartTime > initialTimeoutMs)) {
                                 Log.i(TAG, "Initial silence timeout (${initialTimeoutMs}ms) detected. Cancelling voice input.")
-                                mainHandler.post { cancelVoice() }
+                                // not if stop was tapped meanwhile: that dictation is being transcribed
+                                mainHandler.post {
+                                    if (activeSessionId == sessionId && state != VoiceState.PROCESSING_FINAL) cancelVoice()
+                                }
                                 break
                             }
                         }
@@ -874,6 +894,7 @@ class VoiceInputManager(
         updateState(VoiceState.PROCESSING_FINAL)
         scheduleProcessingTimeout()
         activeSessionId = UUID.randomUUID().toString()
+        sessionEditor = editorKey(ims.currentInputEditorInfo)
         transcribeOnlineWav(cached.wavBytes, cached.languageTag, retryCount = 0)
     }
 
@@ -956,8 +977,6 @@ class VoiceInputManager(
 
     /** the field the dictation was started in: text of later pieces goes only there */
     private var piecewiseEditor: String? = null
-
-    private fun editorKey(info: EditorInfo?): String? = info?.let { "${it.packageName}|${it.fieldId}|${it.inputType}" }
 
     private fun startPiecewiseRecording() {
         piecewiseGeneration++
@@ -1110,6 +1129,16 @@ class VoiceInputManager(
             return
         }
         if (!isRecording.get() && !isFinal) return
+
+        // a restarted input (some web pages) doesn't cancel the dictation: don't write into another field
+        val editor = ims.currentInputEditorInfo
+        if (!mayDictateInto(sessionEditor, editor)) {
+            Log.w(TAG, "syncRecognizedText: field changed, dropping the dictation")
+            android.widget.Toast.makeText(ims, ims.getString(R.string.voice_piecewise_field_changed), android.widget.Toast.LENGTH_LONG).show()
+            sessionEmittedText = "" // it is in the previous field, cancelling must not delete from this one
+            cancelVoice()
+            return
+        }
 
         val isSmartPunctuationEnabled = ims.prefs().getBoolean(VoiceConstants.PREF_VOICE_SMART_PUNCTUATION, true)
         val processedRaw = if (!isSmartPunctuationEnabled) {
@@ -1316,12 +1345,20 @@ class VoiceInputManager(
         internal fun processingTimeoutFor(recordedMs: Long): Long =
             maxOf(60_000L, PROCESSING_TIMEOUT_MS + 3 * recordedMs.coerceAtLeast(0L))
         private const val DEFAULT_MAX_DURATION_SEC = 30
+        private const val LONGEST_DURATION_SEC = 30 * 60
         internal const val KEEP_SCREEN_ON_SILENCE_GRACE_MS = 60_000L
 
-        /** Resolves configured recording duration (0 = unlimited when chosen explicitly, < 0 or invalid -> default 30s). */
-        internal fun resolveMaxDurationSec(rawValue: String?): Int {
+        /**
+         * Resolves configured recording duration (< 0 or invalid -> default 30s). Unlimited (0) stays 0 only when
+         * transcribing in pieces: otherwise the whole recording is held in memory, so it stops after 30 minutes.
+         */
+        internal fun resolveMaxDurationSec(rawValue: String?, piecewise: Boolean = false): Int {
             val parsed = rawValue?.toIntOrNull() ?: return DEFAULT_MAX_DURATION_SEC
-            return if (parsed < 0) DEFAULT_MAX_DURATION_SEC else parsed
+            return when {
+                parsed < 0 -> DEFAULT_MAX_DURATION_SEC
+                parsed == 0 && !piecewise -> LONGEST_DURATION_SEC
+                else -> parsed
+            }
         }
 
         internal fun shouldKeepRecordingScreenOn(elapsedSinceSpeechMs: Long): Boolean {
@@ -1378,6 +1415,12 @@ class VoiceInputManager(
             state == VoiceState.PROCESSING_FINAL -> VoiceKeyAction.IGNORE
             else -> VoiceKeyAction.START
         }
+
+        internal fun editorKey(info: EditorInfo?): String? = info?.let { "${it.packageName}|${it.fieldId}|${it.inputType}" }
+
+        /** whether dictated text may go into [info], for a dictation started in the field with key [startedIn] */
+        internal fun mayDictateInto(startedIn: String?, info: EditorInfo?) =
+            !isBlockedEditor(info) && (startedIn == null || editorKey(info) == startedIn)
 
         fun isBlockedEditor(info: EditorInfo?): Boolean {
             if (info == null) return false

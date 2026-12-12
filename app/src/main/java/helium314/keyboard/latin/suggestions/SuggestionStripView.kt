@@ -5,6 +5,8 @@
  */
 package helium314.keyboard.latin.suggestions
 
+import helium314.keyboard.latin.utils.applyKeyboardStyle
+import helium314.keyboard.latin.utils.keyboardCornerRadiusPx
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import java.util.Locale
@@ -121,7 +123,10 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         colors.setBackground(this, ColorType.STRIP_BACKGROUND)
         val customTypeface = Settings.getInstance().customTypeface
         repeat(SuggestedWords.MAX_SUGGESTIONS) {
-            val word = TextView(context, null, R.attr.suggestionWordStyle)
+            // the strip has no background of its own over an image, an outline keeps the words readable (#1039)
+            val outlineColor = OutlinedTextView.outlineColor(colors)
+            val word = if (outlineColor != null) OutlinedTextView(context, outlineColor)
+                else TextView(context, null, R.attr.suggestionWordStyle)
             word.contentDescription = resources.getString(R.string.spoken_empty_suggestion)
             word.setOnClickListener(this)
             word.setOnLongClickListener(this)
@@ -176,6 +181,10 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         setColor(Color.TRANSPARENT)
     }
     private var isLoadingAnimationActive = false
+    /** the toolbar key that started the running AI request, it shows an X */
+    private var loadingKey: ToolbarKey? = null
+    /** buttons showing the X, with their own icon */
+    private val loadingKeyIcons = mutableListOf<Pair<ImageButton, Drawable?>>()
 
     private val keyDimension: Int
         get() {
@@ -573,6 +582,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             getMissingDictPromptView(currentLocale, isCompact)
         } else null
 
+        layoutHelper.chipHeight = SuggestionChip.height(getEffectiveKeyDimension(), resources)
         startIndexOfMoreSuggestions = layoutHelper.layoutAndReturnStartIndexOfMoreSuggestions(
             context, suggestedWords, suggestionsStrip, this, promptView
         )
@@ -582,7 +592,6 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             val hasNoSuggestions = (suggestions.isEmpty || suggestions.isPunctuationSuggestions) && !isMissingDict
             val shouldShow = when {
                 isToolbarManuallyOpen -> true
-                settingsValues.mAutoShowToolbar -> true
                 settingsValues.mAutoShowToolbarNoSuggestions && hasNoSuggestions -> true
                 settingsValues.mAutoHideToolbar && !hasNoSuggestions -> false
                 else -> false
@@ -611,7 +620,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             clear()
             isExternalSuggestionVisible = false
             updateSplitToolbarState()
-            setToolbarVisibility(isToolbarManuallyOpen || Settings.getValues().mAutoShowToolbar)
+            setToolbarVisibility(isToolbarManuallyOpen)
             return
         }
         if (isVoiceActive) return
@@ -621,6 +630,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         if (isShowingEmojiSuggestions) return
         clear()
         isExternalSuggestionVisible = true
+        SuggestionChip.apply(view, getEffectiveKeyDimension())
 
         val targetView = if (addCloseButton) {
             val wrapper = LinearLayout(context)
@@ -675,7 +685,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
      * Shows pulse border loading animation on the whole toolbar.
      * Used during proofreading/translation API calls.
      */
-    fun showLoadingAnimation() {
+    fun showLoadingAnimation(activeKey: ToolbarKey = ToolbarKey.PROOFREAD) {
         if (isLoadingAnimationActive) return
         if (!isAttachedToWindow || visibility != View.VISIBLE || windowVisibility != View.VISIBLE) return
         isLoadingAnimationActive = true
@@ -683,15 +693,15 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         // Set loading border on the whole toolbar view
         this.foreground = loadingBorderDrawable
 
-        // Change proofread key icon to cancel/close icon
-        val closeIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.CLOSE_HISTORY.name.lowercase(java.util.Locale.US), context)
-        if (closeIcon != null) {
-            val proofreadKey = toolbar.findViewWithTag<ImageButton>(ToolbarKey.PROOFREAD)
-                ?: pinnedKeys.findViewWithTag<ImageButton>(ToolbarKey.PROOFREAD)
-            proofreadKey?.setImageDrawable(closeIcon)
-            if (proofreadKey != null) {
-                Settings.getValues().mColors.setColor(proofreadKey, ColorType.TOOL_BAR_KEY)
-            }
+        // the key that started the request shows an X: tapping it again cancels
+        loadingKey = activeKey
+        for (container in listOf(toolbar, pinnedKeys)) {
+            val button = container.findViewWithTag<ImageButton>(activeKey) ?: continue
+            val closeIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.CLOSE_HISTORY.name.lowercase(java.util.Locale.US), context)
+                ?: continue
+            loadingKeyIcons.add(button to button.drawable)
+            button.setImageDrawable(closeIcon)
+            Settings.getValues().mColors.setColor(button, ColorType.TOOL_BAR_KEY)
         }
         
         // Get accent color from theme (GESTURE_TRAIL is the accent color)
@@ -723,16 +733,19 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         loadingBorderDrawable.setStroke(4, Color.TRANSPARENT)
         this.foreground = null
 
-        // Restore proofread key icon
-        val proofreadIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.PROOFREAD.name.lowercase(java.util.Locale.US), context)
-        if (proofreadIcon != null) {
-            val proofreadKey = toolbar.findViewWithTag<ImageButton>(ToolbarKey.PROOFREAD)
-                ?: pinnedKeys.findViewWithTag<ImageButton>(ToolbarKey.PROOFREAD)
-            proofreadKey?.setImageDrawable(proofreadIcon)
-            if (proofreadKey != null) {
-                Settings.getValues().mColors.setColor(proofreadKey, ColorType.TOOL_BAR_KEY)
+        // restore the icon of the key that showed the X; buttons are looked up again, as the toolbar
+        // may have been rebuilt meanwhile (then the new buttons already have their own icon)
+        val key = loadingKey
+        loadingKey = null
+        if (key != null) {
+            for (container in listOf(toolbar, pinnedKeys)) {
+                val button = container.findViewWithTag<ImageButton>(key) ?: continue
+                val icon = loadingKeyIcons.firstOrNull { it.first === button } ?: continue
+                button.setImageDrawable(icon.second)
+                Settings.getValues().mColors.setColor(button, ColorType.TOOL_BAR_KEY)
             }
         }
+        loadingKeyIcons.clear()
     }
 
     private var isVoiceActive = false
@@ -879,7 +892,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
                 setPadding(padH, padV, padH, padV)
                 val bg = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 14.dpToPx(resources).toFloat()
+                    cornerRadius = keyboardCornerRadiusPx(resources)
                     setColor(colors.get(ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND))
                 }
                 background = bg
@@ -1306,7 +1319,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         suggestionsStrip.isVisible = true
 
         // Show the toolbar if no suggestions are left and the auto-show setting is enabled
-        if (this.suggestedWords.isEmpty && (Settings.getValues().mAutoShowToolbarNoSuggestions || Settings.getValues().mAutoShowToolbar)) {
+        if (this.suggestedWords.isEmpty && Settings.getValues().mAutoShowToolbarNoSuggestions) {
             setToolbarVisibility(true, saveState = false)
         }
     }
@@ -1366,6 +1379,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             window.addFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
         }
         dialog.show()
+        dialog.applyKeyboardStyle()
     }
 
     fun showTranslateLanguageSelector() {
@@ -1579,7 +1593,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
             val bg = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                cornerRadius = 16.dpToPx(resources).toFloat()
+                cornerRadius = keyboardCornerRadiusPx(resources)
                 setColor(bgColor)
             }
             background = bg
@@ -2017,7 +2031,6 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         if (settingsValues.mToolbarMode == ToolbarMode.EXPANDABLE && !settingsValues.mSplitToolbar) {
             val shouldShow = when {
                 isToolbarManuallyOpen -> true
-                settingsValues.mAutoShowToolbar -> true
                 settingsValues.mAutoShowToolbarNoSuggestions -> true
                 settingsValues.mAutoHideToolbar -> false
                 else -> false

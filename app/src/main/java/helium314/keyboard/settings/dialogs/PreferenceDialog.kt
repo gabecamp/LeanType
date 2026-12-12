@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import helium314.keyboard.latin.R
 
@@ -112,12 +111,12 @@ fun PreferenceDialogContent(
                                 onClick = onDismissRequest,
                                 modifier = Modifier
                                     .size(32.dp)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant, shape = CircleShape)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer, shape = CircleShape)
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_close_rounded),
                                     contentDescription = "Close",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -170,7 +169,7 @@ fun PreferenceDialog(
     buttons: @Composable (() -> Unit)? = null,
     content: @Composable (() -> Unit)? = null,
 ) {
-    Dialog(
+    DialogWindow(
         onDismissRequest = onDismissRequest,
         properties = properties
     ) {

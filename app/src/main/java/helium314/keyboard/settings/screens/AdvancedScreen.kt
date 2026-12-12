@@ -36,7 +36,7 @@ import helium314.keyboard.latin.settings.DebugSettings
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.prefs
-import helium314.keyboard.settings.fineTuneExpanded
+import helium314.keyboard.settings.CategorizedSettingsScreen
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.NextScreenIcon
 import helium314.keyboard.settings.SettingsContainer
@@ -44,7 +44,6 @@ import helium314.keyboard.settings.preferences.ListPreference
 import helium314.keyboard.settings.SettingsWithoutKey
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.preferences.Preference
-import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.SettingsDestination
 import helium314.keyboard.settings.dialogs.TextInputDialog
@@ -54,7 +53,6 @@ import helium314.keyboard.settings.preferences.SwitchPreference
 import helium314.keyboard.settings.Theme
 
 import helium314.keyboard.settings.preferences.BackupRestorePreference
-import helium314.keyboard.settings.preferences.ExpandablePreference
 import helium314.keyboard.settings.preferences.LoadGestureLibPreference
 import helium314.keyboard.settings.previewDark
 import androidx.core.content.edit
@@ -80,11 +78,9 @@ fun AdvancedSettingsScreen(
     val activity = ctx.getActivity() as? SettingsActivity
     val prefChanged = (activity?.prefChanged ?: MutableStateFlow(0)).collectAsState()
 
-    val fineTuneAdvancedExpanded = fineTuneExpanded(prefs, Settings.PREF_EXPAND_FINE_TUNE_ADVANCED, Defaults.PREF_EXPAND_FINE_TUNE_ADVANCED)
 
-    val items = remember(fineTuneAdvancedExpanded, prefChanged.value) {
+    val items = remember(prefChanged.value) {
         listOfNotNull(
-            // Primary
             Settings.PREF_ALWAYS_INCOGNITO_MODE,
             Settings.PREF_DISABLE_NETWORK,
             SettingsWithoutKey.APP_QUIRKS,
@@ -92,18 +88,17 @@ fun AdvancedSettingsScreen(
             SettingsWithoutKey.BACKUP_RESTORE,
             if (BuildConfig.DEBUG || prefs.getBoolean(DebugSettings.PREF_SHOW_DEBUG_SETTINGS, Defaults.PREF_SHOW_DEBUG_SETTINGS))
                 SettingsWithoutKey.DEBUG_SETTINGS else null,
-            Settings.PREF_EXPAND_FINE_TUNE_ADVANCED,
+            R.string.fine_tune_advanced_title,
 
-            // Fine-tune physical keyboards & experimental
-            if (fineTuneAdvancedExpanded) Settings.PREF_PHYSICAL_KEYBOARD_LAYOUT else null,
-            if (fineTuneAdvancedExpanded) Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY else null,
-            if (fineTuneAdvancedExpanded) Settings.PREF_PHYSICAL_KEYBOARD_SUGGESTION_SHORTCUTS else null,
-            if (fineTuneAdvancedExpanded) R.string.settings_category_experimental else null,
-            if (fineTuneAdvancedExpanded) Settings.PREF_EMOJI_MAX_SDK else null,
-            if (fineTuneAdvancedExpanded) Settings.PREF_URL_DETECTION else null,
+            Settings.PREF_PHYSICAL_KEYBOARD_LAYOUT,
+            Settings.PREF_PHYSICAL_KEY_LONG_PRESS_POPUP,
+            Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY,
+            Settings.PREF_PHYSICAL_KEYBOARD_SUGGESTION_SHORTCUTS,
+            Settings.PREF_EMOJI_MAX_SDK,
+            Settings.PREF_URL_DETECTION,
         )
     }
-    SearchSettingsScreen(
+    CategorizedSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_advanced),
         settings = items
@@ -163,6 +158,11 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
             "PC QWERTY" to "pcqwerty",
         )
         ListPreference(setting, items, Defaults.PREF_PHYSICAL_KEYBOARD_LAYOUT)
+    },
+    Setting(context, Settings.PREF_PHYSICAL_KEY_LONG_PRESS_POPUP, R.string.prefs_physical_key_long_press_popup,
+        R.string.prefs_physical_key_long_press_popup_summary)
+    {
+        SwitchPreference(it, Defaults.PREF_PHYSICAL_KEY_LONG_PRESS_POPUP)
     },
     Setting(context, Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY, R.string.prefs_enable_emoji_alt_physical_key,
         R.string.prefs_enable_emoji_alt_physical_key_summary)
@@ -238,11 +238,6 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
     Setting(context, Settings.PREF_URL_DETECTION, R.string.url_detection_title, R.string.url_detection_summary) {
         SwitchPreference(it, Defaults.PREF_URL_DETECTION)
     },
-    Setting(context, Settings.PREF_EXPAND_FINE_TUNE_ADVANCED,
-        R.string.fine_tune_advanced_title, R.string.fine_tune_advanced_summary
-    ) {
-        ExpandablePreference(it, Defaults.PREF_EXPAND_FINE_TUNE_ADVANCED)
-    },
 
     Setting(context, SettingsWithoutKey.GEMINI_API_KEY, R.string.gemini_api_key_title, R.string.gemini_api_key_summary) { setting ->
         var showDialog by rememberSaveable { mutableStateOf(false) }
@@ -287,14 +282,18 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
         var items by remember { mutableStateOf(helium314.keyboard.latin.utils.ProofreadService.AVAILABLE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getModelName()) }
 
+        var isLoading by remember { mutableStateOf(true) }
+
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GEMINI)
             items = withSavedModel(models.map { it to it }, selectedModel)
+            isLoading = false
         }
 
         ListPreference(
             setting = setting,
             items = items,
+            isLoading = isLoading,
             default = selectedModel,
             onChanged = { newModel ->
                 service.setModelName(newModel)
@@ -415,14 +414,18 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
         var items by remember { mutableStateOf(helium314.keyboard.latin.utils.GroqModels.AVAILABLE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getGroqModel()) }
 
+        var isLoading by remember { mutableStateOf(true) }
+
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GROQ)
             items = withSavedModel(models.map { it to it }, selectedModel)
+            isLoading = false
         }
         
         ListPreference(
             setting = setting,
             items = items,
+            isLoading = isLoading,
             default = selectedModel,
             onChanged = { newModel ->
                 service.setGroqModel(newModel)
@@ -858,14 +861,18 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
         var items by remember { mutableStateOf(listOf(ctx.getString(R.string.default_proofreading) to "") + helium314.keyboard.latin.utils.ProofreadService.AVAILABLE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getTranslateModelName()) }
 
+        var isLoading by remember { mutableStateOf(true) }
+
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GEMINI)
             items = withSavedModel(listOf(ctx.getString(R.string.default_proofreading) to "") + models.map { it to it }, selectedModel)
+            isLoading = false
         }
 
         ListPreference(
             setting = setting,
             items = items,
+            isLoading = isLoading,
             default = selectedModel,
             onChanged = { newModel ->
                 service.setTranslateModelName(newModel)
@@ -879,14 +886,18 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
         var items by remember { mutableStateOf(listOf(ctx.getString(R.string.default_proofreading) to "") + helium314.keyboard.latin.utils.GroqModels.AVAILABLE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getTranslateGroqModel()) }
 
+        var isLoading by remember { mutableStateOf(true) }
+
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GROQ)
             items = withSavedModel(listOf(ctx.getString(R.string.default_proofreading) to "") + models.map { it to it }, selectedModel)
+            isLoading = false
         }
         
         ListPreference(
             setting = setting,
             items = items,
+            isLoading = isLoading,
             default = selectedModel,
             onChanged = { newModel ->
                 service.setTranslateGroqModel(newModel)
@@ -921,14 +932,18 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
         var items by remember { mutableStateOf(listOf(defaultGeminiLabel to "") + listOf("gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest").map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getVoiceGeminiModel()) }
 
+        var isLoading by remember { mutableStateOf(true) }
+
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableVoiceModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GEMINI)
             items = withSavedModel(listOf(defaultGeminiLabel to "") + models.map { it to it }, selectedModel)
+            isLoading = false
         }
 
         ListPreference(
             setting = setting,
             items = items,
+            isLoading = isLoading,
             default = selectedModel,
             onChanged = { newModel ->
                 service.setVoiceGeminiModel(newModel)
@@ -943,14 +958,18 @@ private fun createAdvancedSettings(context: Context) = listOfNotNull(
         var items by remember { mutableStateOf(listOf(defaultGroqVoiceLabel to "") + helium314.keyboard.latin.utils.GroqModels.VOICE_MODELS.map { it to it }) }
         var selectedModel by remember { mutableStateOf(service.getVoiceGroqModel()) }
 
+        var isLoading by remember { mutableStateOf(true) }
+
         LaunchedEffect(Unit) {
             val models = service.fetchAvailableVoiceModels(helium314.keyboard.latin.utils.ProofreadService.AIProvider.GROQ)
             items = withSavedModel(listOf(defaultGroqVoiceLabel to "") + models.map { it to it }, selectedModel)
+            isLoading = false
         }
 
         ListPreference(
             setting = setting,
             items = items,
+            isLoading = isLoading,
             default = selectedModel,
             onChanged = { newModel ->
                 service.setVoiceGroqModel(newModel)

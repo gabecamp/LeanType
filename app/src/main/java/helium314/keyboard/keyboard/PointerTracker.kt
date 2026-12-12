@@ -40,6 +40,8 @@ import java.util.WeakHashMap
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 class PointerTracker private constructor(
@@ -90,6 +92,10 @@ class PointerTracker private constructor(
     private var mLastX = 0
     private var mLastY = 0
     private var mStartX = 0
+    /** words selected by the word delete swipe, see [WordSwipeCurve] */
+    private var mDeleteSwipeWords = 0
+    /** the delete swipe has selected lines: from then on words move in even steps, as the curve no longer applies */
+    private var mDeleteSwipeLineMoved = false
     private var mStartY = 0
     private var mDeleteRunX = 0
     private var mDeleteRunY = 0
@@ -400,7 +406,11 @@ class PointerTracker private constructor(
         return newKey
     }
 
-    private fun isOldestTrackerInQueue(): Boolean = sPointerTrackerQueue.getOldestElement() === this
+    // an older finger whose popup the gesture closed is action-disabled and never positions the preview
+    private fun isOldestTrackerInQueue(): Boolean {
+        val oldest = sPointerTrackerQueue.getOldestElement()
+        return oldest === this || (oldest as? PointerTracker)?.mIsTrackingForActionDisabled == true
+    }
 
     // Implements BatchInputArbiterListener.
     override fun onStartBatchInput() {
@@ -442,7 +452,9 @@ class PointerTracker private constructor(
     override fun onEndBatchInput(aggregatedPointers: InputPointers, upEventTime: Long) {
         sTypingTimeRecorder?.onEndBatchInput(upEventTime)
         getTimerProxy().cancelAllUpdateBatchInputTimers()
-        if (mIsTrackingForActionDisabled) {
+        // the gesture belongs to whichever finger started it: a finger whose popup was closed by the gesture
+        // (long press, then swipe with the other hand) must still end it, or the preview and tail result are lost
+        if (mIsTrackingForActionDisabled && !sInGesture) {
             return
         }
         if (DEBUG_LISTENER) {
@@ -536,7 +548,7 @@ class PointerTracker private constructor(
         }
         // A gesture should start only from a non-modifier key. Note that the gesture detection is
         // disabled when the key is repeating.
-        mIsDetectingGesture = (mKeyboard?.mId?.isAlphabetKeyboard == true) &&
+        mIsDetectingGesture = (mKeyboard?.mId?.isAlphabetKeyboard == true) && mKeyboard?.mId?.isKanaGrid == false &&
                 key != null && !key.isModifier() && !mKeySwipeAllowed && !sInKeySwipe
         if (mIsDetectingGesture) {
             mBatchInputArbiter.addDownEventPoint(x, y, eventTime,
@@ -596,6 +608,8 @@ class PointerTracker private constructor(
                 setPressedKeyGraphics(key, eventTime)
             }
             mStartX = x
+            mDeleteSwipeWords = 0
+            mDeleteSwipeLineMoved = false
             mStartY = y
             mDeleteRunX = x
             mDeleteRunY = y
@@ -883,7 +897,8 @@ class PointerTracker private constructor(
             }
 
             // Horizontal movement
-            val stepsX = dX / sPointerStep
+            val cursorStep = cursorSwipeStepPx(sv)
+            val stepsX = dX / cursorStep
             if (stepsX != 0 && !mInVerticalSwipe) {
                 if (!mInHorizontalSwipe) {
                     getTimerProxy().cancelKeyTimersOf(this)
@@ -892,13 +907,23 @@ class PointerTracker private constructor(
                     return
                 }
                 if (sListener.onHorizontalSpaceSwipe(stepsX)) {
-                    mStartX += stepsX * sPointerStep
+                    mStartX += stepsX * cursorStep
                 }
             }
         } else if (code == KeyCode.DELETE) {
-            val stepSizeX = if (sv.mDeleteSwipeWordByWord) sWordDeletePointerStep else sPointerStep
+            val byWord = sv.mDeleteSwipeWordByWord
+            val density = Resources.getSystem().displayMetrics.density
+            // The curve is only for a purely sideways word swipe. A line step restarts the word count (see
+            // prepareExactVertical), so after it the even steps count from the finger, not from the swipe start.
+            val curved = byWord && !mDeleteSwipeLineMoved
+            val evenStep = if (byWord) sWordDeletePointerStep else cursorSwipeStepPx(sv)
+            // on the curve mStartX stays at the position that selected the current word count
+            fun boundaryPx(words: Int) = (WordSwipeCurve.boundary(words) * density).roundToInt()
+            var words = mDeleteSwipeWords
+            if (curved) words = WordSwipeCurve.wordCount((mStartX + boundaryPx(words) - x) / density, words)
             val verticalPointerStep = max(1, sv.mVerticalSwipeThreshold.dpToPx(Resources.getSystem()))
-            val stepsX = (x - mStartX) / stepSizeX
+            // negative is to the left: more is selected
+            val stepsX = if (curved) mDeleteSwipeWords - words else (x - mStartX) / evenStep
             var stepsY = (y - mStartY) / verticalPointerStep
 
             // Track lowest point (largest y) of the current upward run.
@@ -911,7 +936,9 @@ class PointerTracker private constructor(
                 // from swiping left or right across the keyboard, so ignore vertical line delete.
                 val runDx = abs(x - mDeleteRunX)
                 val runDy = mDeleteRunY - y
-                if (runDx >= runDy || abs(x - mStartX) >= abs(y - mStartY) || stepsX != 0) {
+                // capped at one even step: the wider word steps must not make line swipes harder
+                val sinceStepX = min(abs(x - mStartX), evenStep)
+                if (runDx >= runDy || sinceStepX >= abs(y - mStartY) || stepsX != 0) {
                     stepsY = 0
                     mStartY = y
                     mDeleteRunX = x
@@ -925,10 +952,21 @@ class PointerTracker private constructor(
                     mInHorizontalSwipe = true
                 }
                 if (stepsX != 0) {
-                    mStartX += stepsX * stepSizeX
+                    if (curved) {
+                        mStartX += boundaryPx(mDeleteSwipeWords) - boundaryPx(words)
+                        mDeleteSwipeWords = words
+                    } else {
+                        mStartX += stepsX * evenStep
+                    }
                 }
                 if (stepsY != 0) {
                     mStartY += stepsY * verticalPointerStep
+                    // only upward selects lines, a downward wobble in a sideways swipe keeps the curve
+                    if (curved && stepsY < 0) {
+                        mDeleteSwipeLineMoved = true
+                        // keep at most a partial even step, else a wide curve step would jump words at once
+                        mStartX = x + (mStartX - x).coerceIn(1 - evenStep, evenStep - 1)
+                    }
                     mDeleteRunX = x
                     mDeleteRunY = y
                 }
@@ -968,11 +1006,12 @@ class PointerTracker private constructor(
             }
 
             if (action == KeyboardActionListener.SWIPE_MOVE_CURSOR) {
-                val stepsX = dX / sPointerStep
+                val cursorStep = cursorSwipeStepPx(sv)
+                val stepsX = dX / cursorStep
                 if (stepsX != 0) {
                     mInHorizontalSwipe = true
                     if (sListener.onFullKeyboardSwipe(stepsX, action)) {
-                        mStartX += stepsX * sPointerStep
+                        mStartX += stepsX * cursorStep
                     }
                 }
             } else {
@@ -1168,12 +1207,16 @@ class PointerTracker private constructor(
         }
         val code = key.code
         val sv = Settings.getValues()
-        if (code == KeyCode.LANGUAGE_SWITCH || (code == Constants.CODE_SPACE && key.popupKeys.isNullOrEmpty() && sv.mSpaceForLangChange)) {
-            if (sListener.onCustomRequest(Constants.CUSTOM_CODE_SHOW_INPUT_METHOD_PICKER)) {
-                cancelKeyTracking()
-                sListener.onReleaseKey(code, false)
-                return
-            }
+        val spaceLongPress = if (code == Constants.CODE_SPACE && key.popupKeys.isNullOrEmpty()) sv.mSpaceLongPress else null
+        val request = when {
+            code == KeyCode.LANGUAGE_SWITCH || spaceLongPress == "input_method_picker" -> Constants.CUSTOM_CODE_SHOW_INPUT_METHOD_PICKER
+            spaceLongPress == "switch_language" -> Constants.CUSTOM_CODE_SWITCH_LANGUAGE
+            else -> null
+        }
+        if (request != null && sListener.onCustomRequest(request)) {
+            cancelKeyTracking()
+            sListener.onReleaseKey(code, false)
+            return
         }
         if (code == Constants.CODE_SPACE && key.popupKeys.isNullOrEmpty()) {
             return
@@ -1394,6 +1437,8 @@ class PointerTracker private constructor(
 
         private var sParams: PointerTrackerParams? = null
         private val sPointerStep = 10.dpToPx(Resources.getSystem())
+        /** finger travel for one character when moving the cursor or deleting by swipe, from the settings */
+        private fun cursorSwipeStepPx(sv: SettingsValues) = max(1, sv.mCursorSwipeStep.dpToPx(Resources.getSystem()))
         private val sWordDeletePointerStep = 24.dpToPx(Resources.getSystem())
         private var sGestureStrokeRecognitionParams: GestureStrokeRecognitionParams? = null
         private var sGestureStrokeDrawingParams: GestureStrokeDrawingParams? = null

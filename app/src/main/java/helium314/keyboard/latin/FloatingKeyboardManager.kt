@@ -1,19 +1,28 @@
 package helium314.keyboard.latin
 
+import helium314.keyboard.latin.utils.keyboardCornerRadiusPx
+import android.os.SystemClock
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import androidx.core.graphics.ColorUtils
+import helium314.keyboard.latin.utils.CenterCropDrawable
 import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.ViewOutlineProvider
+import androidx.core.view.doOnLayout
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -40,6 +49,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         private const val PREF_WIDTH = "floating_width"
         private const val PREF_SCALE = "floating_scale"
         private const val PREF_IS_ACTIVE = "floating_is_active"
+        private const val APP_HIDE_AFTER_TOGGLE_MS = 1000L
         private const val FLOATING_WIDTH_FRACTION = 0.75f
         private const val BOTTOM_BAR_HEIGHT_DP = 28
         private const val CORNER_RADIUS_DP = 16f
@@ -191,25 +201,9 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         KeyboardLayoutSet.clearKeyboardCache()
 
         val colors = Settings.getValues().mColors
-        val bgColor = colors.get(ColorType.MAIN_BACKGROUND)
         val textColor = colors.get(ColorType.KEY_TEXT)
         val cornerRadius = CORNER_RADIUS_DP * density
         val bottomBarHeight = (BOTTOM_BAR_HEIGHT_DP * density).toInt()
-
-        // Configure or create bottom bar inside main_keyboard_frame
-        val bottomContainer = frame.findViewById<FrameLayout>(R.id.floating_bottom_bar)
-        if (bottomContainer != null) {
-            val bottomLp = bottomContainer.layoutParams as? LinearLayout.LayoutParams
-                ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, bottomBarHeight)
-            bottomLp.width = LinearLayout.LayoutParams.MATCH_PARENT
-            bottomLp.height = bottomBarHeight
-            bottomContainer.layoutParams = bottomLp
-            bottomContainer.setPadding(0, 0, 0, 0)
-            bottomContainer.removeAllViews()
-            bottomBar = createBottomBar(bottomBarHeight, bgColor, textColor, density, cornerRadius)
-            bottomContainer.addView(bottomBar)
-            bottomContainer.visibility = View.VISIBLE
-        }
 
         // Configure FrameLayout layoutParams
         val lp = frame.layoutParams as? FrameLayout.LayoutParams ?: FrameLayout.LayoutParams(
@@ -232,21 +226,39 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
 
         frame.translationX = posX.toFloat()
         frame.translationY = posY.toFloat()
+        // a position saved behind the gesture bar (#1090) puts the handle out of reach: bring it back once laid out
+        frame.doOnLayout { clampPositionToScreen(persist = false) }
 
-        // Background styling: rounded corners and elevation
-        val bgDrawable = GradientDrawable().apply {
-            setColor(bgColor)
-            cornerRadii = floatArrayOf(
-                cornerRadius, cornerRadius,
-                cornerRadius, cornerRadius,
-                cornerRadius, cornerRadius,
-                cornerRadius, cornerRadius
-            )
+        // Background styling: the same background as docked (color or wallpaper), with rounded corners and elevation.
+        // The corners come from the outline, as a wallpaper has no rounded shape of its own.
+        frame.background = null
+        colors.setBackground(frame, ColorType.MAIN_BACKGROUND)
+        // a wallpaper can have any color, so the controls need their own backing to stay visible
+        val controlBacking = if (frame.background is CenterCropDrawable)
+            ColorUtils.setAlphaComponent(colors.get(ColorType.MAIN_BACKGROUND), 0xFF)
+        else Color.TRANSPARENT
+        frame.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, cornerRadius)
+            }
         }
-        frame.background = bgDrawable
         frame.clipToOutline = true
-        frame.outlineProvider = ViewOutlineProvider.BACKGROUND
         frame.elevation = 8f * density
+
+        // Configure or create bottom bar inside main_keyboard_frame
+        val bottomContainer = frame.findViewById<FrameLayout>(R.id.floating_bottom_bar)
+        if (bottomContainer != null) {
+            val bottomLp = bottomContainer.layoutParams as? LinearLayout.LayoutParams
+                ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, bottomBarHeight)
+            bottomLp.width = LinearLayout.LayoutParams.MATCH_PARENT
+            bottomLp.height = bottomBarHeight
+            bottomContainer.layoutParams = bottomLp
+            bottomContainer.setPadding(0, 0, 0, 0)
+            bottomContainer.removeAllViews()
+            bottomBar = createBottomBar(bottomBarHeight, textColor, controlBacking, density)
+            bottomContainer.addView(bottomBar)
+            bottomContainer.visibility = View.VISIBLE
+        }
 
         KeyboardSwitcher.getInstance().reloadKeyboard()
 
@@ -317,11 +329,22 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         Log.i(TAG, "Floating keyboard hidden, docked mode restored")
     }
 
+    private var toggledOnAt: Long? = null
+
+    /**
+     * Some apps close the keyboard as soon as it starts floating, probably because it then takes no space, and
+     * open it again right after. Floating mode has to survive that, even if it is not remembered.
+     */
+    fun wasJustToggledOn(): Boolean =
+        toggledOnAt?.let { SystemClock.uptimeMillis() - it < APP_HIDE_AFTER_TOGGLE_MS } == true
+
     fun toggle() {
         if (isFloating) {
+            toggledOnAt = null
             hide()
         } else {
             show(isAutoLandscape = false)
+            if (isFloating) toggledOnAt = SystemClock.uptimeMillis()
         }
     }
 
@@ -345,24 +368,41 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         show(isAutoLandscape = isAutoLandscapeFloating)
     }
 
-    fun clampPositionToScreen() {
+    /** Bottom edge the gesture navigation reserves: a handle dragged under it cannot be touched (#1090). 0 without gesture navigation. */
+    private fun bottomGestureInset(): Int =
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) 0
+        else (latinIME.displayContext ?: context).getSystemService(WindowManager::class.java)
+            ?.maximumWindowMetrics?.windowInsets
+            ?.getInsets(WindowInsets.Type.systemGestures() or WindowInsets.Type.mandatorySystemGestures())?.bottom ?: 0
+
+    /** Height the frame can be moved in: the keyboard window, which starts below the status bar, not the display */
+    private fun availableHeight(frame: View, displayHeight: Int): Int =
+        ((frame.parent as? View)?.height?.takeIf { it > 0 } ?: displayHeight) - bottomGestureInset()
+
+    /** [persist] false only moves the frame: the saved position stays for a later, full-size window */
+    fun clampPositionToScreen(persist: Boolean = true) {
         val frame = getKeyboardFrame() ?: return
         if (!isFloating) return
         val dm = (latinIME.displayContext ?: context).resources.displayMetrics
         val availableWidth = dm.widthPixels
-        val availableHeight = dm.heightPixels
+        val availableHeight = availableHeight(frame, dm.heightPixels)
 
         val maxX = (availableWidth - frame.width).coerceAtLeast(0)
         val maxY = (availableHeight - frame.height).coerceAtLeast(0)
 
-        frame.translationX = frame.translationX.coerceIn(0f, maxX.toFloat())
-        frame.translationY = frame.translationY.coerceIn(0f, maxY.toFloat())
+        val newX = frame.translationX.coerceIn(0f, maxX.toFloat())
+        val newY = frame.translationY.coerceIn(0f, maxY.toFloat())
+        if (newX == frame.translationX && newY == frame.translationY) return // nothing moved: keep the saved position as is
+        frame.translationX = newX
+        frame.translationY = newY
 
-        val isLandscape = isLandscape()
-        prefs.edit()
-            .putInt(getOrientationKey(PREF_X, isLandscape), frame.translationX.toInt())
-            .putInt(getOrientationKey(PREF_Y, isLandscape), frame.translationY.toInt())
-            .apply()
+        if (persist) {
+            val isLandscape = isLandscape()
+            prefs.edit()
+                .putInt(getOrientationKey(PREF_X, isLandscape), frame.translationX.toInt())
+                .putInt(getOrientationKey(PREF_Y, isLandscape), frame.translationY.toInt())
+                .apply()
+        }
         latinIME.requestInsetsUpdate()
     }
 
@@ -414,10 +454,9 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
     @SuppressLint("ClickableViewAccessibility")
     private fun createBottomBar(
         height: Int,
-        bgColor: Int,
         textColor: Int,
-        density: Float,
-        cornerRadius: Float
+        controlBacking: Int,
+        density: Float
     ): FrameLayout {
         val dm = context.resources.displayMetrics
         val minHeight = (120 * density).toInt()
@@ -427,15 +466,6 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 height
             )
-            background = GradientDrawable().apply {
-                setColor(bgColor)
-                cornerRadii = floatArrayOf(
-                    0f, 0f,
-                    0f, 0f,
-                    cornerRadius, cornerRadius,
-                    cornerRadius, cornerRadius
-                )
-            }
         }
 
         // Sleek drag handle pill in center
@@ -448,8 +478,14 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
             this.cornerRadius = 2.5f * density
             setColor(defaultPillColor)
         }
+        // the pill is too thin to draw on a backing of its own, so it gets an outline in that color
+        val pillOutline = if (controlBacking == Color.TRANSPARENT) 0 else (2 * density).toInt()
+        if (pillOutline > 0) {
+            dragHandleBg.setStroke(pillOutline, controlBacking)
+            dragHandleBg.cornerRadius = pillHeight / 2f + pillOutline
+        }
         val dragHandle = View(context).apply {
-            layoutParams = FrameLayout.LayoutParams(pillWidth, pillHeight).apply {
+            layoutParams = FrameLayout.LayoutParams(pillWidth + 2 * pillOutline, pillHeight + 2 * pillOutline).apply {
                 gravity = Gravity.CENTER
             }
             background = dragHandleBg
@@ -470,8 +506,8 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
             setColorFilter(textColor)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                this.cornerRadius = 6 * density
-                setColor((textColor and 0x00FFFFFF) or 0x1A000000.toInt())
+                this.cornerRadius = keyboardCornerRadiusPx(context.resources)
+                setColor(ColorUtils.compositeColors((textColor and 0x00FFFFFF) or 0x1A000000, controlBacking))
             }
             contentDescription = context.getString(R.string.floating_keyboard_dock_handle)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
@@ -480,24 +516,32 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         bottomBar.addView(dockBtn)
 
         // Corner Resize Handle (Bottom-Right / End)
-        val defaultBgColor = (textColor and 0x00FFFFFF) or 0x1A000000.toInt()
-        val activeBgColor = (textColor and 0x00FFFFFF) or 0x55000000.toInt()
+        val defaultBgColor = ColorUtils.compositeColors((textColor and 0x00FFFFFF) or 0x1A000000, controlBacking)
+        val activeBgColor = ColorUtils.compositeColors((textColor and 0x00FFFFFF) or 0x55000000, controlBacking)
 
         val resizeBg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            this.cornerRadius = 6 * density
+            this.cornerRadius = keyboardCornerRadiusPx(context.resources)
             setColor(defaultBgColor)
         }
 
+        // the bar around it starts a drag, so the view that resizes is larger than the button it draws:
+        // the whole bar height, up to the corner, and some room towards the middle
+        val resizeExtraStart = (24 * density).toInt()
+        val resizeEnd = (8 * density).toInt()
+        val resizeInsetV = (height - btnSize) / 2
         val resizeBtn = ImageButton(context).apply {
-            layoutParams = FrameLayout.LayoutParams(btnSize, btnSize).apply {
+            layoutParams = FrameLayout.LayoutParams(resizeExtraStart + btnSize + resizeEnd, height).apply {
                 gravity = Gravity.CENTER_VERTICAL or Gravity.END
-                marginEnd = (8 * density).toInt()
             }
-            setPadding(dockPadding, dockPadding, dockPadding, dockPadding)
             setImageResource(R.drawable.ic_floating_resize)
             setColorFilter(textColor)
-            background = resizeBg
+            val rtl = context.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            background = InsetDrawable(resizeBg, if (rtl) resizeEnd else resizeExtraStart, resizeInsetV,
+                if (rtl) resizeExtraStart else resizeEnd, height - btnSize - resizeInsetV)
+            // set after the background, which would otherwise define the padding
+            setPaddingRelative(resizeExtraStart + dockPadding, resizeInsetV + dockPadding,
+                resizeEnd + dockPadding, height - btnSize - resizeInsetV + dockPadding)
             contentDescription = context.getString(R.string.floating_keyboard_resize_handle)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
         }
@@ -550,7 +594,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
                         val effectiveMaxWidth = minOf(maxWidth, maxAvailableWidth)
                         val targetWidth = (initialResizeWidth + dx).coerceIn(minWidth, effectiveMaxWidth)
 
-                        val maxAvailableHeight = (screenHeight - initialResizeTransY.toInt()).coerceAtLeast(minHeight)
+                        val maxAvailableHeight = (availableHeight(frame, screenHeight) - initialResizeTransY.toInt()).coerceAtLeast(minHeight)
                         val effectiveMaxHeight = minOf(maxHeight, maxAvailableHeight)
                         val targetHeight = (initialResizeHeight + dy).coerceIn(minHeight, effectiveMaxHeight)
 
@@ -638,7 +682,7 @@ class FloatingKeyboardManager(private val context: Context, private val latinIME
         bottomBar.setOnTouchListener { _, event ->
             val frame = getKeyboardFrame() ?: return@setOnTouchListener false
             val availableWidth = dm.widthPixels
-            val availableHeight = dm.heightPixels
+            val availableHeight = availableHeight(frame, dm.heightPixels)
 
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {

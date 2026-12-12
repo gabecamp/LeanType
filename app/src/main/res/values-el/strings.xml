@@ -86,7 +86,6 @@
     <string name="settings_category_experimental">Πειραματικό</string>
     <string name="settings_no_limit">Κανένα όριο</string>
     <string name="enable_clipboard_history">Ενεργοποίηση ιστορικού προχείρου</string>
-    <string name="clipboard_history_retention_time">Χρόνος διατήρησης ιστορικού</string>
     <string name="prefs_long_press_keyboard_to_change_lang_summary">Πατώντας παρατεταμένο το πλήκτρο διαστήματος θα εμφανιστεί το μενού επιλογής μεθόδου εισαγωγής</string>
     <string name="spell_checker_service_name">Ορθογραφικός Έλεγχος LeanType</string>
     <string name="delete_swipe">Διαγραφή ολίσθησης</string>
@@ -147,9 +146,6 @@
     <string name="language_switch_key_behavior">Συμπεριφορά πλήκτρου αλλαγής γλώσσας</string>
     <string name="use_apps_dict">Αναζήτηση ονομάτων εφαρμογών</string>
     <string name="use_apps_dict_summary">Χρήση ονομάτων εγκατεστημένων εφαρμογών για προτάσεις και διορθώσεις</string>
-    <string name="disable_personalized_dicts_message">Προειδοποίηση: Η απενεργοποίηση αυτής της ρύθμισης θα διαγράψει τα δεδομένα που έχουν μάθει</string>
-    <string name="add_to_personal_dictionary">Προσθήκη λέξεων στο προσωπικό λεξικό</string>
-    <string name="add_to_personal_dictionary_summary">Χρήση προσωπικού λεξικού συσκευής για αποθήκευση μαθημένων λέξεων</string>
     <string name="edit_blocked_words">Αποκλεισμένες λέξεις</string>
     <string name="add_blocked_word">Αποκλεισμός λέξης</string>
     <string name="blocked_word_already_present">Η λέξη είναι ήδη αποκλεισμένη</string>
@@ -221,21 +217,15 @@
     <string name="secondary_locale">Πολύγλωσση πληκτρολόγηση</string>
     <string name="locales_with_dict">Γλώσσες με λεξικά</string>
     <string name="load_gesture_library">Φόρτωση βιβλιοθήκης πληκτρολόγησης με χειρονομίες</string>
-    <string name="load_gesture_library_summary">Παρέχετε μια εγγενή βιβλιοθήκη για ενεργοποίηση της πληκτρολόγησης με χειρονομίες</string>
     <string name="load_gesture_library_message">Θα χρειαστείτε τη βιβλιοθήκη για \'%s\'. Μη συμβατές βιβλιοθήκες μπορεί να προκαλέσουν κατάρρευση κατά την πληκτρολόγηση με χειρονομίες.
         \n\nΠροειδοποίηση: η φόρτωση εξωτερικού κώδικα μπορεί να αποτελέσει κίνδυνο ασφαλείας. Χρησιμοποιήστε μόνο μια βιβλιοθήκη από πηγή που εμπιστεύεστε.</string>
     <string name="checksum_mismatch_message">Άγνωστο αρχείο βιβλιοθήκης. Είστε βέβαιοι ότι το πήρατε από αξιόπιστη πηγή και ότι είναι για \'%s\';</string>
-    <string name="load_gesture_library_button_load">Φόρτωση βιβλιοθήκης</string>
-    <string name="load_gesture_library_button_delete">Διαγραφή βιβλιοθήκης</string>
-    <string name="load_gesture_library_button_download">Λήψη βιβλιοθήκης</string>
     <string name="load_gesture_library_downloading">Λήψη βιβλιοθήκης χειρονομιών…</string>
     <string name="load_gesture_library_download_success">Η λήψη ολοκληρώθηκε! Επανεκκίνηση…</string>
     <string name="load_gesture_library_download_failed">Η λήψη απέτυχε: %s</string>
     <string name="load_handwriting_plugin">Φόρτωση προσθέτου γραφής</string>
-    <string name="load_handwriting_plugin_button_delete">Διαγραφή προσθέτου</string>
     <string name="load_handwriting_plugin_failed">Αποτυχία φόρτωσης APK προσθέτου γραφής</string>
     <string name="load_translation_plugin">Φόρτωση προσθέτου μετάφρασης</string>
-    <string name="load_translation_plugin_button_delete">Διαγραφή προσθέτου</string>
     <string name="load_translation_plugin_failed">Αποτυχία φόρτωσης APK προσθέτου μετάφρασης</string>
     <string name="handwriting">Γραφή</string>
     <string name="delete_handwriting_model">Διαγραφή μοντέλου που λήφθηκε</string>
@@ -465,7 +455,6 @@
     <string name="load">Φόρτωση</string>
     <string name="button_title_add_custom_layout">Προσθήκη προσαρμοσμένης διάταξης</string>
     <string name="message_add_custom_layout">Επιλέξτε ένα αρχείο σε συμβατή μορφή. Πληροφορίες σχετικά με τις μορφές είναι διαθέσιμες %s.</string>
-    <string name="button_load_custom">Φόρτωση αρχείου</string>
     <string name="button_save_file">Αποθήκευση σε αρχείο</string>
     <string name="copy_to_clipboard">Αντιγραφή στο Πρόχειρο</string>
     <string name="file_read_error">Δεν είναι δυνατή η ανάγνωση του αρχείου</string>
@@ -778,8 +767,6 @@
     <string name="auto_correct_aggressiveness_desc_2">Ισορροπημένη (Προεπιλογή)\nΤυπική αξιοπιστία διόρθωσης σε υποστηριζόμενα πεδία εισαγωγής.</string>
     <string name="auto_correct_aggressiveness_desc_3">Επιθετική\nΕπεκτείνει την αυτόματη διόρθωση σε περισσότερες εφαρμογές και μη υποστηριζόμενα πεδία.</string>
     <string name="auto_correct_aggressiveness_desc_4">Πολύ επιθετική\nΑνεπιφύλακτη διόρθωση για οποιαδήποτε κοντινή αντιστοίχιση σε όλα τα πεδία.</string>
-    <string name="fine_tune_autocorrect_summary">Διαμόρφωση εναυσμάτων, πρόσθετων καταστάσεων και ανάπτυξης συντομεύσεων</string>
-    <string name="fine_tune_prediction_summary">Μη αυτόματη προσαρμογή προτεραιότητας προσωπικών λέξεων, περιβάλλοντος και έναρξης προτάσεων</string>
     <string name="suggestion_balance_title">Ισορροπία προτάσεων</string>
     <string name="suggestion_balance_summary">Ρύθμιση ισορροπίας μεταξύ ακρίβειας λεξικού και προσωπικού ιστορικού πληκτρολόγησης</string>
     <string name="suggestion_balance_desc_1">Εστίαση στο λεξικό\nΔίνει προτεραιότητα στα τυπικά λεξικά γλώσσας· ελαχιστοποιεί τις μη επαληθευμένες λέξεις.</string>
@@ -789,13 +776,11 @@
     <string name="suggestion_balance_desc_5">Υψηλά εξατομικευμένη\nΕυνοεί έντονα το ιστορικό εκμάθησης και τις προσωπικές λέξεις έναντι του λεξικού.</string>
     <string name="load_offline_ai_plugin">Πρόσθετο AI εκτός σύνδεσης</string>
     <string name="load_offline_ai_plugin_summary">Παροχή APK πρόσθετου για την ενεργοποίηση τοπικών μοντέλων GGUF στη συσκευή</string>
-    <string name="load_offline_ai_plugin_button_delete">Διαγραφή πρόσθετου</string>
     <string name="load_offline_ai_plugin_failed">Αποτυχία φόρτωσης του APK πρόσθετου AI εκτός σύνδεσης</string>
     <string name="ocr">Αναγνώριση κειμένου (OCR)</string>
     <string name="ocr_title">Αναγνώριση κειμένου (OCR)</string>
     <string name="ocr_settings_title">Ρυθμίσεις αναγνώρισης κειμένου</string>
     <string name="load_ocr_plugin">Φόρτωση πρόσθετου OCR</string>
-    <string name="load_ocr_plugin_button_delete">Διαγραφή πρόσθετου</string>
     <string name="load_ocr_plugin_success">Το πρόσθετο OCR εισήχθη με επιτυχία</string>
     <string name="load_ocr_plugin_failed">Αποτυχία φόρτωσης του APK πρόσθετου OCR</string>
     <string name="ocr_plugin_required_title">Απαιτείται πρόσθετο OCR</string>
@@ -951,7 +936,6 @@
     <string name="updates_github_sponsor_desc">Χορηγία μηνιαίως ή εφάπαξ δωρεά μέσω GitHub Sponsors</string>
     <string name="updates_opencollective_title">Δωρεά στο Open Collective</string>
     <string name="updates_opencollective_desc">Υποστηρίξτε την ανάπτυξη ανοιχτού κώδικα μέσω του Open Collective</string>
-    <string name="updates_offline_notice">Οι εκδόσεις εκτός σύνδεσης δεν έχουν άδεια διαδικτύου για αυτόματο έλεγχο ενημερώσεων.</string>
     <string name="updates_community_title">Κοινότητα &amp; κοινωνικά δίκτυα</string>
     <string name="updates_community_summary">Εγγραφείτε στα επίσημα κανάλια μας για ενημερώσεις, σχόλια και συζητήσεις</string>
     <string name="social_website">Ιστότοπος</string>
@@ -1137,12 +1121,9 @@
     <string name="emoji_dict_load_failed">Αποτυχία φόρτωσης λεξικού emoji από αρχείο</string>
     <string name="emoji_dict_download_failed">Αποτυχία λήψης λεξικού emoji</string>
     <string name="word_learning_category">Εκμάθηση λέξεων</string>
-    <string name="dictionary_installed_on_device">Εγκατεστημένο στη συσκευή</string>
     <string name="dictionary_available_in_repo">Διαθέσιμο στο αποθετήριο λεξικών</string>
-    <string name="dictionary_download_from_github">Λήψη από το GitHub</string>
     <string name="dictionary_no_active">Δεν υπάρχουν ενεργά λεξικά</string>
     <string name="downloading_in_browser_import">Λήψη στο πρόγραμμα περιήγησης… εισαγάγετε το λεξικό μόλις ολοκληρωθεί</string>
-    <string name="personal_dict_import_gboard">Εισαγωγή λεξικού Gboard</string>
     <string name="personal_dict_imported_count">Εισήχθησαν %1$d λέξεις</string>
     <string name="personal_dict_import_failed">Η εισαγωγή απέτυχε: %1$s</string>
     <string name="libraries_active_engines_title">Ενεργές μηχανές και δυνατότητες</string>
@@ -1210,7 +1191,6 @@
     <string name="translation_import_failed">Αποτυχία εισαγωγής μοντέλου μετάφρασης</string>
     <string name="translation_model_browser_note">Κάντε λήψη μοντέλου στο πρόγραμμα περιήγησης και εισαγάγετε το .zip</string>
     <string name="translation_model_app_note">Κάντε λήψη στην εφαρμογή ή εισαγάγετε το .zip</string>
-    <string name="translation_import_zip_button">Εισαγωγή .zip</string>
     <string name="translation_model_builtin">Ενσωματωμένο</string>
     <string name="translation_model_downloaded_offline_ready">Λήφθηκε (Έτοιμο εκτός σύνδεσης)</string>
     <string name="translation_model_removed">Το μοντέλο %s καταργήθηκε</string>
@@ -1219,7 +1199,6 @@
     <string name="translation_model_url_not_available">Το URL λήψης δεν είναι διαθέσιμο</string>
     <string name="handwriting_models_title">Μοντέλα γραφής</string>
     <string name="handwriting_import_model_title">Εισαγωγή μοντέλου γραφής</string>
-    <string name="handwriting_import_files_button">Εισαγωγή αρχείων</string>
     <string name="handwriting_browser_download_note">Κάντε λήψη μοντέλων στο πρόγραμμα περιήγησης και μετά εισαγάγετε</string>
     <string name="handwriting_app_download_note">Κάντε λήψη στην εφαρμογή ή εισαγάγετε αρχεία</string>
     <string name="handwriting_status_ready_full">Έτοιμο (Πλήρες: Μοντέλο + FST)</string>
@@ -1293,7 +1272,6 @@
     <string name="label_all">Όλα</string>
     <string name="label_word">Λέξη</string>
     <string name="next_step">Επόμενο</string>
-    <string name="button_load_from_file">Φόρτωση από αρχείο</string>
 <string name="handwriting_plugin_update_available_dialog">Υπάρχει διαθέσιμη ενημέρωση για το πρόσθετο χειρόγραφης γραφής!
 Τοπική έκδοση: %1$s
 Τελευταία έκδοση: %2$s
@@ -1327,8 +1305,6 @@
 Προειδοποίηση: η φόρτωση εξωτερικού κώδικα μπορεί να αποτελεί κίνδυνο ασφαλείας. Χρησιμοποιείτε μόνο πρόσθετα από αξιόπιστες πηγές.</string>
     <string name="ocr_plugin_button_update_version">Ενημέρωση σε %s</string>
     <string name="ocr_plugin_button_download_version">Λήψη πρόσθετου (%s)</string>
-    <string name="ocr_plugin_button_download">Λήψη πρόσθετου</string>
-    <string name="ocr_plugin_button_load_storage">Φόρτωση APK από αποθηκευτικό χώρο</string>
     <string name="ocr_plugin_removed_restarting">Το πρόσθετο OCR αφαιρέθηκε. Επανεκκίνηση...</string>
     <string name="ocr_plugin_open_browser_toast">Άνοιγμα των εκδόσεων GitHub στο πρόγραμμα περιήγησης… κατεβάστε το APK και επιλέξτε \'Φόρτωση APK από αποθηκευτικό χώρο\'</string>
     <string name="ocr_plugin_downloading">Λήψη πρόσθετου...</string>
@@ -1390,7 +1366,6 @@
     <string name="button_import">Εισαγωγή</string>
     <string name="sound_pack_browser_note">Κάντε λήψη στο πρόγραμμα περιήγησης και εισαγάγετε το .zip</string>
     <string name="sound_pack_app_note">Κάντε λήψη στην εφαρμογή ή εισαγάγετε το .zip</string>
-    <string name="sound_pack_import_zip">Εισαγωγή .zip</string>
     <string name="search_sound_pack_placeholder">Αναζήτηση πακέτου ήχων…</string>
     <string name="sound_pack_default_system_desc">Προεπιλεγμένος ήχος πατήματος πλήκτρου συστήματος</string>
     <string name="sound_pack_installed_title">Εγκατεστημένα πακέτα ήχων</string>
@@ -1554,7 +1529,6 @@
     <string name="gif_plugin_not_installed_desc">Η προσθήκη GIF παρέχει αναζήτηση και εισαγωγή για GIPHY, Klipy και άλλους παρόχους χωρίς να εκχωρεί πρόσβαση στο δίκτυο στο πληκτρολόγιο.</string>
     <string name="gif_plugin_untrusted_desc">Η εγκατεστημένη υπογραφή προσθήκης GIF δεν ταιριάζει με το αξιόπιστο πιστοποιητικό.</string>
     <string name="gif_plugin_unavailable_desc">Η υπηρεσία προσθήκης GIF δεν αποκρίνεται. Εκκινήστε την προσθήκη μία φορά ή επαληθεύστε τα δικαιώματά της.</string>
-    <string name="gif_download_plugin">Λήψη προσθήκης</string>
     <string name="gif_providers_title">Διαθέσιμοι πάροχοι</string>
     <string name="gif_dialog_title">Διαμόρφωση κλειδιού API</string>
     <string name="gif_provider_configured">Διαμόρφωση</string>
@@ -1607,7 +1581,6 @@
     <string name="cjk_settings_title">Είσοδος CJK</string>
     <string name="cjk_plugin_management">Διαχείριση προσθηκών</string>
     <string name="load_cjk_plugin">Φορτώστε το συνοδευτικό πρόσθετο CJK</string>
-    <string name="load_cjk_plugin_button_delete">Διαγραφή προσθήκης</string>
     <string name="load_cjk_plugin_success">Η προσθήκη CJK εισήχθη με επιτυχία</string>
     <string name="load_cjk_plugin_failed">Απέτυχε η φόρτωση του APK προσθήκης CJK</string>
     <string name="cjk_plugin_active_status">Το πρόσθετο είναι ενεργό</string>
@@ -1617,10 +1590,8 @@
     <string name="cjk_plugin_active_warning">Η συνοδευτική προσθήκη CJK είναι ενεργή (έκδοση%s).\n\nΠροειδοποίηση: η φόρτωση εξωτερικού κώδικα μπορεί να αποτελεί κίνδυνο για την ασφάλεια. Χρησιμοποιήστε μια προσθήκη μόνο από μια πηγή που εμπιστεύεστε.</string>
     <string name="cjk_plugin_download_dialog_msg">Πραγματοποιήστε λήψη ή φόρτωση της επίσημης συνοδευτικής προσθήκης LeanType CJK (APK) για να ενεργοποιήσετε την εισαγωγή κινέζικου Pinyin και Ιαπωνικών Romaji-Kana-Kanji.\n\nΠροειδοποίηση: η φόρτωση εξωτερικού κώδικα μπορεί να αποτελεί κίνδυνο για την ασφάλεια. Χρησιμοποιήστε μια προσθήκη μόνο από μια πηγή που εμπιστεύεστε.</string>
     <string name="cjk_plugin_download_dialog_version_msg">Πραγματοποιήστε λήψη ή φόρτωση της προσθήκης LeanType CJK (%s) για να ενεργοποιήσετε την εισαγωγή κινέζικου Pinyin και Ιαπωνικών Romaji-Kana-Kanji.\n\nΠροειδοποίηση: η φόρτωση εξωτερικού κωδικού μπορεί να αποτελεί κίνδυνο για την ασφάλεια. Χρησιμοποιήστε μια προσθήκη μόνο από μια πηγή που εμπιστεύεστε.</string>
-    <string name="cjk_plugin_button_download">Λήψη &amp; Εγκατάσταση</string>
     <string name="cjk_plugin_button_download_version">Λήψη και εγκατάσταση (%s)</string>
     <string name="cjk_plugin_button_update_version">Ενημέρωση σε%s</string>
-    <string name="cjk_plugin_button_load_storage">Φόρτωση από χώρο αποθήκευσης (APK)</string>
     <string name="cjk_plugin_loaded_restarting">Η προσθήκη CJK φορτώθηκε. Επανεκκίνηση…</string>
     <string name="cjk_plugin_removed_restarting">Η προσθήκη CJK καταργήθηκε. Επανεκκίνηση…</string>
     <string name="cjk_plugin_open_browser_toast">Άνοιγμα εκδόσεων GitHub στο πρόγραμμα περιήγησης… κατεβάστε το APK και χρησιμοποιήστε το \'Load from storage\'</string>
@@ -1654,30 +1625,12 @@
     <string name="message_keycodes_reference">Αναφορά κωδικών κλειδιών και ενεργειών:%s</string>
     <string name="updates_plugins_title">Συνοδευτικά πρόσθετα</string>
     <string name="updates_plugin_update_available">Νέα έκδοση%sδιαθέσιμη</string>
-    <string name="fine_tune_theme_summary">Προσαρμόστε την ακτίνα γωνίας, το χρώμα της γραμμής πλοήγησης, το θάμπωμα φόντου και τα προσαρμοσμένα εικονίδια</string>
-    <string name="fine_tune_key_previews_summary">Διαμορφώστε το μέγεθος προεπισκόπησης αναδυόμενου παραθύρου, την ακτίνα, την κατακόρυφη μετατόπιση και την ταχύτητα κίνησης</string>
-    <string name="fine_tune_keyboard_layout_summary">Προσαρμόστε την πλαϊνή και την κάτω επένδυση, τα στενά κενά πλήκτρων, το διαχωρισμό του διαστήματος και την κλίμακα γραμματοσειράς</string>
-    <string name="fine_tune_haptics_summary">Διαμορφώστε την επιλογή απτικής μηχανής, το πλάτος κραδασμών και την παράκαμψη «Μην ενοχλείτε».</string>
-    <string name="fine_tune_additional_keys_summary">Διαμορφώστε τοπικά ψηφία, σειρές αριθμών συμβόλων, πλήκτρα εναλλαγής και συμπεριφορά αναδυόμενων παραθύρων</string>
-    <string name="fine_tune_clipboard_summary">Προσαρμόστε τη σειρά των καρφιτσωμένων στοιχείων, την αναδίπλωση και το μέγεθος γραμματοσειράς του προχείρου</string>
-    <string name="fine_tune_toolbar_summary">Διαμόρφωση λειτουργίας αυτόματης επέκτασης, αυτόματης απόκρυψης πληκτρολόγησης, στοίχισης πλήκτρων και πληκτρολογίου υλικού</string>
-    <string name="fine_tune_gesture_summary">Διαμόρφωση αιωρούμενης θέσης προεπισκόπησης, ταχύτητας εξασθένισης διαδρομής και πληκτρολόγηση με χειρονομία που αντιλαμβάνεται το χώρο</string>
-    <string name="fine_tune_swipes_summary">Διαμορφώστε τις ενέργειες κατακόρυφης ολίσθησης, τις αποστάσεις ολίσθησης, την ευαισθησία και τις ρυθμίσεις επιφάνειας αφής</string>
-    <string name="fine_tune_advanced_summary">Διαμορφώστε τις διατάξεις πληκτρολογίου υλικού, τον εντοπισμό URL και τις πειραματικές σημαίες</string>
     <string name="fine_tune_foldable_title">Αναδιπλούμενη και μεγάλη οθόνη</string>
-    <string name="fine_tune_foldable_summary">Διαμορφώστε το ύψος του πληκτρολογίου, τη χωριστή διάταξη και το padding όταν ξεδιπλωθεί</string>
     <string name="unfolded_keyboard_height_scale">Ξεδιπλωμένο ύψος πληκτρολογίου</string>
     <string name="unfolded_bottom_padding_scale">Ξεδιπλωμένη κάτω επένδυση</string>
     <string name="unfolded_split_keyboard">Διαχωρίστε το πληκτρολόγιο όταν ξεδιπλώνεται</string>
     <string name="unfolded_split_spacer_scale">Ξεδιπλωμένη κλίμακα διαχωρισμού</string>
-    <string name="fine_tune_autocorrect_title">Αυτόματη διόρθωση</string>
-    <string name="fine_tune_prediction_title">Λεπτομέρειες πρόβλεψης</string>
-    <string name="fine_tune_theme_title">Θέμα και σύνορα</string>
     <string name="fine_tune_key_previews_title">Βασικά αναδυόμενα παράθυρα και προεπισκοπήσεις</string>
-    <string name="fine_tune_keyboard_layout_title">Μέγεθος πληκτρολογίου και γραμματοσειρές</string>
-    <string name="fine_tune_haptics_title">Απτικά και δόνηση</string>
-    <string name="fine_tune_additional_keys_title">Δευτερεύοντα πλήκτρα και πλήκτρα διάταξης</string>
-    <string name="fine_tune_clipboard_title">Συμπεριφορά στο πρόχειρο</string>
     <string name="fine_tune_toolbar_title">Συμπεριφορά της γραμμής εργαλείων</string>
     <string name="fine_tune_gesture_title">Δακτυλογράφηση με χειρονομία</string>
     <string name="fine_tune_swipes_title">Σύρετε χειρονομίες και επιφάνεια αφής</string>
@@ -1691,10 +1644,7 @@
     <string name="blocked_words_import_failed">Αποτυχία εισαγωγής αποκλεισμένων λέξεων:%1$s</string>
     <string name="blocked_words_export_failed">Απέτυχε η εξαγωγή αποκλεισμένων λέξεων:%1$s</string>
     <string name="select_import_language">Επιλέξτε προεπιλεγμένη γλώσσα για εισαγόμενες λέξεις χωρίς ετικέτες γλώσσας:</string>
-    <string name="select_file">Επιλέξτε αρχείο</string>
     <string name="clear_learned_words_title">Καθαρίστε τις μαθημένες λέξεις</string>
-    <string name="clear_learned_words_summary">Διαγράψτε όλες τις λέξεις και τις προτάσεις επόμενης λέξης που έχετε μάθει από την πληκτρολόγηση</string>
-    <string name="clear_learned_words_confirmation">Είστε βέβαιοι ότι θέλετε να διαγράψετε όλες τις λέξεις και τις προτάσεις που έχετε μάθει;</string>
     <string name="clear_learned_words_success">Οι μαθημένες λέξεις καθαρίστηκαν</string>
     <string name="space_swipe_delete_word_entry">Διαγραφή λέξης</string>
     <string name="personal_dict_export">Λεξικό εξαγωγής</string>
@@ -1731,7 +1681,6 @@
     <string name="text_expander_shortcuts_count">%d συντομεύσεις</string>
     <string name="text_expander_all_hint">Μορφή: === συντόμευση === ακολουθούμενη από το κείμενο επέκτασης</string>
     <string name="text_expander_save_file">Αποθήκευση ως αρχείο</string>
-    <string name="text_expander_load_file">Φόρτωση από αρχείο</string>
     <string name="text_expander_file_name">text_shortcuts.txt</string>
     <string name="text_expander_file_error">Δεν ήταν δυνατή η ανάγνωση ή η εγγραφή του αρχείου</string>
     <string name="text_expander_restore_previous">Επαναφορά προηγούμενου</string>
@@ -1805,9 +1754,6 @@
     <string name="language_pack_missing">%s: δεν έχει εγκατασταθεί, η εφαρμογή εμφανίζει τα αγγλικά</string>
     <string name="language_pack_dialog_title">Μετάφραση για %s</string>
     <string name="language_pack_dialog_message">Για να διατηρείται το μέγεθος της εφαρμογής μικρό, οι μεταφράσεις της κατεβάζονται χωριστά. Κατεβάστε τη μετάφραση για %s ή εισαγάγετέ την από αρχείο.</string>
-    <string name="language_pack_download">Λήψη μετάφρασης</string>
-    <string name="language_pack_import">Εισαγωγή από αρχείο</string>
-    <string name="language_pack_remove">Κατάργηση μετάφρασης</string>
     <string name="language_pack_download_failed">Η λήψη απέτυχε. Δεν υπάρχει ακόμη μετάφραση για αυτήν την έκδοση της εφαρμογής.</string>
     <string name="language_pack_wrong_build">Αυτό το αρχείο μετάφρασης δημιουργήθηκε για διαφορετική έκδοση της εφαρμογής.</string>
     <string name="language_pack_invalid">Αυτό το αρχείο δεν είναι αρχείο μετάφρασης.</string>
@@ -1816,4 +1762,35 @@
     <string name="storage_type_language_pack">μετάφραση εφαρμογής</string>
     <string name="ocr_camera_failed">Η κάμερα απέτυχε να ξεκινήσει. Πατήστε για νέα προσπάθεια.</string>
     <string name="handwriting_not_recognized">Δεν ήταν δυνατή η αναγνώριση του χειρόγραφου. Δοκιμάστε ξανά.</string>
+    <string name="cursor_swipe_step">Απόσταση σύρσιμου κέρσορα</string>
+    <string name="cursor_swipe_step_summary">Απόσταση δαχτύλου για κάθε χαρακτήρα κατά το σύρσιμο στο πλήκτρο διαστήματος ή διαγραφής. Μεγαλύτερη τιμή σημαίνει πιο αργή κίνηση</string>
+    <string name="ai_cancelled">Το αίτημα AI ακυρώθηκε</string>
+    <string name="learned_words">Μαθημένες λέξεις</string>
+    <string name="learned_words_summary">Δείτε και διαγράψτε μεμονωμένες λέξεις που έχουν μάθει από την πληκτρολόγηση</string>
+    <string name="learned_words_empty">Δεν υπάρχουν ακόμη μαθημένες λέξεις για τις τρέχουσες γλώσσες του πληκτρολογίου</string>
+    <string name="clear_learned_words_details">Αυτό διαγράφει όλες τις λέξεις και τις προτάσεις επόμενης λέξης που έμαθε το πληκτρολόγιο από την πληκτρολόγησή σας, σε όλες τις γλώσσες. Το προσωπικό σας λεξικό και οι αποκλεισμένες λέξεις διατηρούνται. Αυτή η ενέργεια δεν μπορεί να ανακληθεί.</string>
+    <string name="auto_add_learned_words">Αυτόματη προσθήκη εκμαθημένων λέξεων</string>
+    <string name="auto_add_learned_words_summary">Αποθήκευση λέξεων που μαθαίνει το πληκτρολόγιο από την πληκτρολόγησή σας στο προσωπικό λεξικό της συσκευής</string>
+    <string name="prefs_physical_key_long_press_popup">Παρατεταμένο πάτημα φυσικών πλήκτρων για χαρακτήρες popup</string>
+    <string name="prefs_physical_key_long_press_popup_summary">Το παρατεταμένο πάτημα ενός φυσικού πλήκτρου εμφανίζει τους χαρακτήρες του popup του στη λωρίδα προτάσεων. Επιλέξτε έναν για να αντικαταστήσετε το πληκτρολογημένο γράμμα</string>
+    <string name="clipboard_history_retention">Διατήρηση ιστορικού</string>
+    <string name="abbreviation_unit_hours">%s ώ</string>
+    <string name="abbreviation_unit_days">%s η</string>
+    <string name="abbreviation_unit_months">%s μην</string>
+    <string name="abbreviation_unit_years">%s ετ</string>
+    <string name="theme_name_dynamic_vivid">Δυναμικά χρώματα (έντονα)</string>
+    <string name="theme_name_warm_night">Ζεστή νύχτα</string>
+    <string name="theme_name_high_contrast_light">Υψηλή αντίθεση φωτεινό</string>
+    <string name="theme_name_high_contrast_dark">Υψηλή αντίθεση σκοτεινό</string>
+    <string name="theme_name_arctic">Αρκτική</string>
+    <string name="theme_name_solar_light">Ηλιακό φωτεινό</string>
+    <string name="theme_name_solar_dark">Ηλιακό σκοτεινό</string>
+    <string name="theme_name_ocean">Ωκεανός</string>
+    <string name="theme_name_dynamic_subtle">Δυναμικά χρώματα (διακριτικά)</string>
+    <string name="theme_name_clean_light">Καθαρό φωτεινό</string>
+    <string name="theme_name_clean_dark">Καθαρό σκοτεινό</string>
+    <string name="theme_name_graphite">Γραφίτης</string>
+    <string name="theme_name_pure_black">Καθαρό μαύρο (αμαυρωμένο)</string>
+    <string name="theme_name_deep_sea">Βαθιά θάλασσα</string>
+    <string name="theme_name_pastel">Παστέλ</string>
 </resources>

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.latin.utils
 
+import androidx.test.core.app.ApplicationProvider
+import helium314.keyboard.latin.App
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,8 +43,25 @@ class RevertedCorrectionHistoryTest {
         RevertedCorrectionHistory.record("thier", "their")
         assertTrue(RevertedCorrectionHistory.isRecentlyReverted("thier", "their"))
 
-        RevertedCorrectionHistory.remove("thier")
+        RevertedCorrectionHistory.remove("Thier", "Their")
         assertFalse(RevertedCorrectionHistory.isRecentlyReverted("thier", "their"))
+    }
+
+    @Test
+    fun testKeepsSeveralCandidatesPerTypedWord() {
+        RevertedCorrectionHistory.record("thier", "their")
+        RevertedCorrectionHistory.record("thier", "there")
+        assertTrue(RevertedCorrectionHistory.isRecentlyReverted("thier", "their"))
+        assertTrue(RevertedCorrectionHistory.isRecentlyReverted("thier", "there"))
+
+        // picking the typed word or an unrelated one keeps the rejections
+        RevertedCorrectionHistory.remove("thier", "thier")
+        RevertedCorrectionHistory.remove("thier", "tier")
+        assertTrue(RevertedCorrectionHistory.isRecentlyReverted("thier", "their"))
+
+        RevertedCorrectionHistory.remove("thier", "their")
+        assertFalse(RevertedCorrectionHistory.isRecentlyReverted("thier", "their"))
+        assertTrue(RevertedCorrectionHistory.isRecentlyReverted("thier", "there"))
     }
 
     @Test
@@ -55,5 +74,26 @@ class RevertedCorrectionHistoryTest {
         RevertedCorrectionHistory.clear()
         assertFalse(RevertedCorrectionHistory.isRecentlyReverted("wrod1", "word1"))
         assertFalse(RevertedCorrectionHistory.isRecentlyReverted("wrod2", "word2"))
+    }
+
+    // #1074: the swap of two short words that differ by an accent stays rejected after leaving the text field
+    @Test
+    fun testRevertedAccentSwapIsRemembered() {
+        val context = ApplicationProvider.getApplicationContext<App>()
+        RevertedCorrectionHistory.init(context)
+        RevertedCorrectionHistory.record("E", "È")
+        RevertedCorrectionHistory.record("si", "sì", remember = false) // incognito
+        RevertedCorrectionHistory.record("citta", "città") // longer
+        RevertedCorrectionHistory.record("ab", "an") // not only an accent
+        RevertedCorrectionHistory.clear() // leaving the field
+
+        assertTrue(RevertedCorrectionHistory.isRecentlyReverted("e", "è"))
+        assertFalse(RevertedCorrectionHistory.isRecentlyReverted("è", "e"))
+        assertFalse(RevertedCorrectionHistory.isRecentlyReverted("si", "sì"))
+        assertFalse(RevertedCorrectionHistory.isRecentlyReverted("citta", "città"))
+        assertFalse(RevertedCorrectionHistory.isRecentlyReverted("ab", "an"))
+
+        RevertedCorrectionHistory.forgetAccentSwaps(context) // clearing learned words
+        assertFalse(RevertedCorrectionHistory.isRecentlyReverted("e", "è"))
     }
 }

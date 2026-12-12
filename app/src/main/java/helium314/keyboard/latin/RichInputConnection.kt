@@ -76,6 +76,8 @@ class RichInputConnection(private val mParent: InputMethodService) : PrivateComm
     private val mCommittedTextBeforeComposingText = StringBuilder()
     private val mComposingText = StringBuilder()
     private var mPendingInFlightDeletions = 0
+    // cursor start the editor last reported, to see how far it lags behind what we sent
+    private var mReportedSelStart = INVALID_CURSOR_POSITION
 
     private val mTempObjectForCommitText = SpannableStringBuilder()
 
@@ -117,7 +119,22 @@ class RichInputConnection(private val mParent: InputMethodService) : PrivateComm
         mNestLevel = 0
         mIsActive = true
         mPendingInFlightDeletions = 0
+        mReportedSelStart = INVALID_CURSOR_POSITION
         mIC = refreshInputConnection()
+    }
+
+    /** Called for every selection update from the editor, before it is compared with the expected one. */
+    fun onEditorReportedSelection(selStart: Int) {
+        mReportedSelStart = selStart
+    }
+
+    /**
+     * How many chars we deleted that the editor has not applied yet: it handles our edits later, so
+     * held delete can run ahead of it. 0 if unknown, e.g. before the editor reported a cursor.
+     */
+    fun unappliedDeletionCount(): Int {
+        if (mReportedSelStart < 0 || mExpectedSelStart < 0 || mExpectedSelStart != mExpectedSelEnd) return 0
+        return (mReportedSelStart - mExpectedSelStart).coerceAtLeast(0)
     }
 
     fun onFinishInput() {
@@ -138,6 +155,7 @@ class RichInputConnection(private val mParent: InputMethodService) : PrivateComm
         lastCursorAnchorInfo = null
         mNestLevel = 0
         mPendingInFlightDeletions = 0
+        mReportedSelStart = INVALID_CURSOR_POSITION
     }
 
     private fun checkConsistencyForDebug() {
@@ -949,6 +967,22 @@ class RichInputConnection(private val mParent: InputMethodService) : PrivateComm
         }
     }
 
+    /**
+     * Deletes the selection through the input connection, in order with [setSelection] (a delete key event is not).
+     * The cached text ends at the selection start, so it stays as it is.
+     */
+    fun deleteSelection() {
+        if (DEBUG_BATCH_NESTING) checkBatchEdit()
+        mExpectedSelEnd = mExpectedSelStart
+        mComposingText.setLength(0)
+        if (!isConnected()) return
+        try {
+            mIC?.commitText("", 1)
+        } catch (e: Exception) {
+            Log.w(TAG, "commitText threw in host app", e)
+        }
+    }
+
     fun sendKeyEvent(keyEvent: KeyEvent) {
         if (DEBUG_BATCH_NESTING) checkBatchEdit()
 
@@ -1367,9 +1401,11 @@ class RichInputConnection(private val mParent: InputMethodService) : PrivateComm
         return getTouchedWordRange(before, after, script, spacingAndPunctuations)
     }
 
+    /** @param readWebEditor ask a web editor for the text, as the cache is emptied there after each commit */
     fun isCursorTouchingWord(
         spacingAndPunctuations: SpacingAndPunctuations,
-        checkTextAfter: Boolean
+        checkTextAfter: Boolean,
+        readWebEditor: Boolean = false
     ): Boolean {
         if (checkTextAfter && isCursorFollowedByWordCharacter(spacingAndPunctuations)) {
             return true
@@ -1379,10 +1415,12 @@ class RichInputConnection(private val mParent: InputMethodService) : PrivateComm
             return true
         }
 
-        return endsWithWordCodepoint(
-            mCommittedTextBeforeComposingText.toString(),
-            spacingAndPunctuations
-        )
+        val textBeforeCursor = if (readWebEditor && InputTypeUtils.isWebEditor(mParent.currentInputEditorInfo)) {
+            getTextBeforeCursor(NUM_CHARS_TO_GET_BEFORE_CURSOR, 0) ?: ""
+        } else {
+            mCommittedTextBeforeComposingText
+        }
+        return endsWithWordCodepoint(textBeforeCursor.toString(), spacingAndPunctuations)
     }
 
     fun isCursorFollowedByWordCharacter(spacingAndPunctuations: SpacingAndPunctuations): Boolean {

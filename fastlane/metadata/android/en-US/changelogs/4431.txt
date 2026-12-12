@@ -2,3 +2,5 @@
 - New: hex key border width and color settings (Appearance).
 - Custom layouts with "hex" in the name render as hexagons.
 - The app can now download and install updates from this fork's releases.
+- Enter works in Termius (sent as a real Enter key press); option per app in App Profiles.
+- Based on upstream LeanType 4.4.3.

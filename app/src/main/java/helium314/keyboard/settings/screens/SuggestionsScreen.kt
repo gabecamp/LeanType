@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import android.provider.Settings as AndroidSettings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,7 +30,6 @@ import androidx.core.content.edit
 import helium314.keyboard.dictionarypack.DictionaryPackConstants
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.personalization.PersonalizationHelper
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
@@ -39,14 +37,14 @@ import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.prefs
-import helium314.keyboard.settings.fineTuneExpanded
-import helium314.keyboard.settings.SearchSettingsScreen
+import helium314.keyboard.settings.CategorizedSettingsScreen
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.Theme
-import helium314.keyboard.settings.dialogs.ConfirmationDialog
+import helium314.keyboard.settings.NextScreenIcon
+import helium314.keyboard.settings.SettingsDestination
+import helium314.keyboard.settings.dialogs.ThreeButtonAlertDialog
 import helium314.keyboard.settings.initPreview
-import helium314.keyboard.settings.preferences.ExpandablePreference
 import helium314.keyboard.settings.preferences.ListPreference
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.SliderPreference
@@ -67,9 +65,8 @@ fun SuggestionsScreen(
     val suggestionsVisible = Settings.readToolbarMode(prefs) in setOf(ToolbarMode.SUGGESTION_STRIP, ToolbarMode.EXPANDABLE)
     val suggestionsEnabled = suggestionsVisible && prefs.getBoolean(Settings.PREF_SHOW_SUGGESTIONS, Defaults.PREF_SHOW_SUGGESTIONS)
     val bigramPredictionsEnabled = prefs.getBoolean(Settings.PREF_BIGRAM_PREDICTIONS, Defaults.PREF_BIGRAM_PREDICTIONS)
-    val fineTunePredictionExpanded = fineTuneExpanded(prefs, Settings.PREF_EXPAND_FINE_TUNE_PREDICTION, Defaults.PREF_EXPAND_FINE_TUNE_PREDICTION)
 
-    val items = remember(suggestionsVisible, suggestionsEnabled, bigramPredictionsEnabled, fineTunePredictionExpanded, prefChanged.value) {
+    val items = remember(suggestionsVisible, suggestionsEnabled, bigramPredictionsEnabled, prefChanged.value) {
         listOf(
             // Suggestions strip
             R.string.settings_category_suggestions,
@@ -87,11 +84,10 @@ fun SuggestionsScreen(
             Settings.PREF_BIGRAM_PREDICTIONS,
             if (bigramPredictionsEnabled) Settings.PREF_SUGGESTION_BALANCE else null,
             Settings.PREF_KEY_USE_PERSONALIZED_DICTS,
-            Settings.PREF_CLEAR_LEARNED_WORDS,
-            if (bigramPredictionsEnabled) Settings.PREF_EXPAND_FINE_TUNE_PREDICTION else null,
-            if (bigramPredictionsEnabled && fineTunePredictionExpanded) Settings.PREF_PRIORITIZE_PERSONAL_SUGGESTIONS else null,
-            if (bigramPredictionsEnabled && fineTunePredictionExpanded) Settings.PREF_NEXT_WORD_STRICT_NGRAM else null,
-            if (suggestionsEnabled && bigramPredictionsEnabled && fineTunePredictionExpanded) Settings.PREF_DISABLE_MULTI_WORD_SUGGESTIONS else null,
+            Settings.PREF_LEARNED_WORDS,
+            if (bigramPredictionsEnabled) Settings.PREF_PRIORITIZE_PERSONAL_SUGGESTIONS else null,
+            if (bigramPredictionsEnabled) Settings.PREF_NEXT_WORD_STRICT_NGRAM else null,
+            if (suggestionsEnabled && bigramPredictionsEnabled) Settings.PREF_DISABLE_MULTI_WORD_SUGGESTIONS else null,
 
             // Smart suggestions & tools
             R.string.settings_category_smart_suggestions,
@@ -106,7 +102,7 @@ fun SuggestionsScreen(
         )
     }
 
-    SearchSettingsScreen(
+    CategorizedSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_suggestions),
         settings = items
@@ -161,37 +157,27 @@ fun createSuggestionsSettings(context: Context) = listOf(
             }
         )
         if (showConfirmDialog) {
-            val prefs = LocalContext.current.prefs()
-            ConfirmationDialog(
+            val ctx = LocalContext.current
+            // the learned words are kept, so show where they can be deleted
+            ThreeButtonAlertDialog(
+                title = { Text(stringResource(R.string.learned_words)) },
+                content = { Text(stringResource(R.string.learned_words_summary)) },
                 onDismissRequest = { showConfirmDialog = false },
                 onConfirmed = {
-                    prefs.edit { putBoolean(setting.key, false) }
+                    ctx.prefs().edit { putBoolean(setting.key, false) }
+                    SettingsDestination.navigateTo(SettingsDestination.LearnedWords)
                 },
-                content = { Text(stringResource(R.string.disable_personalized_dicts_message)) }
+                cancelButtonText = stringResource(android.R.string.cancel)
             )
         }
     },
-    Setting(context, Settings.PREF_CLEAR_LEARNED_WORDS,
-        R.string.clear_learned_words_title, R.string.clear_learned_words_summary
-    ) { setting ->
-        var showConfirmDialog by rememberSaveable { mutableStateOf(false) }
-        val ctx = LocalContext.current
+    Setting(context, Settings.PREF_LEARNED_WORDS, R.string.learned_words, R.string.learned_words_summary) { setting ->
         Preference(
             name = setting.title,
             description = setting.description,
-            icon = R.drawable.ic_clear_all,
-            onClick = { showConfirmDialog = true }
+            onClick = { SettingsDestination.navigateTo(SettingsDestination.LearnedWords) },
+            value = { NextScreenIcon() }
         )
-        if (showConfirmDialog) {
-            ConfirmationDialog(
-                onDismissRequest = { showConfirmDialog = false },
-                onConfirmed = {
-                    PersonalizationHelper.clearUserHistory(ctx)
-                    Toast.makeText(ctx, ctx.getString(R.string.clear_learned_words_success), Toast.LENGTH_SHORT).show()
-                },
-                content = { Text(stringResource(R.string.clear_learned_words_confirmation)) }
-            )
-        }
     },
     Setting(context, Settings.PREF_BIGRAM_PREDICTIONS,
         R.string.bigram_prediction, R.string.bigram_prediction_summary
@@ -226,11 +212,6 @@ fun createSuggestionsSettings(context: Context) = listOf(
                 }
             }
         )
-    },
-    Setting(context, Settings.PREF_EXPAND_FINE_TUNE_PREDICTION,
-        R.string.fine_tune_prediction_title, R.string.fine_tune_prediction_summary
-    ) {
-        ExpandablePreference(it, Defaults.PREF_EXPAND_FINE_TUNE_PREDICTION)
     },
     Setting(context, Settings.PREF_NEXT_WORD_STRICT_NGRAM,
         R.string.next_word_strict_ngram, R.string.next_word_strict_ngram_summary

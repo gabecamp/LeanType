@@ -117,9 +117,6 @@
     <string name="settings_no_limit">အကန့်သတ်မဲ့</string>
     <string name="use_apps_dict">ဖုန်းထဲရှိ အပလီကေးရှင်းအမည်များကို ရှာဖွေမည်</string>
     <string name="use_apps_dict_summary">ဖုန်းထဲရှိ အပလီကေးရှင်းအမည်များကို အကြံပြုချက်နှင့် သတ်ပုံပြင်ဆင်ချက်များအတွက် အသုံးပြုမည်</string>
-    <string name="disable_personalized_dicts_message">သတိ - ဤခလုတ်ကိုပိတ်ပါက အဘိဓာန်တွင်းထည့်သွင်းထားသော စကားလုံးအားလုံးကို ပယ်ဖျက်လိမ့်မည်</string>
-    <string name="add_to_personal_dictionary">ကိုယ်ပိုင်အဘိဓာန်ထဲသို့ ဝေါဟာရများထည့်မည်</string>
-    <string name="add_to_personal_dictionary_summary">ဝေါဟာရအသစ်များကို ကိုယ်ပိုင်အဘိဓာန်တွင် ထည့်သွင်းမှတ်တမ်းတင်မည်</string>
     <string name="prefs_always_show_suggestions">အကြံပြုချက်များကို အမြဲတမ်းပြပါ</string>
     <string name="prefs_always_show_suggestions_summary">အကြံပြုချက်များကိုပိတ်ထားရန် ဖုန်းထဲရှိ အခြားအပလီကေးရှင်းများ၏ တောင်းဆိုချက်များကို မသိကျိုးကျွန်ပြုပါ (ချွတ်ယွင်းမှုများပေါ်ပေါက်လာနိုင်သည်)</string>
     <string name="prefs_always_show_suggestions_except_web_text">ဝက်ဘ်စာမျက်နှာများပေါ်ရှိ ပုံစံဖြည့်သွင်းသည့်နေရာများတွင် အကြုံပြုချက်များကို အမြဲမပြပါနှင့်</string>
@@ -144,7 +141,7 @@
     <string name="gesture_trail_fadeout_duration">စွတ်ကြောင်းပျောက်ရန် ကြာချိန်</string>
     <string name="enable_clipboard_history">ယာယီစာထိန်းမှတ်တမ်းကိုအသုံးပြုမည်</string>
     <string name="enable_clipboard_history_summary">ဤခလုပ်ကိုပိတ်ထားပါက လက်ကွက်ပေါ်ရှိ ယာယီစာထိန်းခလုပ်ကိုနှိပ်လျှင် မိမိရေးနေသော စာကြောင်းထံ ယင်းစနစ်တွင် လက်ရှိမှတ်သားထားသောအကြောင်းအရာကို ထည့်သွင်းလိမ့်မည်</string>
-    <string name="clipboard_history_retention_time">ယာယီစာထိန်းစနစ်၌ မှတ်တမ်းသိုလှောင်မှု ရှည်ကြာချိန်</string>
+    <string name="clipboard_history_retention">ယာယီစာထိန်းစနစ်၌ မှတ်တမ်းသိုလှောင်မှု</string>
     <string name="clipboard_history_pinned_first">အထူးမှတ်သားထားသော အကြောင်းအရာများကို ထိပ်ဆုံးတွင်ပြရန်</string>
     <string name="delete_swipe">ပွတ်ဆွဲ၍ ဖျက်ရန်</string>
     <string name="delete_swipe_summary">နောက်ကြောင်းပြန်ခလုပ်ကိုဖိ၍ ဘယ်ဘက်သို့ပွတ်ဆွဲခြင်းဖြင့် ရိုက်နှိပ်ထားပြီးသော စာများအားလုံးကို သိမ်းကျုံးဖျက်ပါ</string>
@@ -174,11 +171,8 @@
     <string name="secondary_locale">ဘာသာစကားမျိုးစုံ စာရိုက်ခြင်း</string>
     <string name="locales_with_dict">အဘိဓာန်ပါဝင်သော ဘာသာစကားများ</string>
     <string name="load_gesture_library">ပြင်ပမှ ပွတ်ဆွဲစာရေးခြင်း အထွေထွေစနစ်ကို ထည့်သွင်းခြင်း</string>
-    <string name="load_gesture_library_summary">ပြင်ပမှ ပွတ်ဆွဲစာရေးခြင်း သီးသန့်စနစ်ကို ထည့်သွင်းပါ</string>
     <string name="load_gesture_library_message">သင်က ဤအထွေထွေစနစ်ကို \'%s\' အတွက် လိုအပ်ပါသည်။ ကိုက်ညီမှုမရှိသောအထွေထွေစနစ်များကြောင့် ပွတ်ဆွဲစာရေးနေစဉ် ချွတ်ယွင်းမှုများ ပေါ်ပေါက်နိုင်သည်။\n\nသတိ - ပြင်ပမှ အထွေထွေစနစ်များထည့်သွင်းခြင်းသည် လုံခြုံရေးအန္တရာယ်ရှိနိုင်သည်။ ထို့ကြောင့် သင်ယုံကြည်သည့် ရင်းမြစ်ထောက်ပံ့သူထံမှ အထွေထွေစနစ်ကိုသာ ထည့်သွင်းအသုံးပြုရန် တိုက်တွန်းသည်။</string>
     <string name="checksum_mismatch_message">ဤထွေထွေစနစ်၏ အမျိုးအမည်ကို မစစ်ဆေးနိုင်ပါ။ ထိုဖိုင်ကို ယုံကြည်ရသောရင်းမြစ်ထောက်ပံ့သူထံမှ \'%s\' အတွက် အသုံးပြုရန် သင်ရယူခဲ့သည်မှာ သေချာပါသလား?</string>
-    <string name="load_gesture_library_button_load">အထွေထွေစနစ်ကို ထည့်သွင်းမည်</string>
-    <string name="load_gesture_library_button_delete">အထွေထွေစနစ်ကို ပယ်ဖျက်မည်</string>
     <string name="autospace_after_punctuation">ပုဒ်ဖြတ်ပုဒ်ရပ်ပြီးနောက် အလိုအလျောက်စာလုံးခြား တစ်နေရာစာထည့်သွင်းမည်</string>
     <string name="autospace_after_punctuation_summary">ဝေါဟာရအသစ်ရိုက်နှိပ်ပြီး ပုဒ်ဖြတ်ပုဒ်ရပ်ချပြီးနောက် အလိုအလျောက်စာလုံးခြားထည့်သွင်းမည်</string>
     <string name="autospace_after_suggestion">အကြံပြုချက်ကိုရွေးချယ်ပြီးနောက် အလိုအလျောက်စာလုံးခြားထည့်မည်</string>
