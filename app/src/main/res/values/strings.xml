@@ -1867,6 +1867,8 @@ New dictionary:
     <string name="app_quirks_badge_symbol_composing">Symbol Composing</string>
     <string name="app_quirks_badge_no_auto_space">No Auto-Space</string>
     <string name="app_quirks_allow_type_null">Allow on Non-Editable Fields</string>
+    <string name="app_quirks_enter_as_key">Enter as key press</string>
+    <string name="app_quirks_enter_as_key_summary">Send Enter as a real Enter key press, not as an editor action or a new line. For terminal apps where Enter does nothing</string>
     <string name="app_quirks_allow_type_null_summary">Keep keyboard available even when the app specifies no editable text field (InputType.TYPE_NULL)</string>
     <string name="app_quirks_badge_allow_type_null">TYPE_NULL</string>
     <string name="app_quirks_autocorrect_title">Auto-Correction</string>

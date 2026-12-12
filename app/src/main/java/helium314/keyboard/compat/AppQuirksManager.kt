@@ -57,6 +57,13 @@ object AppQuirksManager {
                 forceWebEditor = true,
                 allowTypeNullKeyboard = true
             )
+            // Termius' terminal ignores the editor action (send/go/done) and does not act on a committed "\n",
+            // it only reacts to a real Enter key press.
+            packageName == "com.server.auditor.ssh.client" || packageName.startsWith("com.server.auditor.ssh.client.") -> AppQuirk(
+                packageName = packageName,
+                enterAsKeyEvent = true,
+                allowTypeNullKeyboard = true
+            )
             else -> null
         }
     }
@@ -196,6 +203,14 @@ object AppQuirksManager {
     fun isAlwaysShowSuggestions(packageName: String?): Boolean {
         if (packageName == null) return false
         return getEffectiveQuirk(packageName)?.alwaysShowSuggestions == true
+    }
+
+    /**
+     * Returns whether Enter is sent as an Enter key press instead of an editor action or a committed newline.
+     */
+    fun isEnterAsKeyEventApp(packageName: String?): Boolean {
+        if (packageName == null) return false
+        return getEffectiveQuirk(packageName)?.enterAsKeyEvent == true
     }
 
     /**

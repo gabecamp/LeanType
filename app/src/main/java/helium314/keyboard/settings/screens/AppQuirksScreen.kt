@@ -425,6 +425,7 @@ private fun AppQuirkDialog(
     var allowSymbolComposing by remember { mutableStateOf(initialEffective.allowSymbolComposing) }
     var disableAutoSpace by remember { mutableStateOf(initialEffective.disableAutoSpace) }
     var allowTypeNullKeyboard by remember { mutableStateOf(initialEffective.allowTypeNullKeyboard) }
+    var enterAsKeyEvent by remember { mutableStateOf(initialEffective.enterAsKeyEvent) }
     var autoCorrectionMode by remember { mutableStateOf(initialEffective.autoCorrectionMode) }
     var hideSuggestionStrip by remember { mutableStateOf(initialEffective.hideSuggestionStrip) }
     var alwaysShowSuggestions by remember { mutableStateOf(initialEffective.alwaysShowSuggestions) }
@@ -464,6 +465,7 @@ private fun AppQuirkDialog(
                 allowSymbolComposing = allowSymbolComposing,
                 disableAutoSpace = disableAutoSpace,
                 allowTypeNullKeyboard = allowTypeNullKeyboard,
+                enterAsKeyEvent = enterAsKeyEvent,
                 autoCorrectionMode = autoCorrectionMode,
                 hideSuggestionStrip = hideSuggestionStrip,
                 hideToolbar = hideToolbar,
@@ -589,6 +591,12 @@ private fun AppQuirkDialog(
                     summary = stringResource(R.string.app_quirks_allow_type_null_summary),
                     checked = allowTypeNullKeyboard,
                     onCheckedChange = { allowTypeNullKeyboard = it }
+                )
+                QuirkToggleRow(
+                    title = stringResource(R.string.app_quirks_enter_as_key),
+                    summary = stringResource(R.string.app_quirks_enter_as_key_summary),
+                    checked = enterAsKeyEvent,
+                    onCheckedChange = { enterAsKeyEvent = it }
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(

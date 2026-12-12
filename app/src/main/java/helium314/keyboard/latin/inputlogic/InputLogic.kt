@@ -1126,6 +1126,12 @@ class InputLogic(
                 return
             }
             val editorInfo = getCurrentInputEditorInfo()
+            if (AppQuirksManager.isEnterAsKeyEventApp(editorInfo.packageName)) {
+                // e.g. terminal apps: they react to the Enter key, not to an editor action or a committed newline
+                commitTyped(inputTransaction.settingsValues, LastComposedWord.NOT_A_SEPARATOR)
+                sendDownUpKeyEvent(KeyEvent.KEYCODE_ENTER)
+                return
+            }
             val imeOptionsActionId = InputTypeUtils.getImeOptionsActionIdFromEditorInfo(editorInfo)
             if (InputTypeUtils.IME_ACTION_CUSTOM_LABEL == imeOptionsActionId) {
                 performEditorAction(editorInfo.actionId, inputTransaction.settingsValues, handler)
