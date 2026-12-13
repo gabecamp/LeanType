@@ -2,6 +2,14 @@ name: Build debug APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Also attach the APKs to this existing pre-release (leave empty to skip)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -30,6 +38,13 @@ jobs:
         with:
           name: LeanType-debug
           path: app/build/outputs/apk/**/*.apk
+
+      - name: Attach APKs to the test pre-release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: gh release upload "$RELEASE_TAG" $(find app/build/outputs/apk -name '*.apk') --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Archive reports for failed job
         uses: actions/upload-artifact@v4
