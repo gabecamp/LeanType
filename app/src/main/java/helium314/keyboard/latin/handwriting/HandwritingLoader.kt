@@ -7,6 +7,7 @@ import dalvik.system.DexClassLoader
 import helium314.keyboard.compat.contentLengthLongCompat
 import helium314.keyboard.compat.locale
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.replaceFile
 import helium314.keyboard.latin.utils.prefs
 import java.io.File
 
@@ -110,7 +111,7 @@ object HandwritingLoader {
     }
 
     fun getTargetAbi(): String {
-        for (abi in android.os.Build.SUPPORTED_ABIS) {
+        for (abi in helium314.keyboard.latin.utils.processAbis()) {
             when (abi) {
                 "arm64-v8a" -> return "arm64-v8a"
                 "armeabi-v7a" -> return "armeabi-v7a"
@@ -155,7 +156,9 @@ object HandwritingLoader {
                 while ((status == java.net.HttpURLConnection.HTTP_MOVED_TEMP || status == java.net.HttpURLConnection.HTTP_MOVED_PERM || status == java.net.HttpURLConnection.HTTP_SEE_OTHER) && redirectCount < 5) {
                     val newUrl = redirectConn.getHeaderField("Location")
                     redirectConn.disconnect()
-                    val nextUrl = java.net.URL(newUrl)
+                    val nextUrl = java.net.URL(redirectConn.url, newUrl)
+                    // the downloaded code runs inside the keyboard, never fetch it unencrypted
+                    if (nextUrl.protocol != "https") throw java.io.IOException("Insecure redirect")
                     redirectConn = nextUrl.openConnection() as java.net.HttpURLConnection
                     redirectConn.setRequestProperty("User-Agent", "HeliboardL")
                     redirectConn.connect()
@@ -241,7 +244,8 @@ object HandwritingLoader {
         val apkModified = apkFile.lastModified()
         cachedClassLoader?.let { if (cachedApkModified == apkModified) return it }
         val nativeLibDir = getNativeLibDir(context, apkFile)
-        extractNativeLibs(apkFile, nativeLibDir)
+        helium314.keyboard.latin.utils.PluginTrust.require(context, apkFile)
+        helium314.keyboard.latin.utils.extractPluginLibs(context, apkFile, nativeLibDir)
         val nativeLoaderDex = getNativeLoaderDex(context)
         val dexPaths = "${apkFile.absolutePath}${File.pathSeparator}${nativeLoaderDex.absolutePath}"
         val classLoader = PluginClassLoader(
@@ -274,6 +278,10 @@ object HandwritingLoader {
             Log.e("HandwritingLoader", "Failed to log plugin info", e)
         }
 
+        return loadRecognizerInternal(context, apkFile)
+    }
+
+    private fun loadRecognizerInternal(context: Context, apkFile: File): HandwritingRecognizer? {
         try {
             ensureWorkManagerInitialized(context)
             val classLoader = getOrCreateClassLoader(context, apkFile)
@@ -289,42 +297,6 @@ object HandwritingLoader {
             Log.e("HandwritingLoader", "Failed to link handwriting plugin (ML Kit incompatible on this OS)", e)
         }
         return null
-    }
-
-    private fun extractNativeLibs(apkFile: File, outputDir: File) {
-        if (!outputDir.exists()) outputDir.mkdirs()
-        try {
-            java.util.zip.ZipFile(apkFile).use { zip ->
-                val abis = android.os.Build.SUPPORTED_ABIS
-                var targetAbi: String? = null
-                for (abi in abis) {
-                    if (zip.entries().asSequence().any { it.name.startsWith("lib/$abi/") && it.name.endsWith(".so") }) {
-                        targetAbi = abi
-                        break
-                    }
-                }
-                if (targetAbi != null) {
-                    val prefix = "lib/$targetAbi/"
-                    for (entry in zip.entries().asSequence()) {
-                        if (entry.name.startsWith(prefix) && entry.name.endsWith(".so")) {
-                            val fileName = entry.name.substring(prefix.length)
-                            val outFile = File(outputDir, fileName)
-                            if (!outFile.exists() || outFile.length() != entry.size) {
-                                zip.getInputStream(entry).use { input ->
-                                    outFile.outputStream().use { output ->
-                                        input.copyTo(output)
-                                    }
-                                }
-                                outFile.setReadable(true, false)
-                                outFile.setExecutable(true, false)
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (e: Throwable) {
-            Log.e("HandwritingLoader", "Failed to extract native libraries", e)
-        }
     }
 
     private fun ensureWorkManagerInitialized(context: Context) {
@@ -358,55 +330,34 @@ object HandwritingLoader {
 
 
     fun importPlugin(context: Context, uri: Uri): Boolean {
-        try {
+        return try {
             try {
                 context.codeCacheDir.deleteRecursively()
             } catch (_: Exception) {}
 
-            val apkFile = File(context.filesDir, PLUGIN_FILENAME)
-            if (apkFile.exists()) {
-                apkFile.delete()
+            val targetFile = File(context.filesDir, PLUGIN_FILENAME)
+            val success = replaceFile(targetFile, write = {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    it.outputStream().use { output -> input.copyTo(output) }
+                } ?: error("the file can't be opened")
+            }) {
+                targetFile.setReadOnly()
+                activeRecognizer = null
+                cachedClassLoader = null
+                ensureWorkManagerInitialized(context)
+                loadRecognizerInternal(context, targetFile) != null
             }
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                apkFile.outputStream().use { output ->
-                    input.copyTo(output)
-                }
+            if (!success) {
+                // of the rejected file
+                activeRecognizer = null
+                cachedClassLoader = null
             }
-            apkFile.setReadOnly()
-
-            // Verify the plugin loads successfully
-            ensureWorkManagerInitialized(context)
-            val classLoader = getOrCreateClassLoader(context, apkFile)
-            val clazz = classLoader.loadClass(PLUGIN_CLASS_NAME)
-            val recognizer = clazz.getDeclaredConstructor().newInstance() as HandwritingRecognizer
-            val pluginContext = PluginContext(context.applicationContext, apkFile.absolutePath)
-            recognizer.init(pluginContext)
-            
-            context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, true).apply()
-            activeRecognizer = recognizer
-            return true
+            context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, targetFile.exists()).apply()
+            success
         } catch (e: Throwable) {
             Log.e("HandwritingLoader", "Failed to import plugin APK", e)
-            // Cleanup on failure
-            try {
-                File(context.filesDir, PLUGIN_FILENAME).delete()
-            } catch (_: Exception) {}
-            try {
-                context.codeCacheDir.deleteRecursively()
-            } catch (_: Exception) {}
-            try {
-                val baseDir = File(context.filesDir, "plugin_libs")
-                baseDir.listFiles()?.forEach { f ->
-                    if (f.isDirectory && (f.name.startsWith("handwriting_") || f.name == "handwriting")) {
-                        f.deleteRecursively()
-                    }
-                }
-            } catch (_: Exception) {}
-            context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, false).apply()
-            activeRecognizer = null
-            cachedClassLoader = null
+            false
         }
-        return false
     }
 
     fun removePlugin(context: Context) {

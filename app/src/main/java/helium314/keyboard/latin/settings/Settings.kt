@@ -20,6 +20,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.os.Build
+import androidx.core.content.edit
 import android.view.ContextThemeWrapper
 import android.view.inputmethod.EditorInfo
 import androidx.annotation.StringRes
@@ -114,7 +115,10 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
             Log.i(TAG, "loadSettings")
             helium314.keyboard.latin.style.UnicodeStyleEngine.setCustomStyles(prefs.getString(PREF_CUSTOM_TEXT_STYLES, Defaults.PREF_CUSTOM_TEXT_STYLES) ?: "")
             val actualLocale = locale ?: context.resources.configuration.locale()
-            mSettingsValues = runInLocale(appContext, actualLocale) { ctx ->
+            // application context to not keep the caller alive, but with the caller's configuration:
+            // the application's own one can lag behind while the screen rotates
+            val configContext = appContext.createConfigurationContext(Configuration(context.resources.configuration))
+            mSettingsValues = runInLocale(configContext, actualLocale) { ctx ->
                 SettingsValues(ctx, prefs, ctx.resources, inputAttributes, currentKeyboardScript)
             }
         } finally {
@@ -188,15 +192,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
     fun writeSplitKeyboardEnabled(enabled: Boolean, isLandscape: Boolean) {
         val settingsValues = mSettingsValues ?: return
         val prefs = mPrefs ?: return
-        val basePref = if (isLandscape) PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE else PREF_ENABLE_SPLIT_KEYBOARD
-        val profilePref = getProfileAwarePrefKey(basePref, settingsValues.mScreenProfile)
-        val editor = prefs.edit()
-            .putBoolean(profilePref, enabled)
-            .putBoolean(basePref, enabled)
-        if (settingsValues.mScreenProfile.isLarge() && !isLandscape) {
-            editor.putBoolean(PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED, enabled)
-        }
-        editor.apply()
+        saveSplitKeyboardEnabled(prefs, enabled, isLandscape, settingsValues.mScreenProfile)
     }
 
     fun readShowToolbarOnly(): Boolean {
@@ -347,24 +343,12 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val AUTO_CORRECT_LEVEL_BALANCED = 2
         const val AUTO_CORRECT_LEVEL_AGGRESSIVE = 3
         const val AUTO_CORRECT_LEVEL_VERY_AGGRESSIVE = 4
-        const val PREF_EXPAND_FINE_TUNE_AUTOCORRECT = "expand_fine_tune_autocorrect"
-        const val PREF_EXPAND_FINE_TUNE_PREDICTION = "expand_fine_tune_prediction"
-        const val PREF_EXPAND_FINE_TUNE_THEME = "expand_fine_tune_theme"
-        const val PREF_EXPAND_FINE_TUNE_KEY_PREVIEWS = "expand_fine_tune_key_previews"
-        const val PREF_EXPAND_FINE_TUNE_KEYBOARD_LAYOUT = "expand_fine_tune_keyboard_layout"
-        const val PREF_EXPAND_FINE_TUNE_FOLDABLE = "expand_fine_tune_foldable"
-        const val PREF_EXPAND_FINE_TUNE_HAPTICS = "expand_fine_tune_haptics"
-        const val PREF_EXPAND_FINE_TUNE_ADDITIONAL_KEYS = "expand_fine_tune_additional_keys"
-        const val PREF_EXPAND_FINE_TUNE_CLIPBOARD = "expand_fine_tune_clipboard"
-        const val PREF_EXPAND_FINE_TUNE_TOOLBAR = "expand_fine_tune_toolbar"
-        const val PREF_EXPAND_FINE_TUNE_GESTURE = "expand_fine_tune_gesture"
-        const val PREF_EXPAND_FINE_TUNE_SWIPES = "expand_fine_tune_swipes"
-        const val PREF_EXPAND_FINE_TUNE_ADVANCED = "expand_fine_tune_advanced"
         const val PREF_AUTO_CORRECT_TRIGGER = "auto_correction_trigger"
         const val PREF_MORE_AUTO_CORRECTION = "more_auto_correction"
         const val PREF_AUTO_CORRECT_THRESHOLD = "auto_correct_threshold"
         const val PREF_AUTOCORRECT_SHORTCUTS = "autocorrect_shortcuts"
         const val PREF_BACKSPACE_REVERTS_AUTOCORRECT = "backspace_reverts_autocorrect"
+        const val PREF_AUTO_CORRECT_WORDS_WITH_NUMBERS = "auto_correct_words_with_numbers"
         const val PREF_AUTO_CORRECT_INDICATOR_UNDERLINE = "auto_correct_indicator_underline"
         const val PREF_BACKSPACE_REPEAT_DELETES_WORDS = "backspace_repeat_deletes_words"
         const val PREF_ADAPTIVE_TOUCH = "adaptive_touch"
@@ -374,7 +358,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_ALWAYS_SHOW_SUGGESTIONS = "always_show_suggestions"
         const val PREF_ALWAYS_SHOW_SUGGESTIONS_EXCEPT_WEB_TEXT = "always_show_suggestions_except_web_text"
         const val PREF_KEY_USE_PERSONALIZED_DICTS = "use_personalized_dicts"
-        const val PREF_CLEAR_LEARNED_WORDS = "pref_clear_learned_words"
+        const val PREF_LEARNED_WORDS = "pref_learned_words"
         const val PREF_KEY_USE_DOUBLE_SPACE_PERIOD = "use_double_space_period"
         const val PREF_BLOCK_POTENTIALLY_OFFENSIVE = "block_potentially_offensive"
         const val PREF_SHOW_LANGUAGE_SWITCH_KEY = "show_language_switch_key"
@@ -386,6 +370,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_SHOW_ONLY_TOOLBAR_WITH_HARDWARE_KEYBOARD = "only_toolbar_with_hw_keyboard"
         const val PREF_PHYSICAL_KEYBOARD_SUGGESTION_SHORTCUTS = "pref_physical_keyboard_suggestion_shortcuts"
         const val PREF_PHYSICAL_KEYBOARD_LAYOUT = "pref_physical_keyboard_layout"
+        const val PREF_PHYSICAL_KEY_LONG_PRESS_POPUP = "pref_physical_key_long_press_popup"
         const val PREF_ADDITIONAL_SUBTYPES = "additional_subtypes"
 
         const val PREF_ENABLE_SPELL_CHECKER_SERVICE = "enable_spell_checker_service"
@@ -424,6 +409,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_SPACE_VERTICAL_SWIPE = "vertical_space_swipe"
         const val PREF_SPACE_VERTICAL_DOWN_SWIPE = "vertical_down_space_swipe"
         const val PREF_VERTICAL_SWIPE_THRESHOLD = "vertical_swipe_threshold"
+        const val PREF_CURSOR_SWIPE_STEP = "cursor_swipe_step"
         const val PREF_DELETE_SWIPE = "delete_swipe"
         const val PREF_DELETE_SWIPE_WORD_BY_WORD = "delete_swipe_word_by_word"
         const val PREF_FULL_KEYBOARD_SWIPE = "full_keyboard_swipe"
@@ -507,7 +493,9 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_POPUP_KEYS_VERTICAL_OFFSET_PERCENT = "popup_keys_vertical_offset_percent"
         const val PREF_ANIMATION_SPEED_SCALE = "pref_animation_speed_scale"
 
+        /** legacy switch, replaced by [PREF_SPACE_LONG_PRESS] and only read when that is not set, see [readSpaceLongPress] */
         const val PREF_SPACE_TO_CHANGE_LANG = "prefs_long_press_keyboard_to_change_lang"
+        const val PREF_SPACE_LONG_PRESS = "space_long_press"
         const val PREF_LANGUAGE_SWIPE_DISTANCE = "language_swipe_distance"
         const val PREF_TOUCHPAD_SENSITIVITY = "touchpad_sensitivity"
         const val PREF_TOUCHPAD_FULLSCREEN = "touchpad_fullscreen"
@@ -539,6 +527,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_COMPRESS_SCREENSHOTS = "compress_screenshots"
         const val PREF_INLINE_MATH_CALCULATION = "pref_inline_calculator_suggestions"
         const val PREF_CLIPBOARD_HISTORY_RETENTION_TIME = "clipboard_history_retention_time"
+        const val PREF_CLIPBOARD_HISTORY_MAX_ENTRIES = "clipboard_history_max_entries"
         const val PREF_CLIPBOARD_HISTORY_PINNED_FIRST = "clipboard_history_pinned_first"
         const val PREF_CLIPBOARD_FOLD_PINNED = "clipboard_fold_pinned"
         const val PREF_CLIPBOARD_FONT_SCALE = "clipboard_font_scale"
@@ -548,6 +537,8 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_ADD_TO_PERSONAL_DICT_THRESHOLD = "add_to_personal_dict_threshold"
         const val PREF_USER_DICT_SORT_ORDER = "user_dict_sort_order"
         const val PREF_NAVBAR_COLOR = "navbar_color"
+        /** set while the navigation bar color is off only because a wallpaper was set */
+        const val PREF_NAVBAR_COLOR_OFF_FOR_WALLPAPER = "navbar_color_off_for_wallpaper"
         const val PREF_NARROW_KEY_GAPS = "narrow_key_gaps"
         const val PREF_NARROW_KEY_GAPS_LEVEL = "narrow_key_gaps_level"
         const val PREF_ENABLED_SUBTYPES = "enabled_subtypes"
@@ -692,6 +683,12 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
             }
         }
 
+        /** what a long press on the space bar does: "input_method_picker", "switch_language" or "none" */
+        fun readSpaceLongPress(prefs: SharedPreferences): String =
+            prefs.getString(PREF_SPACE_LONG_PRESS, null)
+                ?: if (prefs.getBoolean(PREF_SPACE_TO_CHANGE_LANG, Defaults.PREF_SPACE_TO_CHANGE_LANG)) Defaults.PREF_SPACE_LONG_PRESS
+                else "none"
+
         fun readVerticalDownSpaceSwipe(prefs: SharedPreferences): Int {
             return when (prefs.getString(PREF_SPACE_VERTICAL_DOWN_SWIPE, Defaults.PREF_SPACE_VERTICAL_DOWN_SWIPE)) {
                 "move_cursor" -> KeyboardActionListener.SWIPE_MOVE_CURSOR
@@ -792,6 +789,35 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
             }
             return getProfileAwareBoolean(prefs, basePref, profile, defaultValue)
         }
+
+        /** Used by the toolbar key and the settings switches, so they can't override each other. */
+        fun saveSplitKeyboardEnabled(prefs: SharedPreferences, enabled: Boolean, isLandscape: Boolean,
+                profile: helium314.keyboard.latin.utils.ScreenProfile) {
+            val basePref = if (isLandscape) PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE else PREF_ENABLE_SPLIT_KEYBOARD
+            val editor = prefs.edit().putBoolean(getProfileAwarePrefKey(basePref, profile), enabled)
+            if (!profile.isLarge()) {
+                editor.putBoolean(basePref, enabled)
+            } else if (!isLandscape) {
+                // no base key here: the folded screen of a foldable falls back to it
+                editor.putBoolean(PREF_ENABLE_SPLIT_KEYBOARD_UNFOLDED, enabled)
+            }
+            editor.apply()
+        }
+
+        /** Saves the portrait split switch for large screens, without changing the landscape state. */
+        fun pinLargeLandscapeSplit(prefs: SharedPreferences) {
+            val large = helium314.keyboard.latin.utils.ScreenProfile.LARGE
+            val landscapeKey = getProfileAwarePrefKey(PREF_ENABLE_SPLIT_KEYBOARD_LANDSCAPE, large)
+            if (!prefs.contains(landscapeKey))
+                prefs.edit().putBoolean(landscapeKey, readSplitKeyboardEnabled(prefs, true, large)).apply()
+        }
+
+        /** What tablets use while they have no own split distance: older versions saved it in the regular keys. */
+        fun readRegularSplitSpacerScales(prefs: SharedPreferences): Array<Float> =
+            Array(Defaults.PREF_SPLIT_SPACER_SCALE.size) {
+                prefs.getFloat(createPrefKeyForBooleanSettings(PREF_SPLIT_SPACER_SCALE_PREFIX, it, 1),
+                    Defaults.PREF_SPLIT_SPACER_SCALE[it])
+            }
 
         fun readSplitSpacerScale(prefs: SharedPreferences, landscape: Boolean): Float {
             return readSplitSpacerScale(prefs, landscape, helium314.keyboard.latin.utils.ScreenProfile.COMPACT)
@@ -949,6 +975,29 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
                     File(dir, "custom_background_image_night").isFile ||
                     File(dir, "custom_background_image_landscape").isFile ||
                     File(dir, "custom_background_image_landscape_night").isFile
+        }
+
+        /**
+         * From Android 15 the keyboard extends behind the navigation bar, and coloring the bar covers the wallpaper.
+         * So setting a wallpaper switches the color off, the user can switch it on again. Removing the last
+         * wallpaper restores it, unless the user changed the setting in the meantime.
+         */
+        fun adjustNavBarColorForWallpaper(context: Context, wallpaperWasSet: Boolean) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+            val prefs = context.prefs()
+            if (wallpaperWasSet) {
+                if (prefs.getBoolean(PREF_NAVBAR_COLOR, Defaults.PREF_NAVBAR_COLOR))
+                    prefs.edit {
+                        putBoolean(PREF_NAVBAR_COLOR, false)
+                        putBoolean(PREF_NAVBAR_COLOR_OFF_FOR_WALLPAPER, true)
+                    }
+            } else if (prefs.getBoolean(PREF_NAVBAR_COLOR_OFF_FOR_WALLPAPER, false) && !hasCustomBackgroundImage(context)
+                && !prefs.getBoolean(PREF_USE_SYSTEM_WALLPAPER, Defaults.PREF_USE_SYSTEM_WALLPAPER)) {
+                prefs.edit {
+                    putBoolean(PREF_NAVBAR_COLOR, true)
+                    remove(PREF_NAVBAR_COLOR_OFF_FOR_WALLPAPER)
+                }
+            }
         }
 
         fun clearCachedBackgroundImages(context: Context? = null) {

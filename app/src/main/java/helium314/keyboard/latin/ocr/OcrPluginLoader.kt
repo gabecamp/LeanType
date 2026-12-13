@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import dalvik.system.DexClassLoader
 import helium314.keyboard.compat.contentLengthLongCompat
+import helium314.keyboard.latin.utils.replaceFile
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
 import java.io.File
@@ -46,7 +47,7 @@ object OcrPluginLoader {
     }
 
     fun getTargetAbi(): String {
-        for (abi in android.os.Build.SUPPORTED_ABIS) {
+        for (abi in helium314.keyboard.latin.utils.processAbis()) {
             when (abi) {
                 "arm64-v8a" -> return "arm64-v8a"
                 "armeabi-v7a" -> return "armeabi-v7a"
@@ -91,7 +92,9 @@ object OcrPluginLoader {
                 while ((status == java.net.HttpURLConnection.HTTP_MOVED_TEMP || status == java.net.HttpURLConnection.HTTP_MOVED_PERM || status == java.net.HttpURLConnection.HTTP_SEE_OTHER) && redirectCount < 5) {
                     val newUrl = redirectConn.getHeaderField("Location")
                     redirectConn.disconnect()
-                    val nextUrl = java.net.URL(newUrl)
+                    val nextUrl = java.net.URL(redirectConn.url, newUrl)
+                    // the downloaded code runs inside the keyboard, never fetch it unencrypted
+                    if (nextUrl.protocol != "https") throw java.io.IOException("Insecure redirect")
                     redirectConn = nextUrl.openConnection() as java.net.HttpURLConnection
                     redirectConn.setRequestProperty("User-Agent", "HeliboardL")
                     redirectConn.connect()
@@ -130,42 +133,6 @@ object OcrPluginLoader {
             }
         }
         return targetDir
-    }
-
-    private fun extractNativeLibs(apkFile: File, outputDir: File) {
-        if (!outputDir.exists()) outputDir.mkdirs()
-        try {
-            java.util.zip.ZipFile(apkFile).use { zip ->
-                val abis = android.os.Build.SUPPORTED_ABIS
-                var targetAbi: String? = null
-                for (abi in abis) {
-                    if (zip.entries().asSequence().any { it.name.startsWith("lib/$abi/") && it.name.endsWith(".so") }) {
-                        targetAbi = abi
-                        break
-                    }
-                }
-                if (targetAbi != null) {
-                    val prefix = "lib/$targetAbi/"
-                    for (entry in zip.entries().asSequence()) {
-                        if (entry.name.startsWith(prefix) && entry.name.endsWith(".so")) {
-                            val fileName = entry.name.substring(prefix.length)
-                            val outFile = File(outputDir, fileName)
-                            if (!outFile.exists() || outFile.length() != entry.size) {
-                                zip.getInputStream(entry).use { input ->
-                                    outFile.outputStream().use { output ->
-                                        input.copyTo(output)
-                                    }
-                                }
-                                outFile.setReadable(true, false)
-                                outFile.setExecutable(true, false)
-                            }
-                        }
-                    }
-                }
-            }
-        } catch (e: Throwable) {
-            Log.e(TAG, "Failed to extract native libraries", e)
-        }
     }
 
     private fun ensureWorkManagerInitialized(context: Context) {
@@ -207,7 +174,8 @@ object OcrPluginLoader {
             ensureWorkManagerInitialized(context)
             val apkLastModified = apkFile.lastModified()
             val nativeLibDir = getNativeLibDir(context, apkFile)
-            extractNativeLibs(apkFile, nativeLibDir)
+            helium314.keyboard.latin.utils.PluginTrust.require(context, apkFile)
+            helium314.keyboard.latin.utils.extractPluginLibs(context, apkFile, nativeLibDir)
 
             val cachedLoader = cachedClassLoader
             val classLoader = if (cachedLoader != null && cachedApkModified == apkLastModified) {
@@ -279,25 +247,26 @@ object OcrPluginLoader {
             } catch (_: Exception) {}
 
             val targetFile = File(context.filesDir, PLUGIN_FILENAME)
-            if (targetFile.exists()) targetFile.delete()
+            val success = replaceFile(targetFile, write = {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    java.io.FileOutputStream(it).use { output ->
+                        input.copyTo(output)
+                    }
+                } ?: error("the file can't be opened")
+            }) {
+                targetFile.setReadOnly()
+                invalidateClassLoader()
 
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                java.io.FileOutputStream(targetFile).use { output ->
-                    input.copyTo(output)
-                }
-            } ?: return false
-
-            targetFile.setReadOnly()
-            invalidateClassLoader()
-
-            val recognizer = loadRecognizerInternal(context, targetFile)
-            val success = recognizer != null
+                val recognizer = loadRecognizerInternal(context, targetFile)
+                val accepted = recognizer != null
+                accepted
+            }
             if (success) {
                 context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, true).apply()
                 Log.i(TAG, "OCR plugin imported and verified successfully")
             } else {
-                targetFile.delete()
-                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, false).apply()
+                invalidateClassLoader() // of the rejected file
+                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, targetFile.exists()).apply()
                 Log.w(TAG, "OCR plugin verification failed")
             }
             success
@@ -314,22 +283,24 @@ object OcrPluginLoader {
             } catch (_: Exception) {}
 
             val targetFile = File(context.filesDir, PLUGIN_FILENAME)
-            if (targetFile.exists()) targetFile.delete()
+            val success = replaceFile(targetFile, write = {
+                tempFile.copyTo(it, overwrite = true)
+                tempFile.delete()
+            }) {
+                targetFile.setReadOnly()
 
-            tempFile.copyTo(targetFile, overwrite = true)
-            tempFile.delete()
-            targetFile.setReadOnly()
+                invalidateClassLoader()
 
-            invalidateClassLoader()
-
-            val recognizer = loadRecognizerInternal(context, targetFile)
-            val success = recognizer != null
+                val recognizer = loadRecognizerInternal(context, targetFile)
+                val accepted = recognizer != null
+                accepted
+            }
             if (success) {
                 context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, true).apply()
                 Log.i(TAG, "OCR plugin imported from temp file successfully")
             } else {
-                targetFile.delete()
-                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, false).apply()
+                invalidateClassLoader() // of the rejected file
+                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, targetFile.exists()).apply()
                 Log.w(TAG, "OCR plugin temp file verification failed")
             }
             success

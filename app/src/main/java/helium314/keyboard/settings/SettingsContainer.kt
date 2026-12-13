@@ -14,6 +14,13 @@ import helium314.keyboard.settings.screens.createAIIntegrationSettings
 import helium314.keyboard.settings.screens.createAdvancedScreenSettings
 import helium314.keyboard.settings.screens.createTranslationSettings
 import helium314.keyboard.settings.screens.createAppearanceSettings
+import helium314.keyboard.settings.screens.createThemeSettings
+import helium314.keyboard.settings.screens.createKeyBorderSettings
+import helium314.keyboard.settings.screens.createSizeLayoutSettings
+import helium314.keyboard.settings.screens.createEmojiSettings
+import helium314.keyboard.settings.screens.createFoldableSettings
+import helium314.keyboard.settings.screens.createKeyAppearanceSettings
+import helium314.keyboard.settings.screens.createKeyPopupSettings
 import helium314.keyboard.settings.screens.createBackgroundServicesSettings
 import helium314.keyboard.settings.screens.createCorrectionSettings
 import helium314.keyboard.settings.screens.createSuggestionsSettings
@@ -52,24 +59,54 @@ class SettingsContainer(context: Context) {
     //  don't show disabled settings -> users confused
     //  show as disabled (i.e. no interaction possible) -> users confused
     //  show, but change will not do anything because another setting needs to be enabled first -> probably best
+    /** additional search words for some settings, e.g. "color" for the theme, see R.array.settings_search_keywords */
+    internal val keywords: Map<String, List<String>> =
+        parseKeywords(context.resources.getStringArray(R.array.settings_search_keywords))
+
     fun filter(searchTerm: String): List<Setting> {
-        val term = searchTerm.lowercase()
+        val term = searchTerm.lowercase().trim()
         val titleMatch = mutableListOf<Setting>()
         val titleWordMatch = mutableListOf<Setting>()
         val descriptionMatch = mutableListOf<Setting>()
+        val keywordMatch = mutableListOf<Setting>()
+        val partialMatch = mutableListOf<Setting>()
 
         list.forEach { setting ->
-            val titleLower = setting.titleLower
-            if (titleLower.startsWith(term)) {
-                titleMatch.add(setting)
-            } else if (setting.titleWords.any { it.startsWith(term) }) {
-                titleWordMatch.add(setting)
-            } else if (setting.descriptionWords?.any { it.startsWith(term) } == true) {
-                descriptionMatch.add(setting)
+            when (match(setting, term)) {
+                Match.TITLE -> titleMatch.add(setting)
+                Match.TITLE_WORD -> titleWordMatch.add(setting)
+                Match.DESCRIPTION -> descriptionMatch.add(setting)
+                Match.PARTIAL -> partialMatch.add(setting)
+                null -> if (keywords[setting.key]?.any { it.startsWith(term) } == true) keywordMatch.add(setting)
             }
         }
 
-        return titleMatch + titleWordMatch + descriptionMatch
+        return titleMatch + titleWordMatch + descriptionMatch + keywordMatch + partialMatch
+    }
+
+    internal enum class Match { TITLE, TITLE_WORD, DESCRIPTION, PARTIAL }
+
+    /** how [setting] is found for [term] (lower case) without the [keywords], null if not */
+    internal fun match(setting: Setting, term: String): Match? {
+        val titleLower = setting.titleLower
+        return when {
+            titleLower.startsWith(term) -> Match.TITLE
+            setting.titleWords.any { it.startsWith(term) } -> Match.TITLE_WORD
+            setting.descriptionWords?.any { it.startsWith(term) } == true -> Match.DESCRIPTION
+            // parts of compound words, e.g. "taste" in the German "Löschtaste", or "correct" in "Autocorrect"
+            term.length >= 3 && (titleLower.contains(term) || setting.descriptionLower?.contains(term) == true) -> Match.PARTIAL
+            else -> null
+        }
+    }
+
+    companion object {
+        /** entries "setting key|word word ...", words in lower case */
+        internal fun parseKeywords(entries: Array<String>): Map<String, List<String>> =
+            entries.mapNotNull { entry ->
+                val key = entry.substringBefore('|', "").trim()
+                if (key.isEmpty()) null
+                else key to entry.substringAfter('|').lowercase().split(' ', ',').filter { it.isNotBlank() }
+            }.groupBy({ it.first }, { it.second }).mapValues { (_, lists) -> lists.flatten() }
     }
 }
 
@@ -95,7 +132,8 @@ class Setting(
 
     val titleLower = title.lowercase()
     val titleWords = titleLower.split(' ')
-    val descriptionWords = description?.lowercase()?.split(' ')
+    val descriptionLower = description?.lowercase()
+    val descriptionWords = descriptionLower?.split(' ')
 
     @Composable
     fun Preference() {
@@ -113,7 +151,9 @@ class SettingsModule(
     @StringRes val titleId: Int? = null,
     val titleString: String? = null,
     @DrawableRes val iconRes: Int? = null,
-    val provider: ((Context) -> List<Setting>)? = null
+    val provider: ((Context) -> List<Setting>)? = null,
+    /** false for a sub-screen, which gets its row from the screen above it */
+    val hasNavigationRow: Boolean = true
 ) {
     fun getTitle(context: Context): String =
         titleString ?: (titleId?.let { context.getString(it) } ?: "")
@@ -140,6 +180,13 @@ private val modules = listOf(
     SettingsModule(SettingsWithoutKey.SCREEN_NAV_LANGUAGES, SettingsDestination.LanguagesList, R.string.languages_title, iconRes = R.drawable.ic_settings_languages),
     SettingsModule(SettingsWithoutKey.SCREEN_NAV_PREFERENCES, SettingsDestination.Preferences, R.string.settings_screen_preferences, iconRes = R.drawable.ic_settings_preferences, provider = ::createPreferencesSettings),
     SettingsModule(SettingsWithoutKey.SCREEN_NAV_APPEARANCE, SettingsDestination.Appearance, R.string.settings_screen_appearance, iconRes = R.drawable.ic_settings_appearance, provider = ::createAppearanceSettings),
+    SettingsModule(SettingsWithoutKey.SCREEN_APPEARANCE_THEME, SettingsDestination.AppearanceTheme, R.string.settings_screen_theme, provider = ::createThemeSettings, hasNavigationRow = false),
+    SettingsModule(SettingsWithoutKey.SCREEN_APPEARANCE_BORDERS, SettingsDestination.AppearanceBorders, R.string.key_borders, provider = ::createKeyBorderSettings, hasNavigationRow = false),
+    SettingsModule(SettingsWithoutKey.SCREEN_APPEARANCE_SIZE, SettingsDestination.AppearanceSize, R.string.settings_category_size_layout_fonts, provider = ::createSizeLayoutSettings, hasNavigationRow = false),
+    SettingsModule(SettingsWithoutKey.SCREEN_APPEARANCE_EMOJI, SettingsDestination.AppearanceEmoji, R.string.subtype_emoji, provider = ::createEmojiSettings, hasNavigationRow = false),
+    SettingsModule(SettingsWithoutKey.SCREEN_APPEARANCE_FOLDABLE, SettingsDestination.AppearanceFoldable, R.string.fine_tune_foldable_title, provider = ::createFoldableSettings, hasNavigationRow = false),
+    SettingsModule(SettingsWithoutKey.SCREEN_APPEARANCE_KEYS, SettingsDestination.AppearanceKeys, R.string.settings_category_key_appearance, provider = ::createKeyAppearanceSettings, hasNavigationRow = false),
+    SettingsModule(SettingsWithoutKey.SCREEN_APPEARANCE_POPUPS, SettingsDestination.AppearancePopups, R.string.fine_tune_key_previews_title, provider = ::createKeyPopupSettings, hasNavigationRow = false),
     SettingsModule(SettingsWithoutKey.SCREEN_NAV_TOOLBAR, SettingsDestination.Toolbar, R.string.settings_screen_toolbar, iconRes = R.drawable.ic_settings_toolbar, provider = ::createToolbarSettings),
     SettingsModule(SettingsWithoutKey.SCREEN_NAV_GESTURES, SettingsDestination.GestureTyping, R.string.settings_screen_gestures_swipes, iconRes = R.drawable.ic_settings_gesture, provider = ::createGestureTypingSettings),
     SettingsModule(SettingsWithoutKey.SCREEN_NAV_TEXT_CORRECTION, SettingsDestination.TextCorrection, R.string.settings_screen_correction, iconRes = R.drawable.ic_settings_correction, provider = ::createCorrectionSettings),
@@ -165,7 +212,7 @@ private val modules = listOf(
 /** all settings, each with the destination of the screen that shows it (null for the navigation entries) */
 private fun createSettings(context: Context): List<Pair<Setting, String?>> = buildList {
     modules.forEach { module ->
-        add(module.createNavigationSetting(context) to null)
+        if (module.hasNavigationRow) add(module.createNavigationSetting(context) to null)
         module.provider?.invoke(context)?.forEach { add(it to module.destination) }
     }
 }
@@ -182,6 +229,7 @@ object SettingsWithoutKey {
     const val SPONSOR = "sponsor"
     const val GITHUB_FEATURES = "github_features"
     const val SAVE_LOG = "save_log"
+    const val SOCIAL_LINKS = "social_links"
     const val BACKUP_RESTORE = "backup_restore"
     const val RESET_ADAPTIVE_TOUCH = "reset_adaptive_touch"
     const val PERSIST_FLOATING_KEYBOARD = "persist_floating_keyboard"
@@ -228,6 +276,13 @@ object SettingsWithoutKey {
     const val SCREEN_NAV_LANGUAGES_AND_LAYOUTS = "screen_nav_languages_and_layouts"
     const val SCREEN_NAV_PREFERENCES = "screen_nav_preferences"
     const val SCREEN_NAV_APPEARANCE = "screen_nav_appearance"
+    const val SCREEN_APPEARANCE_THEME = "screen_appearance_theme"
+    const val SCREEN_APPEARANCE_BORDERS = "screen_appearance_borders"
+    const val SCREEN_APPEARANCE_SIZE = "screen_appearance_size"
+    const val SCREEN_APPEARANCE_EMOJI = "screen_appearance_emoji"
+    const val SCREEN_APPEARANCE_FOLDABLE = "screen_appearance_foldable"
+    const val SCREEN_APPEARANCE_KEYS = "screen_appearance_keys"
+    const val SCREEN_APPEARANCE_POPUPS = "screen_appearance_popups"
     const val SCREEN_NAV_TOOLBAR = "screen_nav_toolbar"
     const val SCREEN_NAV_GESTURES = "screen_nav_gestures"
     const val SCREEN_NAV_TEXT_CORRECTION = "screen_nav_text_correction"

@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,6 +57,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
+import helium314.keyboard.latin.utils.TextExpanderText
+import helium314.keyboard.settings.dialogs.ListPickerDialog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -118,6 +120,10 @@ fun TextExpanderScreen(onClickBack: () -> Unit) {
     var shortcutsMap by remember {
         mutableStateOf(TextExpanderUtils.getShortcuts(context))
     }
+    // the stored order is the order of adding, so OLDEST is the list as before
+    var sortOrder by remember { mutableStateOf(readShortcutSortOrder(context)) }
+    var showSortDialog by remember { mutableStateOf(false) }
+    val sortedShortcuts = remember(shortcutsMap, sortOrder) { sortShortcuts(shortcutsMap, sortOrder) }
 
     val coroutineScope = rememberCoroutineScope()
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
@@ -293,6 +299,33 @@ fun TextExpanderScreen(onClickBack: () -> Unit) {
 
                     // 3. Shortcuts List
                     PreferenceCategory("${stringResource(R.string.text_expander_custom_shortcuts_title)} (${shortcutsMap.size})")
+                    if (shortcutsMap.size > 1) {
+                        // same as in the personal dictionary
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .clickable { showSortDialog = true }
+                                    .padding(vertical = 4.dp, horizontal = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = "${stringResource(R.string.user_dict_sort_title)}: ${sortOrder.displayName()}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_arrow_left),
+                                    contentDescription = stringResource(R.string.user_dict_sort_title),
+                                    modifier = Modifier.size(14.dp).rotate(-90f),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
 
                     if (shortcutsMap.isEmpty()) {
                         Card(
@@ -362,7 +395,7 @@ fun TextExpanderScreen(onClickBack: () -> Unit) {
                             }
                         }
                     } else {
-                        shortcutsMap.entries.forEach { (shortcut, entry) ->
+                        sortedShortcuts.forEach { (shortcut, entry) ->
                             ShortcutItem(
                                 shortcut = shortcut,
                                 entry = entry,
@@ -414,6 +447,20 @@ fun TextExpanderScreen(onClickBack: () -> Unit) {
         }
     }
 
+    if (showSortDialog) {
+        ListPickerDialog(
+            onDismissRequest = { showSortDialog = false },
+            items = UserDictSortOrder.entries,
+            selectedItem = sortOrder,
+            onItemSelected = {
+                sortOrder = it
+                context.prefs().edit { putString(TextExpanderUtils.PREF_SORT_ORDER, it.name) }
+            },
+            title = { Text(stringResource(R.string.user_dict_sort_title)) },
+            getItemName = { it.displayName() }
+        )
+    }
+
     if (showTextEditor) {
         TextExpanderTextEditor { changed ->
             showTextEditor = false
@@ -426,35 +473,22 @@ fun TextExpanderScreen(onClickBack: () -> Unit) {
         val cleanName = if (shortcutKey.startsWith(TextExpanderUtils.REGEX_PREFIX)) {
             shortcutKey.substring(TextExpanderUtils.REGEX_PREFIX.length)
         } else shortcutKey
-        AlertDialog(
+        ThreeButtonAlertDialog(
             onDismissRequest = { shortcutToDelete = null },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val updated = shortcutsMap.toMutableMap()
-                        updated.remove(shortcutKey)
-                        shortcutsMap = updated
-                        TextExpanderUtils.saveShortcuts(context, updated)
-                        if (entry.imageUri != null) {
-                            TextExpanderImageUtils.deleteImageIfUnreferenced(context, entry.imageUri, updated)
-                        }
-                        shortcutToDelete = null
-                    }
-                ) {
-                    Text(
-                        text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
-                    )
+            onConfirmed = {
+                val updated = shortcutsMap.toMutableMap()
+                updated.remove(shortcutKey)
+                shortcutsMap = updated
+                TextExpanderUtils.saveShortcuts(context, updated)
+                if (entry.imageUri != null) {
+                    TextExpanderImageUtils.deleteImageIfUnreferenced(context, entry.imageUri, updated)
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { shortcutToDelete = null }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
+            confirmButtonText = stringResource(R.string.delete),
+            confirmButtonColor = MaterialTheme.colorScheme.error,
+            cancelButtonText = stringResource(android.R.string.cancel),
             title = { Text(stringResource(R.string.text_expander_delete_confirm_title)) },
-            text = { Text(stringResource(R.string.text_expander_delete_confirm_message, cleanName)) }
+            content = { Text(stringResource(R.string.text_expander_delete_confirm_message, cleanName)) },
         )
     }
 
@@ -761,14 +795,44 @@ fun TextExpanderScreen(onClickBack: () -> Unit) {
     }
 }
 
+/** The shortcut list in the order chosen in settings. Shortcuts are stored in the order of adding. */
+internal fun <V> sortShortcuts(shortcuts: Map<String, V>, order: UserDictSortOrder): List<Map.Entry<String, V>> = when (order) {
+    UserDictSortOrder.ALPHABETICAL -> shortcuts.entries.sortedBy { TextExpanderText.displayName(it.key).lowercase() }
+    UserDictSortOrder.LAST_ADDED -> shortcuts.entries.reversed()
+    UserDictSortOrder.OLDEST -> shortcuts.entries.toList()
+}
+
+/** The order chosen for the shortcut list and the bulk editor; OLDEST, the order of adding, by default */
+internal fun readShortcutSortOrder(context: android.content.Context): UserDictSortOrder =
+    UserDictSortOrder.entries.firstOrNull { it.name == context.prefs().getString(TextExpanderUtils.PREF_SORT_ORDER, null) }
+        ?: UserDictSortOrder.OLDEST
+
+/**
+ * [edited] in the stored order of [stored]: kept shortcuts keep their place and new ones come last, so saving
+ * from a sorted bulk editor keeps the order of adding (for Oldest and Last added).
+ */
+internal fun <V> inStoredOrder(stored: Map<String, V>, edited: Map<String, V>): Map<String, V> = LinkedHashMap<String, V>().apply {
+    stored.keys.forEach { key -> edited[key]?.let { put(key, it) } }
+    edited.forEach { (key, value) -> if (key !in this) put(key, value) }
+}
+
 /** Placeholder tags, a tap inserts the tag at the cursor */
+// a light tint of the text color: container colors can be dark in a light theme, for example monochrome system colors
 @Composable
-internal fun PlaceholderTagsRow(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit) {
+internal fun textExpanderChipColor() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+
+@Composable
+internal fun PlaceholderTagsRow(
+    value: TextFieldValue,
+    contentPadding: androidx.compose.ui.unit.Dp = 0.dp, // inside the scrolling, so the tags still scroll to the edges
+    onValueChange: (TextFieldValue) -> Unit
+) {
     val editingTemplate = value
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         val tags = listOf(
@@ -784,7 +848,7 @@ internal fun PlaceholderTagsRow(value: TextFieldValue, onValueChange: (TextField
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f))
+                    .background(textExpanderChipColor())
                     .clickable {
                         val text = editingTemplate.text
                         val selection = editingTemplate.selection
@@ -909,32 +973,6 @@ private fun ShortcutItem(
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     fontWeight = FontWeight.Bold
                                 )
-                            }
-                        }
-                        if (isImage) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.secondaryContainer)
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_image),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(12.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.text_expander_image_shortcut_badge),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
                             }
                         }
                     }

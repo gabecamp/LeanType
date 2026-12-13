@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import dalvik.system.DexClassLoader
 import helium314.keyboard.compat.contentLengthLongCompat
+import helium314.keyboard.latin.utils.replaceFile
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
 import java.io.File
@@ -19,7 +20,7 @@ object OfflineAiLoader {
     private var activeProvider: IOfflineAiProvider? = null
 
     fun getTargetAbi(): String {
-        for (abi in android.os.Build.SUPPORTED_ABIS) {
+        for (abi in helium314.keyboard.latin.utils.processAbis()) {
             when (abi) {
                 "arm64-v8a" -> return "arm64-v8a"
                 "x86_64" -> return "x86_64"
@@ -62,7 +63,9 @@ object OfflineAiLoader {
                 while ((status == java.net.HttpURLConnection.HTTP_MOVED_TEMP || status == java.net.HttpURLConnection.HTTP_MOVED_PERM || status == java.net.HttpURLConnection.HTTP_SEE_OTHER) && redirectCount < 5) {
                     val newUrl = redirectConn.getHeaderField("Location")
                     redirectConn.disconnect()
-                    val nextUrl = java.net.URL(newUrl)
+                    val nextUrl = java.net.URL(redirectConn.url, newUrl)
+                    // the downloaded code runs inside the keyboard, never fetch it unencrypted
+                    if (nextUrl.protocol != "https") throw java.io.IOException("Insecure redirect")
                     redirectConn = nextUrl.openConnection() as java.net.HttpURLConnection
                     redirectConn.setRequestProperty("User-Agent", "HeliboardL")
                     redirectConn.connect()
@@ -125,7 +128,8 @@ object OfflineAiLoader {
         return try {
             apkFile.setReadOnly()
             val nativeLibDir = getNativeLibDir(context, apkFile)
-            extractNativeLibs(apkFile, nativeLibDir)
+            helium314.keyboard.latin.utils.PluginTrust.require(context, apkFile)
+            helium314.keyboard.latin.utils.extractPluginLibs(context, apkFile, nativeLibDir)
             val classLoader = PluginClassLoader(
                 apkFile.absolutePath,
                 context.codeCacheDir.absolutePath,
@@ -146,35 +150,6 @@ object OfflineAiLoader {
         } catch (e: Throwable) {
             Log.e(TAG, "Failed to load offline AI plugin", e)
             null
-        }
-    }
-
-    private fun extractNativeLibs(apkFile: File, destDir: File) {
-        if (!destDir.exists()) destDir.mkdirs()
-        try {
-            java.util.zip.ZipFile(apkFile).use { zip ->
-                val targetAbi = getTargetAbi()
-                val entries = zip.entries()
-                while (entries.hasMoreElements()) {
-                    val entry = entries.nextElement()
-                    if (entry.name.startsWith("lib/$targetAbi/") && entry.name.endsWith(".so")) {
-                        val libName = entry.name.substringAfterLast("/")
-                        val outFile = File(destDir, libName)
-                        if (!outFile.exists() || outFile.length() != entry.size) {
-                            zip.getInputStream(entry).use { input ->
-                                java.io.FileOutputStream(outFile).use { output ->
-                                    input.copyTo(output)
-                                }
-                            }
-                        }
-                        outFile.setReadable(true, false)
-                        outFile.setExecutable(true, false)
-                        outFile.setReadOnly()
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error extracting native libs from plugin APK", e)
         }
     }
 
@@ -204,27 +179,29 @@ object OfflineAiLoader {
             } catch (_: Exception) {}
 
             val targetFile = File(context.filesDir, PLUGIN_FILENAME)
-            if (targetFile.exists()) targetFile.delete()
+            val success = replaceFile(targetFile, write = {
+                context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                    java.io.FileOutputStream(it).use { output ->
+                        input.copyTo(output)
+                    }
+                } ?: error("the file can't be opened")
+            }) {
+                targetFile.setReadOnly()
+                activeProvider?.cleanup()
+                activeProvider = null
 
-            context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                java.io.FileOutputStream(targetFile).use { output ->
-                    input.copyTo(output)
+                val provider = loadProviderInternal(context, targetFile)
+                val accepted = provider != null && provider.isAvailable()
+                if (accepted) {
+                    activeProvider = provider
                 }
-            } ?: return false
-
-            targetFile.setReadOnly()
-            activeProvider?.cleanup()
-            activeProvider = null
-
-            val provider = loadProviderInternal(context, targetFile)
-            val success = provider != null && provider.isAvailable()
+                accepted
+            }
             if (success) {
-                activeProvider = provider
                 context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, true).apply()
                 Log.i(TAG, "Plugin imported and registered successfully")
             } else {
-                targetFile.delete()
-                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, false).apply()
+                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, targetFile.exists()).apply()
                 Log.w(TAG, "Plugin import verification failed")
             }
             success
@@ -241,24 +218,27 @@ object OfflineAiLoader {
             } catch (_: Exception) {}
 
             val targetFile = File(context.filesDir, PLUGIN_FILENAME)
-            if (targetFile.exists()) targetFile.delete()
+            val success = replaceFile(targetFile, write = {
+                tempFile.copyTo(it, overwrite = true)
+                tempFile.delete()
+            }) {
+                targetFile.setReadOnly()
 
-            tempFile.copyTo(targetFile, overwrite = true)
-            tempFile.delete()
-            targetFile.setReadOnly()
+                activeProvider?.cleanup()
+                activeProvider = null
 
-            activeProvider?.cleanup()
-            activeProvider = null
-
-            val provider = loadProviderInternal(context, targetFile)
-            val success = provider != null && provider.isAvailable()
+                val provider = loadProviderInternal(context, targetFile)
+                val accepted = provider != null && provider.isAvailable()
+                if (accepted) {
+                    activeProvider = provider
+                }
+                accepted
+            }
             if (success) {
-                activeProvider = provider
                 context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, true).apply()
                 Log.i(TAG, "Plugin imported from temp file successfully")
             } else {
-                targetFile.delete()
-                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, false).apply()
+                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, targetFile.exists()).apply()
                 Log.w(TAG, "Plugin temp file verification failed")
             }
             success
@@ -287,11 +267,27 @@ object OfflineAiLoader {
         }
     }
 
-    @Volatile
-    var isBusy: Boolean = false
+    /** the number of requests that use the model */
+    val busy = java.util.concurrent.atomic.AtomicInteger()
+
+    /**
+     * Stops the running generation if the plugin can (1.0.2 on; not in the interface, so called by name). Other plugins
+     * finish the text in the background, and the next request waits for it.
+     */
+    fun cancelGeneration() {
+        if (busy.get() == 0) return
+        val provider = activeProvider ?: return
+        try {
+            provider.javaClass.getMethod("cancelGeneration").invoke(provider)
+            Log.i(TAG, "Generation cancelled in the plugin")
+        } catch (_: NoSuchMethodException) {
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not cancel the generation in the plugin", e)
+        }
+    }
 
     fun onTrimMemory() {
-        if (isBusy) {
+        if (busy.get() > 0) {
             Log.i(TAG, "Skipping memory trim: offline AI is currently busy")
             return
         }

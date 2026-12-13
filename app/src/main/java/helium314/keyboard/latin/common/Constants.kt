@@ -43,6 +43,7 @@ object Links {
     const val REDDIT = "https://www.reddit.com/r/LeanBitLab_/"
     const val X_TWITTER = "https://x.com/LeanBitLab"
     const val YOUTUBE = "https://www.youtube.com/@LeanBitLab"
+    const val DISCORD = "https://discord.gg/StrXS7PZqm"
 }
 
 val combiningRange = 0x300..0x35b
@@ -172,6 +173,8 @@ object Constants {
     }
 
     const val CUSTOM_CODE_SHOW_INPUT_METHOD_PICKER = 1
+    /** like the language switch key, following "Language switch key behavior" */
+    const val CUSTOM_CODE_SWITCH_LANGUAGE = 2
 
     const val CODE_ENTER = '\n'.code
     const val CODE_TAB = '\t'.code

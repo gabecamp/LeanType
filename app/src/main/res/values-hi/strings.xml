@@ -105,8 +105,6 @@
     <string name="auto_correct_aggressiveness_desc_2">संतुलित (डिफ़ॉल्ट)\nसमर्थित इनपुट फ़ील्ड्स में मानक सुधार विश्वसनीयता।</string>
     <string name="auto_correct_aggressiveness_desc_3">आक्रामक\nस्वतः सुधार को अधिक ऐप्स और गैर-सहायता प्राप्त फ़ील्ड्स तक बढ़ाता है।</string>
     <string name="auto_correct_aggressiveness_desc_4">बहुत आक्रामक\nसभी फ़ील्ड्स में किसी भी करीबी मिलान के लिए बिना शर्त सुधार।</string>
-    <string name="fine_tune_autocorrect_summary">ट्रिगर्स, अतिरिक्त स्थितियां और शॉर्टकट विस्तार कॉन्फ़िगर करें</string>
-    <string name="fine_tune_prediction_summary">व्यक्तिगत शब्द प्राथमिकता, संदर्भ और वाक्य की शुरुआत को मैन्युअल रूप से समायोजित करें</string>
     <string name="suggestion_balance_title">सुझाव संतुलन</string>
     <string name="suggestion_balance_summary">शब्दकोश सटीकता और व्यक्तिगत टाइपिंग इतिहास के बीच संतुलन समायोजित करें</string>
     <string name="suggestion_balance_desc_1">शब्दकोश-केंद्रित\nमानक भाषा शब्दकोशों को प्राथमिकता देता है; असत्यापित सीखे गए शब्दों को कम करता है।</string>
@@ -115,20 +113,16 @@
     <string name="suggestion_balance_desc_4">व्यक्तिगत\nआपके द्वारा अक्सर टाइप किए जाने वाले शब्दों और वाक्यांशों को प्राथमिकता देता है।</string>
     <string name="suggestion_balance_desc_5">अत्यधिक व्यक्तिगत\nशब्दकोश पर सीखे गए इतिहास और व्यक्तिगत शब्दों को दृढ़ता से प्राथमिकता देता है।</string>
     <string name="load_handwriting_plugin">हस्तलेखन प्लगइन लोड करें</string>
-    <string name="load_handwriting_plugin_button_delete">प्लगइन हटाएं</string>
     <string name="load_handwriting_plugin_failed">हस्तलेखन प्लगइन APK लोड करने में विफल</string>
     <string name="load_translation_plugin">अनुवाद प्लगइन लोड करें</string>
-    <string name="load_translation_plugin_button_delete">प्लगइन हटाएं</string>
     <string name="load_translation_plugin_failed">अनुवाद प्लगइन APK लोड करने में विफल</string>
     <string name="load_offline_ai_plugin">ऑफ़लाइन AI प्लगइन</string>
     <string name="load_offline_ai_plugin_summary">डिवाइस पर स्थानीय GGUF मॉडल सक्षम करने के लिए प्लगइन APK प्रदान करें</string>
-    <string name="load_offline_ai_plugin_button_delete">प्लगइन हटाएं</string>
     <string name="load_offline_ai_plugin_failed">ऑफ़लाइन AI प्लगइन APK लोड करने में विफल</string>
     <string name="ocr">टेक्स्ट पहचान (OCR)</string>
     <string name="ocr_title">टेक्स्ट पहचान (OCR)</string>
     <string name="ocr_settings_title">टेक्स्ट पहचान सेटिंग्स</string>
     <string name="load_ocr_plugin">OCR प्लगइन लोड करें</string>
-    <string name="load_ocr_plugin_button_delete">प्लगइन हटाएं</string>
     <string name="load_ocr_plugin_success">OCR प्लगइन सफलतापूर्वक आयात किया गया</string>
     <string name="load_ocr_plugin_failed">OCR प्लगइन APK लोड करने में विफल</string>
     <string name="ocr_plugin_required_title">OCR प्लगइन आवश्यक है</string>
@@ -284,7 +278,6 @@
     <string name="updates_github_sponsor_desc">GitHub Sponsors के माध्यम से मासिक या एकमुश्त दान करें</string>
     <string name="updates_opencollective_title">Open Collective पर दान करें</string>
     <string name="updates_opencollective_desc">Open Collective के साथ हमारे ओपन सोर्स विकास का समर्थन करें</string>
-    <string name="updates_offline_notice">ऑफ़लाइन संस्करणों के पास स्वचालित रूप से अपडेट जांचने के लिए इंटरनेट अनुमति नहीं है।</string>
     <string name="updates_community_title">समुदाय और सोशल मीडिया</string>
     <string name="updates_community_summary">अपडेट, प्रतिक्रिया और चर्चाओं के लिए हमारे आधिकारिक चैनलों से जुड़ें</string>
     <string name="social_website">वेबसाइट</string>
@@ -471,12 +464,9 @@
     <string name="emoji_dict_load_failed">फ़ाइल से इमोजी शब्दकोश लोड करने में विफल</string>
     <string name="emoji_dict_download_failed">इमोजी शब्दकोश डाउनलोड करने में विफल</string>
     <string name="word_learning_category">शब्द सीखना</string>
-    <string name="dictionary_installed_on_device">डिवाइस पर स्थापित</string>
     <string name="dictionary_available_in_repo">शब्दकोश रिपॉजिटरी में उपलब्ध</string>
-    <string name="dictionary_download_from_github">GitHub से डाउनलोड करें</string>
     <string name="dictionary_no_active">कोई सक्रिय शब्दकोश नहीं</string>
     <string name="downloading_in_browser_import">ब्राउज़र में डाउनलोड हो रहा है… पूरा होने पर शब्दकोश आयात करें</string>
-    <string name="personal_dict_import_gboard">Gboard शब्दकोश आयात करें</string>
     <string name="personal_dict_imported_count">%1$d शब्द आयात किए गए</string>
     <string name="personal_dict_import_failed">आयात विफल: %1$s</string>
     <string name="libraries_active_engines_title">सक्रिय इंजन और क्षमताएं</string>
@@ -544,7 +534,6 @@
     <string name="translation_import_failed">अनुवाद मॉडल आयात करने में विफल</string>
     <string name="translation_model_browser_note">ब्राउज़र में मॉडल डाउनलोड करें, फिर .zip आयात करें</string>
     <string name="translation_model_app_note">ऐप में डाउनलोड करें या .zip आयात करें</string>
-    <string name="translation_import_zip_button">.zip आयात करें</string>
     <string name="translation_model_builtin">अंतर्निहित</string>
     <string name="translation_model_downloaded_offline_ready">डाउनलोड किया गया (ऑफ़लाइन तैयार)</string>
     <string name="translation_model_removed">%s मॉडल हटाया गया</string>
@@ -553,7 +542,6 @@
     <string name="translation_model_url_not_available">डाउनलोड URL उपलब्ध नहीं है</string>
     <string name="handwriting_models_title">हस्तलेखन मॉडल</string>
     <string name="handwriting_import_model_title">हस्तलेखन मॉडल आयात करें</string>
-    <string name="handwriting_import_files_button">फ़ाइलें आयात करें</string>
     <string name="handwriting_browser_download_note">ब्राउज़र में मॉडल डाउनलोड करें, फिर आयात करें</string>
     <string name="handwriting_app_download_note">ऐप में डाउनलोड करें या फ़ाइलें आयात करें</string>
     <string name="handwriting_status_ready_full">तैयार (पूर्ण: मॉडल + FST)</string>
@@ -627,7 +615,6 @@
     <string name="label_all">सभी</string>
     <string name="label_word">शब्द</string>
     <string name="next_step">अगला</string>
-    <string name="button_load_from_file">फ़ाइल से लोड करें</string>
 <string name="handwriting_plugin_update_available_dialog">हस्तलेखन प्लगइन के लिए अपडेट उपलब्ध है!
 स्थानीय संस्करण: %1$s
 नवीनतम संस्करण: %2$s
@@ -661,8 +648,6 @@
 चेतावनी: बाहरी कोड लोड करना एक सुरक्षा जोखिम हो सकता है। केवल विश्वसनीय स्रोतों से प्लगइन का उपयोग करें।</string>
     <string name="ocr_plugin_button_update_version">%s में अपडेट करें</string>
     <string name="ocr_plugin_button_download_version">प्लगइन डाउनलोड करें (%s)</string>
-    <string name="ocr_plugin_button_download">प्लगइन डाउनलोड करें</string>
-    <string name="ocr_plugin_button_load_storage">स्टोरेज से APK लोड करें</string>
     <string name="ocr_plugin_removed_restarting">OCR प्लगइन हटा दिया गया। पुनरारंभ हो रहा है...</string>
     <string name="ocr_plugin_open_browser_toast">ब्राउज़र में GitHub रिलीज़ खुल रही हैं… APK डाउनलोड करें और \'स्टोरेज से APK लोड करें\' चुनें</string>
     <string name="ocr_plugin_downloading">प्लगइन डाउनलोड हो रहा है...</string>
@@ -724,7 +709,6 @@
     <string name="button_import">आयात करें</string>
     <string name="sound_pack_browser_note">ब्राउज़र में डाउनलोड करें, फिर .zip आयात करें</string>
     <string name="sound_pack_app_note">ऐप में डाउनलोड करें या .zip आयात करें</string>
-    <string name="sound_pack_import_zip">.zip आयात करें</string>
     <string name="search_sound_pack_placeholder">साउंड पैक खोजें…</string>
     <string name="sound_pack_default_system_desc">डिफ़ॉल्ट सिस्टम कुंजी क्लिक ध्वनि</string>
     <string name="sound_pack_installed_title">स्थापित साउंड पैक</string>
@@ -800,9 +784,6 @@
     <string name="settings_no_limit">कोई सीमा नहीं</string>
     <string name="use_apps_dict">ऐप के नाम देखें</string>
     <string name="use_apps_dict_summary">सुझावों और सुधारों के लिए इंस्टॉल किए गए ऐप्स के नामों का उपयोग करें</string>
-    <string name="disable_personalized_dicts_message">चेतावनी: इस सेटिंग को अक्षम करने से सीखा गया डेटा साफ़ हो जाएगा</string>
-    <string name="add_to_personal_dictionary">व्यक्तिगत शब्दकोश में शब्द जोड़ें</string>
-    <string name="add_to_personal_dictionary_summary">सीखे गए शब्दों को संग्रहीत करने के लिए डिवाइस व्यक्तिगत शब्दकोश का उपयोग करें</string>
     <string name="edit_blocked_words">अवरुद्ध शब्द</string>
     <string name="add_blocked_word">किसी शब्द को ब्लॉक करें</string>
     <string name="blocked_word_already_present">शब्द पहले से ही अवरुद्ध है</string>
@@ -851,7 +832,6 @@
     <string name="gesture_trail_fadeout_duration">जेस्चर ट्रेल जीवनकाल</string>
     <string name="enable_clipboard_history">क्लिपबोर्ड इतिहास सक्षम करें</string>
     <string name="enable_clipboard_history_summary">यदि अक्षम है, तो क्लिपबोर्ड कुंजी क्लिपबोर्ड सामग्री, यदि कोई हो, चिपका देगी</string>
-    <string name="clipboard_history_retention_time">इतिहास अवधारण समय</string>
     <string name="clipboard_history_pinned_first">शीर्ष पर पिन किए गए आइटम दिखाएं</string>
     <string name="clipboard_fold_pinned">पिन किए गए आइटम को डिफ़ॉल्ट रूप से मोड़ें</string>
     <string name="clear_clipboard_icon">क्लिपबोर्ड आइकन साफ़ करें</string>
@@ -880,13 +860,9 @@
     <string name="secondary_locale">बहुभाषी टाइपिंग</string>
     <string name="locales_with_dict">शब्दकोशों वाली भाषाएँ</string>
     <string name="load_gesture_library">जेस्चर टाइपिंग लाइब्रेरी लोड करें</string>
-    <string name="load_gesture_library_summary">जेस्चर टाइपिंग सक्षम करने के लिए एक मूल लाइब्रेरी प्रदान करें</string>
     <string name="load_gesture_library_message">आपको \'%s\' के लिए लाइब्रेरी की आवश्यकता होगी। जेस्चर टाइपिंग का उपयोग करते समय असंगत लाइब्रेरीज़ क्रैश हो सकती हैं।
         \n\nचेतावनी: बाहरी कोड लोड करना सुरक्षा जोखिम हो सकता है। केवल उसी स्रोत की लाइब्रेरी का उपयोग करें जिस पर आपको भरोसा हो।</string>
     <string name="checksum_mismatch_message">अज्ञात लाइब्रेरी फ़ाइल. क्या आप निश्चित हैं कि आपको यह किसी विश्वसनीय स्रोत से मिला है और यह \'%s\' के लिए है?</string>
-    <string name="load_gesture_library_button_load">लाइब्रेरी लोड करें</string>
-    <string name="load_gesture_library_button_delete">लाइब्रेरी हटाएँ</string>
-    <string name="load_gesture_library_button_download">लाइब्रेरी डाउनलोड करें</string>
     <string name="load_gesture_library_downloading">जेस्चर लाइब्रेरी डाउनलोड हो रही है...</string>
     <string name="load_gesture_library_download_success">डाउनलोड पूर्ण! पुनः प्रारंभ हो रहा है...</string>
     <string name="load_gesture_library_download_failed">डाउनलोड विफल:%s</string>
@@ -1078,7 +1054,6 @@
     <string name="load">भार</string>
     <string name="button_title_add_custom_layout">कस्टम लेआउट जोड़ें</string>
     <string name="message_add_custom_layout">संगत प्रारूप में एक फ़ाइल का चयन करें। प्रारूपों के बारे में जानकारी%sउपलब्ध है।</string>
-    <string name="button_load_custom">फ़ाइल लोड करें</string>
     <string name="button_save_file">फाइल को बचाएं</string>
     <string name="copy_to_clipboard">क्लिपबोर्ड पर कॉपी करें</string>
     <string name="file_read_error">फ़ाइल नहीं पढ़ सकता</string>
@@ -1493,7 +1468,6 @@
     <string name="gif_plugin_not_installed_desc">जीआईएफ प्लगइन कीबोर्ड तक नेटवर्क पहुंच प्रदान किए बिना टेनर, क्लिपी और अन्य प्रदाताओं के लिए खोज और प्रविष्टि प्रदान करता है।</string>
     <string name="gif_plugin_untrusted_desc">स्थापित GIF प्लगइन हस्ताक्षर विश्वसनीय प्रमाणपत्र से मेल नहीं खाता है।</string>
     <string name="gif_plugin_unavailable_desc">GIF प्लगइन सेवा प्रतिसाद नहीं दे रही है. कृपया एक बार प्लगइन लॉन्च करें या इसकी अनुमतियाँ सत्यापित करें।</string>
-    <string name="gif_download_plugin">प्लगइन डाउनलोड करें</string>
     <string name="gif_providers_title">उपलब्ध प्रदाता</string>
     <string name="gif_dialog_title">एपीआई कुंजी कॉन्फ़िगर करें</string>
     <string name="gif_provider_configured">कॉन्फ़िगर किया गया</string>
@@ -1546,7 +1520,6 @@
     <string name="cjk_settings_title">सीजेके इनपुट</string>
     <string name="cjk_plugin_management">प्लगइन प्रबंधन</string>
     <string name="load_cjk_plugin">CJK कंपेनियन प्लगइन लोड करें</string>
-    <string name="load_cjk_plugin_button_delete">प्लगइन हटाएँ</string>
     <string name="load_cjk_plugin_success">सीजेके प्लगइन सफलतापूर्वक आयात किया गया</string>
     <string name="load_cjk_plugin_failed">सीजेके प्लगइन एपीके लोड करने में विफल</string>
     <string name="cjk_plugin_active_status">प्लगइन सक्रिय</string>
@@ -1556,10 +1529,8 @@
     <string name="cjk_plugin_active_warning">CJK कंपेनियन प्लगइन सक्रिय है (संस्करण%s)।\n\nचेतावनी: बाहरी कोड लोड करना एक सुरक्षा जोखिम हो सकता है। केवल उस स्रोत से प्लगइन का उपयोग करें जिस पर आपको भरोसा है।</string>
     <string name="cjk_plugin_download_dialog_msg">चीनी पिनयिन और जापानी रोमाजी-काना-कांजी इनपुट को सक्षम करने के लिए आधिकारिक लीनटाइप सीजेके साथी प्लगइन (एपीके) डाउनलोड या लोड करें।\n\nचेतावनी: बाहरी कोड लोड करना एक सुरक्षा जोखिम हो सकता है। केवल उस स्रोत से प्लगइन का उपयोग करें जिस पर आपको भरोसा है।</string>
     <string name="cjk_plugin_download_dialog_version_msg">चीनी पिनयिन और जापानी रोमाजी-काना-कांजी इनपुट को सक्षम करने के लिए लीनटाइप सीजेके प्लगइन (%s) डाउनलोड या लोड करें।\n\nचेतावनी: बाहरी कोड लोड करना एक सुरक्षा जोखिम हो सकता है। केवल उस स्रोत से प्लगइन का उपयोग करें जिस पर आपको भरोसा है।</string>
-    <string name="cjk_plugin_button_download">डाउनलोड करें और इंस्टॉल करें</string>
     <string name="cjk_plugin_button_download_version">डाउनलोड और इंस्टॉल करें (%s)</string>
     <string name="cjk_plugin_button_update_version">%sपर अपडेट करें</string>
-    <string name="cjk_plugin_button_load_storage">भंडारण से लोड करें (एपीके)</string>
     <string name="cjk_plugin_loaded_restarting">सीजेके प्लगइन लोड किया गया। पुनः प्रारंभ हो रहा है...</string>
     <string name="cjk_plugin_removed_restarting">सीजेके प्लगइन हटा दिया गया। पुनः प्रारंभ हो रहा है...</string>
     <string name="cjk_plugin_open_browser_toast">ब्राउज़र में GitHub रिलीज़ खोल रहा हूँ... एपीके डाउनलोड करें और \'स्टोरेज से लोड करें\' का उपयोग करें</string>
@@ -1593,30 +1564,12 @@
     <string name="message_keycodes_reference">कुंजीकोड और क्रियाएँ संदर्भ:%s</string>
     <string name="updates_plugins_title">सहयोगी प्लगइन्स</string>
     <string name="updates_plugin_update_available">नया संस्करण%sउपलब्ध है</string>
-    <string name="fine_tune_theme_summary">कोने की त्रिज्या, नेवबार रंग, पृष्ठभूमि धुंधलापन और कस्टम आइकन समायोजित करें</string>
-    <string name="fine_tune_key_previews_summary">पॉपअप पूर्वावलोकन आकार, त्रिज्या, लंबवत ऑफसेट और एनीमेशन गति कॉन्फ़िगर करें</string>
-    <string name="fine_tune_keyboard_layout_summary">साइड और बॉटम पैडिंग, संकीर्ण कुंजी अंतराल, स्प्लिट स्पेसिंग और फ़ॉन्ट स्केल को समायोजित करें</string>
-    <string name="fine_tune_haptics_summary">हैप्टिक इंजन चयन, कंपन आयाम और डू नॉट डिस्टर्ब ओवरराइड को कॉन्फ़िगर करें</string>
-    <string name="fine_tune_additional_keys_summary">स्थानीयकृत अंक, प्रतीक संख्या पंक्तियाँ, स्विच कुंजियाँ और पॉपअप व्यवहार कॉन्फ़िगर करें</string>
-    <string name="fine_tune_clipboard_summary">पिन किए गए आइटम ऑर्डर, फ़ोल्डिंग और क्लिपबोर्ड फ़ॉन्ट आकार को समायोजित करें</string>
-    <string name="fine_tune_toolbar_summary">ऑटो-विस्तार, टाइपिंग ऑटो-छिपाना, कुंजी संरेखण और हार्डवेयर कीबोर्ड मोड कॉन्फ़िगर करें</string>
-    <string name="fine_tune_gesture_summary">फ़्लोटिंग पूर्वावलोकन स्थिति, ट्रेल फ़ेडआउट गति और स्पेस-अवेयर जेस्चर टाइपिंग कॉन्फ़िगर करें</string>
-    <string name="fine_tune_swipes_summary">लंबवत स्वाइप क्रियाएं, स्वाइप दूरी, संवेदनशीलता और टचपैड सेटिंग्स कॉन्फ़िगर करें</string>
-    <string name="fine_tune_advanced_summary">हार्डवेयर कीबोर्ड लेआउट, यूआरएल पहचान और प्रयोगात्मक झंडे कॉन्फ़िगर करें</string>
     <string name="fine_tune_foldable_title">फ़ोल्ड करने योग्य और बड़ा डिस्प्ले</string>
-    <string name="fine_tune_foldable_summary">सामने आने पर कीबोर्ड की ऊंचाई, स्प्लिट लेआउट और पैडिंग कॉन्फ़िगर करें</string>
     <string name="unfolded_keyboard_height_scale">खुला हुआ कीबोर्ड ऊंचाई</string>
     <string name="unfolded_bottom_padding_scale">नीचे की गद्दी खोल दी गई</string>
     <string name="unfolded_split_keyboard">सामने आने पर कीबोर्ड को विभाजित करें</string>
     <string name="unfolded_split_spacer_scale">खुला स्प्लिट स्पेसर स्केल</string>
-    <string name="fine_tune_autocorrect_title">स्वतः सुधार</string>
-    <string name="fine_tune_prediction_title">भविष्यवाणी विवरण</string>
-    <string name="fine_tune_theme_title">थीम और सीमाएँ</string>
     <string name="fine_tune_key_previews_title">मुख्य पॉपअप और पूर्वावलोकन</string>
-    <string name="fine_tune_keyboard_layout_title">कीबोर्ड का आकार और फ़ॉन्ट</string>
-    <string name="fine_tune_haptics_title">हाप्टिक्स और कंपन</string>
-    <string name="fine_tune_additional_keys_title">माध्यमिक और लेआउट कुंजियाँ</string>
-    <string name="fine_tune_clipboard_title">क्लिपबोर्ड व्यवहार</string>
     <string name="fine_tune_toolbar_title">टूलबार व्यवहार</string>
     <string name="fine_tune_gesture_title">जेस्चर टाइपिंग</string>
     <string name="fine_tune_swipes_title">स्वाइप जेस्चर और टचपैड</string>
@@ -1630,10 +1583,7 @@
     <string name="blocked_words_import_failed">अवरुद्ध शब्दों को आयात करने में विफल:%1$s</string>
     <string name="blocked_words_export_failed">अवरुद्ध शब्दों को निर्यात करने में विफल:%1$s</string>
     <string name="select_import_language">भाषा टैग के बिना आयातित शब्दों के लिए डिफ़ॉल्ट भाषा चुनें:</string>
-    <string name="select_file">फ़ाइल चुनें</string>
     <string name="clear_learned_words_title">स्पष्ट सीखे हुए शब्द</string>
-    <string name="clear_learned_words_summary">टाइपिंग से सीखे गए सभी शब्द और अगले शब्द के सुझाव हटा दें</string>
-    <string name="clear_learned_words_confirmation">क्या आप वाकई सीखे गए सभी शब्दों और सुझावों को साफ़ करना चाहते हैं?</string>
     <string name="clear_learned_words_success">सीखे हुए शब्द साफ़ हो गए</string>
     <string name="space_swipe_delete_word_entry">शब्द हटाएँ</string>
     <string name="personal_dict_export">शब्दकोश निर्यात करें</string>
@@ -1670,7 +1620,6 @@
     <string name="text_expander_shortcuts_count">%d शॉर्टकट</string>
     <string name="text_expander_all_hint">प्रारूप: === शॉर्टकट === और उसके बाद विस्तार पाठ</string>
     <string name="text_expander_save_file">फ़ाइल के रूप में सहेजें</string>
-    <string name="text_expander_load_file">फ़ाइल से लोड करें</string>
     <string name="text_expander_file_name">text_shortcuts.txt</string>
     <string name="text_expander_file_error">फ़ाइल को पढ़ या लिख ​​नहीं सका</string>
     <string name="text_expander_restore_previous">पहला वाला बहाल करें</string>
@@ -1795,9 +1744,6 @@
     <string name="language_pack_missing">%s: इंस्टॉल नहीं है, ऐप अंग्रेज़ी दिखाता है</string>
     <string name="language_pack_dialog_title">%s के लिए अनुवाद</string>
     <string name="language_pack_dialog_message">ऐप को छोटा रखने के लिए, इसके अनुवाद अलग से डाउनलोड किए जाते हैं। %s का अनुवाद डाउनलोड करें या इसे फ़ाइल से आयात करें।</string>
-    <string name="language_pack_download">अनुवाद डाउनलोड करें</string>
-    <string name="language_pack_import">फ़ाइल से आयात करें</string>
-    <string name="language_pack_remove">अनुवाद हटाएँ</string>
     <string name="language_pack_download_failed">डाउनलोड विफल। इस ऐप संस्करण के लिए अभी कोई अनुवाद उपलब्ध नहीं है।</string>
     <string name="language_pack_wrong_build">यह अनुवाद फ़ाइल किसी अलग ऐप संस्करण के लिए बनाई गई थी।</string>
     <string name="language_pack_invalid">यह फ़ाइल अनुवाद फ़ाइल नहीं है।</string>
@@ -1806,4 +1752,35 @@
     <string name="storage_type_language_pack">ऐप अनुवाद</string>
     <string name="ocr_camera_failed">कैमरा शुरू होने में विफल। पुनः प्रयास करने के लिए टैप करें।</string>
     <string name="handwriting_not_recognized">हस्तलेख पहचाना नहीं जा सका। फिर से प्रयास करें।</string>
+    <string name="cursor_swipe_step">कर्सर स्वाइप दूरी</string>
+    <string name="cursor_swipe_step_summary">स्पेस बार या डिलीट कुंजी पर स्वाइप करते समय हर अक्षर के लिए उंगली की दूरी। अधिक मान का अर्थ है धीमी गति</string>
+    <string name="ai_cancelled">AI अनुरोध रद्द किया गया</string>
+    <string name="learned_words">सीखे हुए शब्द</string>
+    <string name="learned_words_summary">टाइप करने से सीखे गए अलग-अलग शब्दों को देखें और हटाएं</string>
+    <string name="learned_words_empty">कीबोर्ड की वर्तमान भाषाओं के लिए अभी तक कोई सीखा हुआ शब्द नहीं है</string>
+    <string name="clear_learned_words_details">यह आपकी टाइपिंग से सीखे गए सभी शब्दों और अगले-शब्द सुझावों को सभी भाषाओं में हटा देता है। आपका व्यक्तिगत शब्दकोश और अवरुद्ध शब्द सुरक्षित रहेंगे। यह क्रिया वापस नहीं की जा सकती।</string>
+    <string name="auto_add_learned_words">सीखे गए शब्द स्वतः जोड़ें</string>
+    <string name="auto_add_learned_words_summary">कीबोर्ड आपकी टाइपिंग से जो शब्द सीखता है, उन्हें डिवाइस के निजी शब्दकोश में सहेजें</string>
+    <string name="prefs_physical_key_long_press_popup">फ़िज़िकल कुंजियों को दबाकर रखें, पॉपअप अक्षरों के लिए</string>
+    <string name="prefs_physical_key_long_press_popup_summary">फ़िज़िकल कुंजी दबाकर रखने पर उसके पॉपअप के अक्षर सुझाव पट्टी में दिखते हैं; टाइप किए गए अक्षर की जगह कोई एक चुनें</string>
+    <string name="clipboard_history_retention">इतिहास प्रतिधारण</string>
+    <string name="abbreviation_unit_hours">%s घं</string>
+    <string name="abbreviation_unit_days">%s दि</string>
+    <string name="abbreviation_unit_months">%s मा</string>
+    <string name="abbreviation_unit_years">%s वर्ष</string>
+    <string name="theme_name_dynamic_vivid">डायनामिक रंग (जीवंत)</string>
+    <string name="theme_name_warm_night">गर्म रात</string>
+    <string name="theme_name_high_contrast_light">उच्च कंट्रास्ट हल्का</string>
+    <string name="theme_name_high_contrast_dark">उच्च कंट्रास्ट गहरा</string>
+    <string name="theme_name_arctic">आर्कटिक</string>
+    <string name="theme_name_solar_light">सोलर लाइट</string>
+    <string name="theme_name_solar_dark">सोलर डार्क</string>
+    <string name="theme_name_ocean">महासागर</string>
+    <string name="theme_name_dynamic_subtle">डायनामिक रंग (हल्का)</string>
+    <string name="theme_name_clean_light">क्लीन लाइट</string>
+    <string name="theme_name_clean_dark">क्लीन डार्क</string>
+    <string name="theme_name_graphite">ग्रेफ़ाइट</string>
+    <string name="theme_name_pure_black">शुद्ध काला (मंद)</string>
+    <string name="theme_name_deep_sea">गहरा समुद्र</string>
+    <string name="theme_name_pastel">पेस्टल</string>
 </resources>

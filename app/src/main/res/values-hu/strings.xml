@@ -94,7 +94,6 @@
     <string name="settings_category_additional_keys">További billentyűk</string>
     <string name="delete_swipe_summary">A törlés billentyűről való csúsztatással nagyobb szövegrészleteket jelölhet ki és távolíthat el</string>
     <string name="enable_clipboard_history_summary">Ha le van tiltva, a vágólapbillentyű beilleszti a vágólap tartalmát, ha van</string>
-    <string name="clipboard_history_retention_time">Előzmények megőrzésének ideje</string>
     <string name="prefs_keyboard_height_scale">Billentyűzet magassága</string>
     <string name="number_row_summary">A számsor mindig jelenjen meg</string>
     <string name="show_hints">Billentyűtippek megjelenítése</string>
@@ -123,7 +122,6 @@
     <string name="label_wait_key">Várakozás</string>
     <string name="split_spacer_scale">Osztott távolság</string>
     <string name="language_switch_key_switch_both">Mindkettő váltása</string>
-    <string name="add_to_personal_dictionary">Szavak hozzáadása a személyes szótárhoz</string>
     <string name="prefs_always_show_suggestions">A javaslatok mindig jelenjenek meg</string>
     <string name="more_autocorrect">Több automatikus javítás</string>
     <string name="more_autocorrect_summary">Automatikus javítás akkor is, ha a beviteli mező nem kéri kifejezetten</string>
@@ -131,8 +129,6 @@
     <string name="prefs_always_show_suggestions_summary">Más alkalmazások a javaslatok letiltására vonatkozó kérésének mellőzése (problémákat okozhat)</string>
     <string name="switch_language">Nyelvváltás</string>
     <string name="abbreviation_unit_minutes">%s perc</string>
-    <string name="disable_personalized_dicts_message">Vigyázat: Ennek a beállításnak a kikapcsolása törli az eddigi megtanult adatokat</string>
-    <string name="add_to_personal_dictionary_summary">Használja az eszköz saját szótárát a megtanult szavak tárolására</string>
     <string name="backup_restore_message">Mentés vagy betöltés fájlból. Figyelem: a visszaállítás felülírja a meglévő adatokat</string>
     <string name="backup_error">Biztonsági mentési hiba: %s</string>
     <string name="restore_error">Hiba a mentés visszaállításakor: %s</string>
@@ -189,12 +185,9 @@
     <string name="show_vertical_space_swipe">Függőleges csúsztatás a szóközön</string>
     <string name="button_restore">Visszaállítás</string>
     <string name="secondary_locale">Többnyelvű gépelés</string>
-    <string name="load_gesture_library_summary">Adjon meg egy natív könyvtárat a ujjmozdulat-gépeléshez</string>
     <string name="load_gesture_library">Kézmozdulat-gépelési könyvtár betöltése</string>
     <string name="load_gesture_library_message">Szükség lesz a(z) „%s” nevű könyvtárra. Az összeférhetetlen könyvtárak összeomlást okozhatnak a ujjmozdulat-gépelés használatakor.\n\nFigyelem: külső kód betöltése biztonsági kockázatot jelenthet. Csak olyan forrásból származó könyvtárat használjon, amelyben megbízik.</string>
     <string name="checksum_mismatch_message">Ismeretlen könyvtárfájl. Biztos benne, hogy egy megbízható forrásból szerezte be és a következőhöz való: „%s”?</string>
-    <string name="load_gesture_library_button_load">Könyvtár betöltése</string>
-    <string name="load_gesture_library_button_delete">Könyvtár törlése</string>
     <string name="show_popup_keys_title">Több diakritikus jel megjelenítése a felugró menüben</string>
     <string name="url_detection_summary">Webcímek felismerése és egy szóként kezelése</string>
     <string name="language_and_layouts_title">Nyelvek és elrendezések</string>
@@ -206,7 +199,6 @@
     <string name="subtype_generic_sebeolsik_390">%s (Sebeolsik 390)</string>
     <string name="subtype_generic_sebeolsik_final">%s (Sebeolsik Végleges)</string>
     <string name="message_add_custom_layout">Válasszon ki egy kompatibilis formátumú fájlt. A formátumokkal kapcsolatos információk a(z) %s oldalon találhatók.</string>
-    <string name="button_load_custom">Fájl betöltése</string>
     <string name="file_read_error">Fájl nem olvasható</string>
     <string name="delete_layout">Biztosan törli a(z) %s nevű egyéni elrendezést?</string>
     <string name="layout_error">Elrendezési hiba: %s</string>
@@ -451,8 +443,6 @@
     <string name="auto_correct_aggressiveness_desc_2">Kiegyensúlyozott (alapértelmezett)\nStandard javítási megbízhatóság a támogatott beviteli mezőkben.</string>
     <string name="auto_correct_aggressiveness_desc_3">Agresszív\nKiterjeszti az automatikus javítást több alkalmazásra és nem támogatott szövegmezőkre.</string>
     <string name="auto_correct_aggressiveness_desc_4">Nagyon agresszív\nFeltétel nélküli javítás bármely közeli egyezésre minden mezőben.</string>
-    <string name="fine_tune_autocorrect_summary">Aktiválók, extra helyzetek és parancsikon-bővítések konfigurálása</string>
-    <string name="fine_tune_prediction_summary">Személyes szavak prioritásának, kontextus-egyezések és mondatkezdések manuális beállítása</string>
     <string name="prioritize_personal_suggestions">Személyes &amp; tanult szavak előnyben részesítése</string>
     <string name="prioritize_personal_suggestions_summary">Magasabb pontszám-prioritás adása a személyes szótárnak és tanult szavaknak a következő szó előrejelzésekor</string>
     <string name="suggestion_balance_title">Javaslati egyensúly</string>
@@ -484,25 +474,20 @@
     <string name="clipboard_no_search_results">Nincs találat</string>
     <string name="clipboard_clear_all_confirmation">Biztosan törli az összes előzményt?</string>
     <string name="clear_all">Összes törlése</string>
-    <string name="load_gesture_library_button_download">Könyvtár letöltése</string>
     <string name="load_gesture_library_downloading">Gesztuskönyvtár letöltése…</string>
     <string name="load_gesture_library_download_success">Letöltés kész! Újraindítás…</string>
     <string name="load_gesture_library_download_failed">Letöltés sikertelen: %s</string>
     <string name="load_handwriting_plugin">Kézírás bővítmény betöltése</string>
-    <string name="load_handwriting_plugin_button_delete">Bővítmény törlése</string>
     <string name="load_handwriting_plugin_failed">Nem sikerült betölteni a kézírás bővítmény APK-t</string>
     <string name="load_translation_plugin">Fordítási bővítmény betöltése</string>
-    <string name="load_translation_plugin_button_delete">Bővítmény törlése</string>
     <string name="load_translation_plugin_failed">Nem sikerült betölteni a fordítási bővítmény APK-t</string>
     <string name="load_offline_ai_plugin">Offline AI bővítmény</string>
     <string name="load_offline_ai_plugin_summary">APK bővítmény biztosítása az eszközön lévő GGUF modellek engedélyezéséhez</string>
-    <string name="load_offline_ai_plugin_button_delete">Bővítmény törlése</string>
     <string name="load_offline_ai_plugin_failed">Nem sikerült betölteni az Offline AI bővítmény APK-t</string>
     <string name="ocr">Szövegfelismerés (OCR)</string>
     <string name="ocr_title">Szövegfelismerés (OCR)</string>
     <string name="ocr_settings_title">Szövegfelismerési beállítások</string>
     <string name="load_ocr_plugin">OCR bővítmény betöltése</string>
-    <string name="load_ocr_plugin_button_delete">Bővítmény törlése</string>
     <string name="load_ocr_plugin_success">OCR bővítmény sikeresen importálva</string>
     <string name="load_ocr_plugin_failed">Nem sikerült betölteni az OCR bővítmény APK-t</string>
     <string name="ocr_plugin_required_title">OCR bővítmény szükséges</string>
@@ -758,7 +743,6 @@
     <string name="updates_github_sponsor_desc">Szponzoráljon havonta vagy egyszeri alkalommal a GitHub Sponsors-on keresztül</string>
     <string name="updates_opencollective_title">Adományozás az Open Collective-en</string>
     <string name="updates_opencollective_desc">Támogassa nyílt forráskódú fejlesztésünket az Open Collective-en keresztül</string>
-    <string name="updates_offline_notice">Az offline build-ek nem rendelkeznek internet-hozzáférési engedéllyel a frissítések automatikus ellenőrzéséhez.</string>
     <string name="updates_community_title">Közösség &amp; közösségi média</string>
     <string name="updates_community_summary">Csatlakozzon hivatalos csatornáinkhoz a frissítésekért, visszajelzésekért és beszélgetésekért</string>
     <string name="social_website">Weboldal</string>
@@ -1029,12 +1013,9 @@ Nincs háttérbeli AI vagy hálózati használat.</string>
     <string name="emoji_dict_load_failed">Nem sikerült betölteni az emoji szótárt a fájlból</string>
     <string name="emoji_dict_download_failed">Az emoji szótár letöltése sikertelen</string>
     <string name="word_learning_category">Szótanulás</string>
-    <string name="dictionary_installed_on_device">Telepítve az eszközre</string>
     <string name="dictionary_available_in_repo">Elérhető a szótártárban</string>
-    <string name="dictionary_download_from_github">Letöltés a GitHubról</string>
     <string name="dictionary_no_active">Nincsenek aktív szótárak</string>
     <string name="downloading_in_browser_import">Letöltés böngészőben… ha befejeződött, importálja a szótárt</string>
-    <string name="personal_dict_import_gboard">Gboard szótár importálása</string>
     <string name="personal_dict_imported_count">%1$d szó importálva</string>
     <string name="personal_dict_import_failed">Az importálás sikertelen: %1$s</string>
     <string name="libraries_active_engines_title">Aktív motorok és képességek</string>
@@ -1102,7 +1083,6 @@ Figyelem: külső kód betöltése biztonsági kockázatot jelenthet. Csak megb�
     <string name="translation_import_failed">Nem sikerült importálni a fordítási modellt</string>
     <string name="translation_model_browser_note">Töltse le a modellt böngészőben, majd importálja a .zip fájlt</string>
     <string name="translation_model_app_note">Töltse le az alkalmazásban vagy importálja a .zip fájlt</string>
-    <string name="translation_import_zip_button">.zip importálása</string>
     <string name="translation_model_builtin">Beépített</string>
     <string name="translation_model_downloaded_offline_ready">Letöltve (Offline használatra kész)</string>
     <string name="translation_model_removed">%s modell eltávolítva</string>
@@ -1111,7 +1091,6 @@ Figyelem: külső kód betöltése biztonsági kockázatot jelenthet. Csak megb�
     <string name="translation_model_url_not_available">A letöltési URL nem érhető el</string>
     <string name="handwriting_models_title">Kézírás modellek</string>
     <string name="handwriting_import_model_title">Kézírás modell importálása</string>
-    <string name="handwriting_import_files_button">Fájlok importálása</string>
     <string name="handwriting_browser_download_note">Töltse le a modelleket böngészőben, majd importálja</string>
     <string name="handwriting_app_download_note">Töltse le az alkalmazásban vagy importáljon fájlokat</string>
     <string name="handwriting_status_ready_full">Kész (Teljes: Modell + FST)</string>
@@ -1185,7 +1164,6 @@ Figyelem: külső kód betöltése biztonsági kockázatot jelenthet. Csak megb�
     <string name="label_all">Összes</string>
     <string name="label_word">Szó</string>
     <string name="next_step">Tovább</string>
-    <string name="button_load_from_file">Betöltés fájlból</string>
 <string name="handwriting_plugin_update_available_dialog">Frissítés érhető el a kézírás-bővítményhez!
 Helyi verzió: %1$s
 Legújabb verzió: %2$s
@@ -1219,8 +1197,6 @@ Figyelmeztetés: külső kód betöltése biztonsági kockázatot jelenthet. Csa
 Figyelmeztetés: külső kód betöltése biztonsági kockázatot jelenthet. Csak megbízható forrásból származó bővítményt használjon.</string>
     <string name="ocr_plugin_button_update_version">Frissítés erre: %s</string>
     <string name="ocr_plugin_button_download_version">Bővítmény letöltése (%s)</string>
-    <string name="ocr_plugin_button_download">Bővítmény letöltése</string>
-    <string name="ocr_plugin_button_load_storage">APK betöltése tárolóból</string>
     <string name="ocr_plugin_removed_restarting">OCR-bővítmény eltávolítva. Újraindítás...</string>
     <string name="ocr_plugin_open_browser_toast">GitHub kiadások megnyitása a böngészőben… töltse le az APK-t és használja az \'APK betöltése tárolóból\' opciót</string>
     <string name="ocr_plugin_downloading">Bővítmény letöltése...</string>
@@ -1282,7 +1258,6 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="button_import">Importálás</string>
     <string name="sound_pack_browser_note">Töltse le böngészőben, majd importálja a .zip fájlt</string>
     <string name="sound_pack_app_note">Töltse le az alkalmazásban vagy importálja a .zip fájlt</string>
-    <string name="sound_pack_import_zip">.zip importálása</string>
     <string name="search_sound_pack_placeholder">Hangcsomag keresése…</string>
     <string name="sound_pack_default_system_desc">Alapértelmezett rendszer billentyűleütési hang</string>
     <string name="sound_pack_installed_title">Telepített hangcsomagok</string>
@@ -1453,7 +1428,6 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="gif_plugin_not_installed_desc">A GIF beépülő modul keresést és beillesztést biztosít a GIPHY, a Klipy és más szolgáltatók számára anélkül, hogy hálózati hozzáférést biztosítana a billentyűzethez.</string>
     <string name="gif_plugin_untrusted_desc">A telepített GIF-bővítmény aláírása nem egyezik a megbízható tanúsítvánnyal.</string>
     <string name="gif_plugin_unavailable_desc">A GIF beépülő modul szolgáltatás nem válaszol. Kérjük, indítsa el egyszer a beépülő modult, vagy ellenőrizze az engedélyeit.</string>
-    <string name="gif_download_plugin">Töltse le a bővítményt</string>
     <string name="gif_providers_title">Elérhető szolgáltatók</string>
     <string name="gif_dialog_title">Konfigurálja az API-kulcsot</string>
     <string name="gif_provider_configured">Beállítva</string>
@@ -1506,7 +1480,6 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="cjk_settings_title">CJK bemenet</string>
     <string name="cjk_plugin_management">Beépülő modulok kezelése</string>
     <string name="load_cjk_plugin">CJK kiegészítő beépülő modul betöltése</string>
-    <string name="load_cjk_plugin_button_delete">Bővítmény törlése</string>
     <string name="load_cjk_plugin_success">A CJK bővítmény sikeresen importálva</string>
     <string name="load_cjk_plugin_failed">Nem sikerült betölteni a CJK bővítmény APK-ját</string>
     <string name="cjk_plugin_active_status">Beépülő modul aktív</string>
@@ -1516,10 +1489,8 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="cjk_plugin_active_warning">A CJK kiegészítő beépülő modul aktív (verzió:%s).\n\nFigyelem: a külső kód betöltése biztonsági kockázatot jelenthet. Csak megbízható forrásból származó beépülő modult használjon.</string>
     <string name="cjk_plugin_download_dialog_msg">Töltse le vagy töltse be a hivatalos LeanType CJK kiegészítő bővítményt (APK) a kínai pinjin és a japán Romaji-Kana-Kanji bevitel engedélyezéséhez.\n\nFigyelem: a külső kód betöltése biztonsági kockázatot jelenthet. Csak megbízható forrásból származó beépülő modult használjon.</string>
     <string name="cjk_plugin_download_dialog_version_msg">Töltse le vagy töltse be a LeanType CJK bővítményt (%s) a kínai pinjin és a japán Romaji-Kana-Kanji bevitel engedélyezéséhez.\n\nFigyelem: a külső kód betöltése biztonsági kockázatot jelenthet. Csak megbízható forrásból származó beépülő modult használjon.</string>
-    <string name="cjk_plugin_button_download">Letöltés és telepítés</string>
     <string name="cjk_plugin_button_download_version">Letöltés és telepítés (%s)</string>
     <string name="cjk_plugin_button_update_version">Frissítés erre:%s</string>
-    <string name="cjk_plugin_button_load_storage">Betöltés a tárhelyről (APK)</string>
     <string name="cjk_plugin_loaded_restarting">CJK bővítmény betöltve. Újraindítás...</string>
     <string name="cjk_plugin_removed_restarting">CJK plugin eltávolítva. Újraindítás...</string>
     <string name="cjk_plugin_open_browser_toast">A GitHub kiadásainak megnyitása a böngészőben… töltse le az APK-t, és használja a \'Betöltés a tárhelyről\' lehetőséget</string>
@@ -1553,30 +1524,12 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="message_keycodes_reference">Kulcskódok és műveletek hivatkozása:%s</string>
     <string name="updates_plugins_title">Kísérő bővítmények</string>
     <string name="updates_plugin_update_available">Új verzió%selérhető</string>
-    <string name="fine_tune_theme_summary">Állítsa be a sarok sugarát, a navigációs sáv színét, a háttér elmosódását és az egyéni ikonokat</string>
-    <string name="fine_tune_key_previews_summary">Konfigurálja a felugró előnézet méretét, sugarát, függőleges eltolását és az animáció sebességét</string>
-    <string name="fine_tune_keyboard_layout_summary">Állítsa be az oldalsó és alsó párnázást, szűkítse a billentyűközöket, a felosztási távolságot és a betűméretarányt</string>
-    <string name="fine_tune_haptics_summary">Konfigurálja a haptikus motor kiválasztását, a rezgés amplitúdóját és a Ne zavarjanak felülírást</string>
-    <string name="fine_tune_additional_keys_summary">Konfigurálja a lokalizált számjegyeket, a szimbólumok sorait, a kapcsológombokat és a felugró ablakok viselkedését</string>
-    <string name="fine_tune_clipboard_summary">Állítsa be a rögzített tételek sorrendjét, a hajtogatást és a vágólap betűméretét</string>
-    <string name="fine_tune_toolbar_summary">Konfigurálja az automatikus bővítést, a gépelés automatikus elrejtését, a billentyűk igazítását és a hardveres billentyűzet módokat</string>
-    <string name="fine_tune_gesture_summary">Konfigurálja a lebegő előnézeti pozíciót, a nyomvonal eltüntetési sebességét és a helyismeretes kézmozdulatokkal történő gépelést</string>
-    <string name="fine_tune_swipes_summary">Konfigurálja a függőleges csúsztatási műveleteket, a csúsztatási távolságokat, az érzékenységet és az érintőpad beállításait</string>
-    <string name="fine_tune_advanced_summary">Konfigurálja a hardveres billentyűzetkiosztásokat, az URL-észlelést és a kísérleti jelzőket</string>
     <string name="fine_tune_foldable_title">Összecsukható és nagy kijelző</string>
-    <string name="fine_tune_foldable_summary">Konfigurálja a billentyűzet magasságát, az osztott elrendezést és a párnázást, amikor ki van hajtva</string>
     <string name="unfolded_keyboard_height_scale">Kihajtott billentyűzet magasság</string>
     <string name="unfolded_bottom_padding_scale">Kibontott alsó párnázás</string>
     <string name="unfolded_split_keyboard">Osztott billentyűzet kibontott állapotban</string>
     <string name="unfolded_split_spacer_scale">Kibontott osztott távtartó skála</string>
-    <string name="fine_tune_autocorrect_title">Automatikus javítás</string>
-    <string name="fine_tune_prediction_title">Előrejelzés részletei</string>
-    <string name="fine_tune_theme_title">Téma és határok</string>
     <string name="fine_tune_key_previews_title">Legfontosabb előugró ablakok és előnézetek</string>
-    <string name="fine_tune_keyboard_layout_title">A billentyűzet mérete és betűtípusai</string>
-    <string name="fine_tune_haptics_title">Haptika és vibráció</string>
-    <string name="fine_tune_additional_keys_title">Másodlagos és elrendezési kulcsok</string>
-    <string name="fine_tune_clipboard_title">A vágólap viselkedése</string>
     <string name="fine_tune_toolbar_title">Az eszköztár viselkedése</string>
     <string name="fine_tune_gesture_title">Gépelés kézmozdulatokkal</string>
     <string name="fine_tune_swipes_title">Csúsztatási mozdulatok és az érintőpad</string>
@@ -1590,10 +1543,7 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="blocked_words_import_failed">Nem sikerült importálni a blokkolt szavakat:%1$s</string>
     <string name="blocked_words_export_failed">Nem sikerült a blokkolt szavak exportálása:%1$s</string>
     <string name="select_import_language">Válassza ki az alapértelmezett nyelvet a nyelvi címkék nélkül importált szavakhoz:</string>
-    <string name="select_file">Válassza ki a fájlt</string>
     <string name="clear_learned_words_title">Tisztítsa meg a tanult szavakat</string>
-    <string name="clear_learned_words_summary">Törölje a gépelésből tanult összes szót és a következő szóra vonatkozó javaslatot</string>
-    <string name="clear_learned_words_confirmation">Biztosan törölni szeretné az összes tanult szót és javaslatot?</string>
     <string name="clear_learned_words_success">A tanult szavak tisztázva</string>
     <string name="space_swipe_delete_word_entry">Szó törlése</string>
     <string name="personal_dict_export">Szótár exportálása</string>
@@ -1630,7 +1580,6 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="text_expander_shortcuts_count">%d billentyűparancs</string>
     <string name="text_expander_all_hint">Formátum: === billentyűparancs === a kibontandó szöveggel</string>
     <string name="text_expander_save_file">Mentés fájlként</string>
-    <string name="text_expander_load_file">Betöltés fájlból</string>
     <string name="text_expander_file_name">text_shortcuts.txt</string>
     <string name="text_expander_file_error">Nem lehetett olvasni vagy írni a fájlt</string>
     <string name="text_expander_restore_previous">Az előző visszaállítása</string>
@@ -1755,9 +1704,6 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="language_pack_missing">%s: nincs telepítve, az alkalmazás angolul jeleníti meg</string>
     <string name="language_pack_dialog_title">%s fordítása</string>
     <string name="language_pack_dialog_message">Az alkalmazás kis méretének megőrzése érdekében a fordítások külön töltődnek le. Töltse le a(z) %s fordítását, vagy importálja fájlból.</string>
-    <string name="language_pack_download">Fordítás letöltése</string>
-    <string name="language_pack_import">Importálás fájlból</string>
-    <string name="language_pack_remove">Fordítás eltávolítása</string>
     <string name="language_pack_download_failed">A letöltés sikertelen. Ehhez az alkalmazásverzióhoz még nincs elérhető fordítás.</string>
     <string name="language_pack_wrong_build">Ez a fordítási fájl egy másik alkalmazásverzióhoz készült.</string>
     <string name="language_pack_invalid">Ez a fájl nem fordítási fájl.</string>
@@ -1766,4 +1712,35 @@ Lehetővé teszi az eszközön futó GGUF / llama.cpp következtetést a javít�
     <string name="storage_type_language_pack">alkalmazásfordítás</string>
     <string name="ocr_camera_failed">Nem sikerült elindítani a kamerát. Koppintson az újrapróbálkozáshoz.</string>
     <string name="handwriting_not_recognized">Nem sikerült felismerni a kézírást. Próbálja újra.</string>
+    <string name="cursor_swipe_step">Kurzorcsúsztatás távolsága</string>
+    <string name="cursor_swipe_step_summary">Az ujj által megtett távolság karakterenként szóköz- vagy törlésbillentyűn csúsztatáskor. Magasabb érték = lassabb</string>
+    <string name="ai_cancelled">MI-kérés megszakítva</string>
+    <string name="learned_words">Megtanult szavak</string>
+    <string name="learned_words_summary">A gépelés során megtanult egyes szavak megtekintése és törlése</string>
+    <string name="learned_words_empty">A billentyűzet jelenlegi nyelveihez még nincsenek megtanult szavak</string>
+    <string name="clear_learned_words_details">Ez törli az összes szót és a következő szóra vonatkozó javaslatot, amelyet a gépelés alapján tanult meg, minden nyelven. A személyes szótár és a letiltott szavak megmaradnak. Ez a művelet nem vonható vissza.</string>
+    <string name="auto_add_learned_words">Új szavak automatikus hozzáadása</string>
+    <string name="auto_add_learned_words_summary">Az billentyűzet által a gépelésből tanult szavak mentése az eszköz személyes szótárába</string>
+    <string name="prefs_physical_key_long_press_popup">Fizikai billentyűk tartása a felugró karakterekhez</string>
+    <string name="prefs_physical_key_long_press_popup_summary">Fizikai billentyű tartása esetén a felugró karakterei megjelennek a javaslatsávban; válasszon egyet a beírt betű helyettesítéséhez</string>
+    <string name="clipboard_history_retention">Előzmények megőrzése</string>
+    <string name="abbreviation_unit_hours">%s ó</string>
+    <string name="abbreviation_unit_days">%s nap</string>
+    <string name="abbreviation_unit_months">%s hó</string>
+    <string name="abbreviation_unit_years">%s év</string>
+    <string name="theme_name_dynamic_vivid">Dinamikus színek (élénk)</string>
+    <string name="theme_name_warm_night">Meleg éjszaka</string>
+    <string name="theme_name_high_contrast_light">Nagy kontrasztú világos</string>
+    <string name="theme_name_high_contrast_dark">Nagy kontrasztú sötét</string>
+    <string name="theme_name_arctic">Sarkvidéki</string>
+    <string name="theme_name_solar_light">Napfényes világos</string>
+    <string name="theme_name_solar_dark">Napfényes sötét</string>
+    <string name="theme_name_ocean">Óceán</string>
+    <string name="theme_name_dynamic_subtle">Dinamikus színek (visszafogott)</string>
+    <string name="theme_name_clean_light">Tiszta világos</string>
+    <string name="theme_name_clean_dark">Tiszta sötét</string>
+    <string name="theme_name_graphite">Grafit</string>
+    <string name="theme_name_pure_black">Tiszta fekete (halványított)</string>
+    <string name="theme_name_deep_sea">Mély-tengeri</string>
+    <string name="theme_name_pastel">Pasztell</string>
 </resources>

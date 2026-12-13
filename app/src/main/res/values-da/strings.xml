@@ -89,7 +89,7 @@
     <string name="settings_no_limit">Ingen grænse</string>
     <string name="enable_clipboard_history">Aktivér udklipsholderhistorik</string>
     <string name="enable_clipboard_history_summary">Hvis deaktiveret, indsætter udklipsholdertasten eventuelt indhold af udklipsholderen</string>
-    <string name="clipboard_history_retention_time">Opbevaringstid for historik</string>
+    <string name="clipboard_history_retention">Opbevaring af historik</string>
     <string name="key_borders">Tastekanter</string>
     <string name="day_night_mode">Automatisk dag-/nattilstand</string>
     <string name="day_night_mode_summary">Udseende følger systemindstillinger</string>
@@ -130,8 +130,6 @@
     <string name="prefs_always_show_suggestions_summary">Ignorer andre apps\' anmodning om at deaktivere forslag (kan skabe problemer)</string>
     <string name="button_backup">Backup</string>
     <string name="language_switch_key_switch_both">Skift begge</string>
-    <string name="add_to_personal_dictionary">Føj ord til personlig ordbog</string>
-    <string name="add_to_personal_dictionary_summary">Brug enhedens personlige ordbog til at gemme indlærte ord</string>
     <string name="prefs_always_show_suggestions">Vis altid forslag</string>
     <string name="more_autocorrect">Mere autokorrektion</string>
     <string name="more_autocorrect_summary">Autokorrektur, selv når inputfeltet ikke eksplicit efterspørger det</string>
@@ -140,8 +138,6 @@
     <string name="button_restore">Gendan</string>
     <string name="secondary_locale">Flersproget skrivning</string>
     <string name="gesture_floating_preview_static">Flydende forhåndsvisning</string>
-    <string name="load_gesture_library_button_load">Indlæs bibliotek</string>
-    <string name="load_gesture_library_button_delete">Slet bibliotek</string>
     <string name="hint_source">Vælg hint-kilde</string>
     <string name="down" tools:keep="@string/down">Ned</string>
     <string name="layout_symbols" tools:keep="@string/layout_symbols">Symboler</string>
@@ -176,7 +172,6 @@
     <string name="user_dict_word_already_present">Dette ord findes allerede i brugerordbogen %s. Skriv venligst et andet.</string>
     <string name="theme_name_light" tools:keep="@string/theme_name_light">Lys</string>
     <string name="vibrate_in_dnd_mode">Vibrer i Forstyr ikke-tilstand</string>
-    <string name="disable_personalized_dicts_message">Advarsel: Deaktivering af denne indstilling rydder indlærte data</string>
     <string name="show_popup_keys_all">Tilføj alle tilgængelige varianter</string>
     <string name="one_handed" tools:keep="@string/one_handed">Enhåndstilstand</string>
     <string name="day_or_night_day">Dag</string>
@@ -214,7 +209,6 @@
     <string name="delete_layout">Slet brugerdefineret layout %s?</string>
     <string name="edit_layout">Tryk for at redigere rå layout</string>
     <string name="layout_symbols_shifted" tools:keep="@string/layout_symbols_shifted">Flere symboler</string>
-    <string name="button_load_custom">Indlæs fil</string>
     <string name="customize_background_image_landscape">Indstil baggrundsbillede (liggende)</string>
     <string name="theme_name_dynamic" tools:keep="@string/theme_name_dynamic">Dynamiske farver</string>
     <string name="theme_name_holo_white" tools:keep="@string/theme_name_holo_white">Holo-hvid</string>

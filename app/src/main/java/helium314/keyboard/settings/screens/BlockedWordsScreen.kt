@@ -387,6 +387,7 @@ fun BlockedWordsScreen(
 
     if (showClearAllDialog) {
         ConfirmationDialog(
+            title = { Text(stringResource(R.string.storage_delete_confirm_title)) },
             onDismissRequest = { showClearAllDialog = false },
             onConfirmed = {
                 showClearAllDialog = false
@@ -409,7 +410,7 @@ fun BlockedWordsScreen(
                 importLauncher.launch(arrayOf("text/plain", "text/comma-separated-values", "text/tab-separated-values", "*/*"))
             },
             title = { Text(stringResource(R.string.import_blocked_words)) },
-            confirmButtonText = stringResource(R.string.select_file),
+            confirmButtonText = stringResource(R.string.button_import),
             content = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.select_import_language))

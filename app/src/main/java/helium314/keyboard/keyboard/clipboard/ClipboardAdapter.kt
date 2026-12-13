@@ -2,6 +2,8 @@
 
 package helium314.keyboard.keyboard.clipboard
 
+import helium314.keyboard.latin.utils.keyboardCornerRadiusPx
+import helium314.keyboard.latin.utils.withKeyboardCorners
 import android.annotation.SuppressLint
 import android.graphics.Typeface
 import android.util.TypedValue
@@ -236,8 +238,7 @@ class ClipboardAdapter(
 
     private fun createCardBackground(view: View): Drawable {
         val colors = Settings.getValues().mColors
-        val radiusDp = Settings.getValues().mKeyBorderRadius.takeIf { it >= 0f } ?: 8f
-        val radiusPx = radiusDp * view.resources.displayMetrics.density
+        val radiusPx = keyboardCornerRadiusPx(view.resources)
         val cardBg = colors.get(ColorType.POPUP_KEYS_BACKGROUND)
         val mainBg = colors.get(ColorType.MAIN_BACKGROUND)
         val isDark = isDarkColor(mainBg) || isDarkColor(cardBg)
@@ -302,7 +303,6 @@ class ClipboardAdapter(
         private val contentView: TextView
         private val imageContainer: View
         private val imageView: ImageView
-        private val imageNameView: TextView
 
         init {
             view.apply {
@@ -318,8 +318,7 @@ class ClipboardAdapter(
             selectedOverlay?.background = GradientDrawable().apply {
                 val colors = Settings.getValues().mColors
                 val accentColor = colors.get(ColorType.ACTION_KEY_BACKGROUND)
-                val radiusDp = Settings.getValues().mKeyBorderRadius.takeIf { it >= 0f } ?: 8f
-                val radiusPx = radiusDp * view.resources.displayMetrics.density
+                val radiusPx = keyboardCornerRadiusPx(view.resources)
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = radiusPx
                 setColor(ColorUtils.setAlphaComponent(accentColor, 0x26))
@@ -332,9 +331,9 @@ class ClipboardAdapter(
             }
             imageContainer = view.findViewById<View>(R.id.clipboard_entry_image_container).apply {
                 visibility = View.GONE
+                background = background.withKeyboardCorners(view.resources)
             }
             imageView = view.findViewById(R.id.clipboard_entry_image)
-            imageNameView = view.findViewById(R.id.clipboard_entry_image_name)
             contentView = view.findViewById<TextView>(R.id.clipboard_entry_content).apply {
                 typeface = itemTypeFace
                 setTextColor(itemTextColor)
@@ -381,13 +380,14 @@ class ClipboardAdapter(
                 imageContainer.visibility = View.VISIBLE
                 val file = java.io.File(historyEntry.imageUri)
                 if (file.exists()) {
-                    imageNameView.text = file.name
+                    imageView.contentDescription = historyEntry.text // "[Image]" or "[Screenshot]"
                     val tag = file.absolutePath
                     imageView.tag = tag
                     imageView.setImageDrawable(null)
                     adapterScope.launch {
                         val bitmap = withContext(Dispatchers.IO) {
-                            BitmapUtils.decodeSampledBitmap(file, maxDim = 256)
+                            // a screenshot gives 540 px width, enough for the card; smaller looks pixelated when stretched
+                            BitmapUtils.decodeSampledBitmap(file, maxDim = 640)
                         }
                         if (imageView.tag == tag) {
                             imageView.setImageBitmap(bitmap)

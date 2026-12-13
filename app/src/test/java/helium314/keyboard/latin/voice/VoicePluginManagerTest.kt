@@ -69,6 +69,20 @@ class VoicePluginManagerTest {
     }
 
     @Test
+    fun pluginProcessDeath_releasesBindingOnce() {
+        assertTrue(manager.bindIfNeeded())
+        fakeContext.simulateConnected()
+        fakeContext.lastConn?.onServiceDisconnected(ComponentName("com.leanbitlab.leantype.voice.offline", "VoiceEngineService"))
+        shadowOf(Looper.getMainLooper()).idle()
+        // the binding is released, so Android does not restart the plugin in the background
+        assertEquals(1, fakeContext.unbindCalls)
+        assertFalse(manager.isPluginConnected())
+        // nothing left to release later
+        manager.unbind()
+        assertEquals(1, fakeContext.unbindCalls)
+    }
+
+    @Test
     fun unbindAfterDelay_noopWhenNotBound() {
         manager.unbindAfterDelay(300_000L)
         assertFalse(manager.hasScheduledUnbind())
@@ -206,7 +220,7 @@ class VoicePluginManagerTest {
     }
 
     @Test
-    fun resolveMaxDurationSec_allowsExplicitUnlimitedAndDefaultsInvalid() {
+    fun resolveMaxDurationSec_limitsUnlimitedUnlessPiecewiseAndDefaultsInvalid() {
         assertEquals(30, VoiceInputManager.resolveMaxDurationSec(null))
         assertEquals(30, VoiceInputManager.resolveMaxDurationSec("invalid"))
         assertEquals(30, VoiceInputManager.resolveMaxDurationSec("-5"))
@@ -215,7 +229,9 @@ class VoicePluginManagerTest {
         assertEquals(60, VoiceInputManager.resolveMaxDurationSec("60"))
         assertEquals(600, VoiceInputManager.resolveMaxDurationSec("600"))
         assertEquals(3600, VoiceInputManager.resolveMaxDurationSec("3600"))
-        assertEquals(0, VoiceInputManager.resolveMaxDurationSec("0"))
+        assertEquals(1800, VoiceInputManager.resolveMaxDurationSec("0"))
+        assertEquals(0, VoiceInputManager.resolveMaxDurationSec("0", piecewise = true))
+        assertEquals(600, VoiceInputManager.resolveMaxDurationSec("600", piecewise = true))
     }
 
     @Test

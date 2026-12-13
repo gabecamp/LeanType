@@ -11,8 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -24,12 +22,17 @@ import androidx.navigation.compose.rememberNavController
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.settings.getTransitionAnimationScale
-import helium314.keyboard.latin.utils.getActivity
-import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.screens.AIIntegrationScreen
 import helium314.keyboard.settings.screens.AboutScreen
 import helium314.keyboard.settings.screens.AdvancedSettingsScreen
 import helium314.keyboard.settings.screens.AppearanceScreen
+import helium314.keyboard.settings.screens.ThemeScreen
+import helium314.keyboard.settings.screens.KeyBordersScreen
+import helium314.keyboard.settings.screens.SizeLayoutScreen
+import helium314.keyboard.settings.screens.EmojiSettingsScreen
+import helium314.keyboard.settings.screens.FoldableScreen
+import helium314.keyboard.settings.screens.KeyAppearanceScreen
+import helium314.keyboard.settings.screens.KeyPopupsScreen
 import helium314.keyboard.settings.screens.ColorsScreen
 import helium314.keyboard.settings.screens.DebugScreen
 import helium314.keyboard.settings.screens.CustomAIKeysScreen
@@ -42,6 +45,7 @@ import helium314.keyboard.settings.screens.MainSettingsScreen
 import helium314.keyboard.settings.screens.PersonalDictionariesScreen
 import helium314.keyboard.settings.screens.PersonalDictionaryScreen
 import helium314.keyboard.settings.screens.BlockedWordsScreen
+import helium314.keyboard.settings.screens.LearnedWordsScreen
 import helium314.keyboard.settings.screens.PreferencesScreen
 import helium314.keyboard.settings.screens.SecondaryLayoutScreen
 import helium314.keyboard.settings.screens.SoundSettingsScreen
@@ -69,19 +73,6 @@ fun SettingsNavHost(
             SettingsDestination.navEvents.collect { route ->
                 navController.navigate(route)
             }
-        }
-    }
-
-    // fine-tune sections start closed on every page opened from the main page (and on a fresh settings start);
-    // moving between a page and its sub-pages keeps them as the user left them
-    val ctx = LocalContext.current
-    var collapsedAtStart by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(navController) {
-        navController.currentBackStackEntryFlow.collect { entry ->
-            if (collapsedAtStart && entry.destination.route != SettingsDestination.Settings) return@collect
-            collapsedAtStart = true
-            collapseFineTuneSections(ctx.prefs())
-            (ctx.getActivity() as? SettingsActivity)?.prefChanged()
         }
     }
 
@@ -186,6 +177,27 @@ fun SettingsNavHost(
         composable(SettingsDestination.Appearance) {
             AppearanceScreen(onClickBack = ::goBack)
         }
+        composable(SettingsDestination.AppearanceTheme) {
+            ThemeScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.AppearanceBorders) {
+            KeyBordersScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.AppearanceSize) {
+            SizeLayoutScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.AppearanceEmoji) {
+            EmojiSettingsScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.AppearanceFoldable) {
+            FoldableScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.AppearanceKeys) {
+            KeyAppearanceScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.AppearancePopups) {
+            KeyPopupsScreen(onClickBack = ::goBack)
+        }
         composable(SettingsDestination.PersonalDictionary + "{locale}") {
             val locale = it.arguments?.getString("locale")?.takeIf { loc -> loc.isNotBlank() }?.constructLocale()
             PersonalDictionaryScreen(
@@ -198,6 +210,9 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.BlockedWords) {
             BlockedWordsScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.LearnedWords) {
+            LearnedWordsScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.Languages) {
             LanguageScreen(onClickBack = ::goBack)
@@ -270,11 +285,19 @@ object SettingsDestination {
     const val AIIntegration = "ai_integration"
     const val Debug = "debug"
     const val Appearance = "appearance"
+    const val AppearanceTheme = "appearance_theme"
+    const val AppearanceBorders = "appearance_borders"
+    const val AppearanceSize = "appearance_size"
+    const val AppearanceEmoji = "appearance_emoji"
+    const val AppearanceFoldable = "appearance_foldable"
+    const val AppearanceKeys = "appearance_keys"
+    const val AppearancePopups = "appearance_popups"
     const val Colors = "colors/"
     const val ColorsNight = "colors_night/"
     const val PersonalDictionaries = "personal_dictionaries"
     const val PersonalDictionary = "personal_dictionary/"
     const val BlockedWords = "blocked_words"
+    const val LearnedWords = "learned_words"
     const val Languages = "languages"
     const val LanguagesList = "languages_list"
     const val Subtype = "subtype/"

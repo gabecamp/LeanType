@@ -106,8 +106,6 @@
     <string name="spell_checker_service_name">Stafsetningarleiðrétting LeanType</string>
     <string name="ime_settings">LeanType</string>
     <string name="button_backup">Öryggisafrit</string>
-    <string name="load_gesture_library_button_load">Hlaða inn orðasafni</string>
-    <string name="load_gesture_library_button_delete">Eyða orðasafni</string>
     <string name="layout_emoji_bottom_row" tools:keep="@string/layout_emoji_bottom_row">Tjáningartákn í neðstu röð</string>
     <string name="dictionary_settings_category">Orðasöfn</string>
     <string name="internal_dictionary_summary">Innra aðalorðasafn</string>
@@ -160,7 +158,6 @@
     <string name="voice" tools:keep="@string/voice">Raddinnsláttur</string>
     <string name="one_handed" tools:keep="@string/one_handed">Einnar-handar hamur</string>
     <string name="file_read_error">Get ekki lesið skrá</string>
-    <string name="button_load_custom">Hlaða inn skrá</string>
     <string name="subtype_xdq">Kaitag</string>
     <string name="subtype_generic_sebeolsik_390">%s (Sebeolsik 390)</string>
     <string name="subtype_probhat_bn_BD">%s (Probhat)</string>
@@ -193,7 +190,6 @@
     <string name="language_switch_key_behavior">Hegðun lykils til að breyta tungumáli</string>
     <string name="settings_no_limit">Engin takmörk</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Dekkra</string>
-    <string name="add_to_personal_dictionary">Bæta orðum við einkaorðasafn</string>
     <string name="enable_clipboard_history">Virkja klippispjaldsferil</string>
     <string name="backup_restore_title">Öryggisafrit og endurheimta</string>
     <string name="backup_error">Villa í öryggisafriti: %s</string>
@@ -279,7 +275,7 @@
     <string name="prefs_language_swipe_distance">Þröskuldur fyrir lárétt strok</string>
     <string name="customize_toolbar_key_codes">Sérsníða lyklakóða verkfærastiku</string>
     <string name="auto_hide_toolbar">Fela verkfærastiku sjálfvirkt</string>
-    <string name="clipboard_history_retention_time">Tími sem á að geyma breytingaferil</string>
+    <string name="clipboard_history_retention">Geymsla breytingaferils</string>
     <string name="subtype_generic_student">%s (námsmanna)</string>
     <string name="autospace_after_punctuation">Sjálfvirkt bil á eftir greinamerkjum</string>
     <string name="custom_font">Velja sérsniðið letur úr skrá</string>
@@ -287,9 +283,7 @@
     <string name="toolbar_keys">Veldu lykla á verkfærastiku</string>
     <string name="clipboard_toolbar_keys">Veldu klippispjaldslykla á verkfærastiku</string>
     <string name="customize_currencies_detail">Stilltu aðal- og allt að 6 viðbótar gjaldmiðlatákn, aðskilin með bilum</string>
-    <string name="disable_personalized_dicts_message">Aðvörun: Sé þessi stilling gerð óvirk verða öll lærð gögn hreinsuð</string>
     <string name="dictionary_file_error">Villa: Valin skrá er ekki gild orðasafnsskrá</string>
-    <string name="add_to_personal_dictionary_summary">Nota einkaorðasafn til að geyma lærð orð</string>
     <string name="center_suggestion_text_to_enter">Alltaf nota miðjutillögu</string>
     <string name="hidden_features_summary">Birta eiginleika sem annars væri kannski ekki tekið eftir</string>
     <string name="show_popup_keys_main">Bæta við mjög algengum tilbrigðum (sjálfgefið)</string>
@@ -324,7 +318,6 @@
     <string name="prefs_long_press_symbol_for_numpad">Ýttu lengi á táknalykil til að fá talnaborð</string>
     <string name="center_suggestion_text_to_enter_summary">Við að ýta á bilslá eða greinarmerki verður tillagan í miðjunni sett inn</string>
     <string name="checksum_mismatch_message">Óþekkt orðasafnsskrá. Ertu viss um að þú hafi fengið hana frá áreiðanlegum aðila og að hún sé fyrir \'%s\'?</string>
-    <string name="load_gesture_library_summary">Gefðu upp innfellt aðgerðasafn til að virkja innslátt með bendingum</string>
     <string name="backup_restore_message">Vista eða hlaða inn úr skrá. Aðvörun: endurheimta mun yfirskrifa fyrirliggjandi gögn</string>
     <string name="layout_clip_bottom_row" tools:keep="@string/layout_clip_bottom_row">Neðsta röð klippispjalds</string>
     <string name="auto_hide_toolbar_summary">Fela verkfærastikuna þegar tillögur eru í boði</string>

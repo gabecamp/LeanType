@@ -97,7 +97,6 @@
     <string name="show_emoji_key">Emoji tuşu</string>
     <string name="enable_clipboard_history">Pano geçmişini etkinleştir</string>
     <string name="enable_clipboard_history_summary">Devre dışı bırakılırsa, pano tuşu varsa pano içeriğini yapıştıracaktır</string>
-    <string name="clipboard_history_retention_time">Geçmiş saklama süresi</string>
     <string name="number_row_summary">Her zaman sayı satırını göster</string>
     <string name="more_keys_strip_description">Diğer tuşlar</string>
     <string name="show_hints">Tuş ipuçlarını göster</string>
@@ -123,8 +122,6 @@
     <string name="label_search_key">"Arama"</string>
     <string name="label_pause_key">"Dur"</string>
     <string name="label_wait_key">"Bekle"</string>
-    <string name="disable_personalized_dicts_message">Uyarı: Bu ayarı devre dışı bırakmak öğrenilmiş verileri temizler</string>
-    <string name="add_to_personal_dictionary">Kişisel sözlüğe kelime ekle</string>
     <string name="prefs_always_show_suggestions">Her zaman önerileri göster</string>
     <string name="language_switch_key_switch_both">İkisini de değiştir</string>
     <string name="button_backup">Yedekle</string>
@@ -134,11 +131,8 @@
     <string name="switch_language">Dili değiştir</string>
     <string name="button_restore">Geri yükle</string>
     <string name="secondary_locale">Çok dilli yazma</string>
-    <string name="load_gesture_library_button_load">Kitaplığı yükle</string>
-    <string name="load_gesture_library_button_delete">Kitaplığı sil</string>
     <string name="language_and_layouts_title">Diller ve Düzenler</string>
     <string name="more_autocorrect">Daha fazla otomatik düzeltme</string>
-    <string name="add_to_personal_dictionary_summary">Öğrenilmiş kelimeleri depolamak için cihaz kişisel sözlüğünü kullan</string>
     <string name="localized_number_row">Sayı satırını yerelleştir</string>
     <string name="theme_name_cloudy" ns0:keep="@string/theme_name_cloudy">Gölgeli</string>
     <string name="toast_msg_clipboard_copy">İçerik kopyalandı</string>
@@ -220,7 +214,6 @@
     <string name="button_select_language">Dil seç</string>
     <string name="subtype_generic_extended">%s (Genişletilmiş)</string>
     <string name="message_add_custom_layout">Uyumlu formatta bir dosya seç. Formatlarla ilgili bilgi %s mevcuttur.</string>
-    <string name="button_load_custom">Dosyayı yükle</string>
     <string name="copy_to_clipboard">Panoya kopyala</string>
     <string name="load">Yükle</string>
     <string name="button_save_file">Dosyaya kaydet</string>
@@ -256,7 +249,6 @@
     <string name="dialog_close">Kapat</string>
     <string name="text_tap_languages">Ayarları açmak için dile dokun</string>
     <string name="load_gesture_library">Hareketle yazma kitaplığını yükle</string>
-    <string name="load_gesture_library_summary">Hareketle yazmayı etkinleştirmek için yerel bir kitaplık sağla</string>
     <string name="load_gesture_library_message">\'%s\' için kütüphaneye ihtiyacın olacak. Hareketle yazma kullanılırken uyumsuz kitaplıklar çökebilir.
 \n
 \nUyarı: Harici kodun yüklenmesi güvenlik riski oluşturabilir. Yalnızca güvenilir bir kaynaktan gelen kitaplığı kullan.</string>
@@ -464,15 +456,12 @@
     <string name="clipboard_clear_all_confirmation">Tüm geçmişi temizlemek istediğinizden emin misiniz?</string>
     <string name="clear_all">Tümünü Temizle</string>
     <string name="clipboard_search">Pano araması</string>
-    <string name="load_gesture_library_button_download">Kütüphaneyi indir</string>
     <string name="load_gesture_library_downloading">Hareket kütüphanesi indiriliyor…</string>
     <string name="load_gesture_library_download_success">İndirme tamamlandı! Yeniden başlatılıyor…</string>
     <string name="load_gesture_library_download_failed">İndirme başarısız: %s</string>
     <string name="load_handwriting_plugin">El yazısı eklentisini yükle</string>
-    <string name="load_handwriting_plugin_button_delete">Eklentiyi sil</string>
     <string name="load_handwriting_plugin_failed">El yazısı eklentisi APK\'sı yüklenemedi</string>
     <string name="load_translation_plugin">Çeviri eklentisini yükle</string>
-    <string name="load_translation_plugin_button_delete">Eklentiyi sil</string>
     <string name="load_translation_plugin_failed">Çeviri eklentisi APK\'sı yüklenemedi</string>
     <string name="handwriting">El yazısı</string>
     <string name="delete_handwriting_model">İndirilen modeli sil</string>
@@ -706,8 +695,6 @@
     <string name="auto_correct_aggressiveness_desc_2">Dengeli (Varsayılan)\nDesteklenen giriş alanlarında standart düzeltme güvenilirliği.</string>
     <string name="auto_correct_aggressiveness_desc_3">Agresif\nOtomatik düzeltmeyi daha fazla uygulamaya ve yardımcı olmayan alanlara genişletir.</string>
     <string name="auto_correct_aggressiveness_desc_4">Çok agresif\nTüm alanlarda herhangi bir yakın eşleşme için koşulsuz düzeltme.</string>
-    <string name="fine_tune_autocorrect_summary">Tetikleyicileri, ek durumları ve kısayol genişletmesini yapılandırın</string>
-    <string name="fine_tune_prediction_summary">Kişisel kelime önceliğini, bağlamı ve cümle başlangıçlarını manuel olarak ayarlayın</string>
     <string name="suggestion_balance_title">Öneri dengesi</string>
     <string name="suggestion_balance_summary">Sözlük doğruluğu ile kişisel yazma geçmişi arasındaki dengeyi ayarlayın</string>
     <string name="suggestion_balance_desc_1">Sözlük odaklı\nStandart dil sözlüklerine öncelik verir; doğrulanmamış öğrenilmiş kelimeleri en aza indirir.</string>
@@ -717,13 +704,11 @@
     <string name="suggestion_balance_desc_5">Yüksek oranda kişiselleştirilmiş\nSözlük yerine öğrenilmiş geçmişi ve kişisel kelimeleri güçlü bir şekilde tercih eder.</string>
     <string name="load_offline_ai_plugin">Çevrimdışı AI eklentisi</string>
     <string name="load_offline_ai_plugin_summary">Cihaz üzerinde yerel GGUF modellerini etkinleştirmek için bir eklenti APK\'sı sağlayın</string>
-    <string name="load_offline_ai_plugin_button_delete">Eklentiyi sil</string>
     <string name="load_offline_ai_plugin_failed">Çevrimdışı AI eklentisi APK\'sı yüklenemedi</string>
     <string name="ocr">Metin tanıma (OCR)</string>
     <string name="ocr_title">Metin tanıma (OCR)</string>
     <string name="ocr_settings_title">Metin tanıma ayarları</string>
     <string name="load_ocr_plugin">OCR eklentisi yükle</string>
-    <string name="load_ocr_plugin_button_delete">Eklentiyi sil</string>
     <string name="load_ocr_plugin_success">OCR eklentisi başarıyla içe aktarıldı</string>
     <string name="load_ocr_plugin_failed">OCR eklentisi APK\'sı yüklenemedi</string>
     <string name="ocr_plugin_required_title">OCR eklentisi gerekli</string>
@@ -879,7 +864,6 @@
     <string name="updates_github_sponsor_desc">GitHub Sponsors ile aylık veya tek seferlik bağışta bulunun</string>
     <string name="updates_opencollective_title">Open Collective üzerinden bağış yapın</string>
     <string name="updates_opencollective_desc">Açık kaynak geliştirmemizi Open Collective ile destekleyin</string>
-    <string name="updates_offline_notice">Çevrimdışı sürümlerin güncellemeleri otomatik denetlemek için İnternet izni yoktur.</string>
     <string name="updates_community_title">Topluluk &amp; sosyal ağlar</string>
     <string name="updates_community_summary">Güncellemeler, geri bildirimler ve tartışmalar için resmi kanallarımıza katılın</string>
     <string name="social_website">Web Sitesi</string>
@@ -1065,12 +1049,9 @@ Arka plan AI veya ağ kullanımı yok.</string>
     <string name="emoji_dict_load_failed">Emoji sözlüğü dosyadan yüklenemedi</string>
     <string name="emoji_dict_download_failed">Emoji sözlüğü indirilemedi</string>
     <string name="word_learning_category">Kelime öğrenme</string>
-    <string name="dictionary_installed_on_device">Cihazda yüklü</string>
     <string name="dictionary_available_in_repo">Sözlük deposunda mevcut</string>
-    <string name="dictionary_download_from_github">GitHub\'dan İndir</string>
     <string name="dictionary_no_active">Aktif sözlük yok</string>
     <string name="downloading_in_browser_import">Tarayıcıda indiriliyor… bittiğinde sözlüğü içe aktarın</string>
-    <string name="personal_dict_import_gboard">Gboard Sözlüğünü İçe Aktar</string>
     <string name="personal_dict_imported_count">%1$d kelime içe aktarıldı</string>
     <string name="personal_dict_import_failed">İçe aktarma başarısız: %1$s</string>
     <string name="libraries_active_engines_title">Aktif Motorlar ve Yetenekler</string>
@@ -1138,7 +1119,6 @@ Uyarı: harici kod yüklemek bir güvenlik riski olabilir. Yalnızca güvendiği
     <string name="translation_import_failed">Çeviri modeli içe aktarılamadı</string>
     <string name="translation_model_browser_note">Modeli tarayıcıda indirin, ardından .zip dosyasını içe aktarın</string>
     <string name="translation_model_app_note">Uygulamada indirin veya .zip dosyasını içe aktarın</string>
-    <string name="translation_import_zip_button">.zip İçe Aktar</string>
     <string name="translation_model_builtin">Dahili</string>
     <string name="translation_model_downloaded_offline_ready">İndirildi (Çevrimdışı hazır)</string>
     <string name="translation_model_removed">%s modeli kaldırıldı</string>
@@ -1147,7 +1127,6 @@ Uyarı: harici kod yüklemek bir güvenlik riski olabilir. Yalnızca güvendiği
     <string name="translation_model_url_not_available">İndirme bağlantısı mevcut değil</string>
     <string name="handwriting_models_title">El Yazısı Modelleri</string>
     <string name="handwriting_import_model_title">El Yazısı Modelini İçe Aktar</string>
-    <string name="handwriting_import_files_button">Dosyaları İçe Aktar</string>
     <string name="handwriting_browser_download_note">Modelleri tarayıcıda indirin, ardından içe aktarın</string>
     <string name="handwriting_app_download_note">Uygulamada indirin veya dosyaları içe aktarın</string>
     <string name="handwriting_status_ready_full">Hazır (Tam: Model + FST)</string>
@@ -1221,7 +1200,6 @@ Uyarı: harici kod yüklemek bir güvenlik riski olabilir. Yalnızca güvendiği
     <string name="label_all">Tümü</string>
     <string name="label_word">Kelime</string>
     <string name="next_step">İleri</string>
-    <string name="button_load_from_file">Dosyadan yükle</string>
 <string name="handwriting_plugin_update_available_dialog">El yazısı eklentisi için güncelleme mevcut!
 Yerel sürüm: %1$s
 En son sürüm: %2$s
@@ -1255,8 +1233,6 @@ Uyarı: harici kod yüklemek güvenlik riski oluşturabilir. Yalnızca güvenili
 Uyarı: harici kod yüklemek güvenlik riski oluşturabilir. Yalnızca güvenilir kaynaklardan eklentiler kullanın.</string>
     <string name="ocr_plugin_button_update_version">%s sürümüne güncelle</string>
     <string name="ocr_plugin_button_download_version">Eklentiyi indir (%s)</string>
-    <string name="ocr_plugin_button_download">Eklentiyi indir</string>
-    <string name="ocr_plugin_button_load_storage">Depolamadan APK yükle</string>
     <string name="ocr_plugin_removed_restarting">OCR eklentisi kaldırıldı. Yeniden başlatılıyor...</string>
     <string name="ocr_plugin_open_browser_toast">Tarayıcıda GitHub sürümleri açılıyor… APK\'yı indirin ve \'Depolamadan APK yükle\'yi kullanın</string>
     <string name="ocr_plugin_downloading">Eklenti indiriliyor...</string>
@@ -1318,7 +1294,6 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="button_import">İçe aktar</string>
     <string name="sound_pack_browser_note">Tarayıcıda indirin, ardından .zip dosyasını içe aktarın</string>
     <string name="sound_pack_app_note">Uygulamada indirin veya .zip dosyasını içe aktarın</string>
-    <string name="sound_pack_import_zip">.zip içe aktar</string>
     <string name="search_sound_pack_placeholder">Ses paketi ara…</string>
     <string name="sound_pack_default_system_desc">Varsayılan sistem tuş tıklama sesi</string>
     <string name="sound_pack_installed_title">Yüklü ses paketleri</string>
@@ -1482,7 +1457,6 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="gif_plugin_not_installed_desc">GIF eklentisi, klavyeye ağ erişimi izni vermeden GIPHY, Klipy ve diğer sağlayıcılar için arama ve ekleme olanağı sağlar.</string>
     <string name="gif_plugin_untrusted_desc">Yüklenen GIF eklentisi imzası, güvenilen sertifikayla eşleşmiyor.</string>
     <string name="gif_plugin_unavailable_desc">GIF eklenti hizmeti yanıt vermiyor. Lütfen eklentiyi bir kez başlatın veya izinlerini doğrulayın.</string>
-    <string name="gif_download_plugin">Eklentiyi indir</string>
     <string name="gif_providers_title">Mevcut Sağlayıcılar</string>
     <string name="gif_dialog_title">API Anahtarını Yapılandır</string>
     <string name="gif_provider_configured">Yapılandırılmış</string>
@@ -1535,7 +1509,6 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="cjk_settings_title">CJK Girişi</string>
     <string name="cjk_plugin_management">Eklenti Yönetimi</string>
     <string name="load_cjk_plugin">CJK tamamlayıcı eklentisini yükleyin</string>
-    <string name="load_cjk_plugin_button_delete">Eklentiyi sil</string>
     <string name="load_cjk_plugin_success">CJK eklentisi başarıyla içe aktarıldı</string>
     <string name="load_cjk_plugin_failed">CJK eklentisi APK yüklenemedi</string>
     <string name="cjk_plugin_active_status">Eklenti etkin</string>
@@ -1545,10 +1518,8 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="cjk_plugin_active_warning">CJK yardımcı eklentisi etkin (sürüm%s).\n\nUyarı: harici kod yüklemek güvenlik riski oluşturabilir. Yalnızca güvendiğiniz bir kaynaktan gelen eklentiyi kullanın.</string>
     <string name="cjk_plugin_download_dialog_msg">Çince Pinyin ve Japonca Romaji-Kana-Kanji girişini etkinleştirmek için resmi LeanType CJK yardımcı eklentisini (APK) indirin veya yükleyin.\n\nUyarı: harici kod yüklemek güvenlik riski oluşturabilir. Yalnızca güvendiğiniz bir kaynaktan gelen eklentiyi kullanın.</string>
     <string name="cjk_plugin_download_dialog_version_msg">Download or load LeanType CJK plugin (%s) to enable Chinese Pinyin and Japanese Romaji-Kana-Kanji input.\n\nWarning: loading external code can be a security risk. Yalnızca güvendiğiniz bir kaynaktan gelen eklentiyi kullanın.</string>
-    <string name="cjk_plugin_button_download">İndir ve Yükle</string>
     <string name="cjk_plugin_button_download_version">İndirin ve Yükleyin (%s)</string>
     <string name="cjk_plugin_button_update_version">%s\'a güncelle</string>
-    <string name="cjk_plugin_button_load_storage">Depolama alanından yükleme (APK)</string>
     <string name="cjk_plugin_loaded_restarting">CJK eklentisi yüklendi. Yeniden başlatılıyor...</string>
     <string name="cjk_plugin_removed_restarting">CJK eklentisi kaldırıldı. Yeniden başlatılıyor...</string>
     <string name="cjk_plugin_open_browser_toast">GitHub sürümleri tarayıcıda açılıyor… APK\'yı indirin ve \'Depodan yükle\' seçeneğini kullanın</string>
@@ -1582,30 +1553,12 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="message_keycodes_reference">Anahtar kodlar ve işlemler referansı:%s</string>
     <string name="updates_plugins_title">Tamamlayıcı eklentiler</string>
     <string name="updates_plugin_update_available">Yeni sürüm%smevcut</string>
-    <string name="fine_tune_theme_summary">Köşe yarıçapını, gezinme çubuğu rengini, arka plan bulanıklığını ve özel simgeleri ayarlayın</string>
-    <string name="fine_tune_key_previews_summary">Açılır pencere önizleme boyutunu, yarıçapını, dikey uzaklığını ve animasyon hızını yapılandırın</string>
-    <string name="fine_tune_keyboard_layout_summary">Yan ve alt dolguyu ayarlayın, tuş boşluklarını daraltın, aralığı bölün ve yazı tipi ölçeğini ayarlayın</string>
-    <string name="fine_tune_haptics_summary">Dokunsal motor seçimini, titreşim genliğini ve Rahatsız Etmeyin seçeneğini geçersiz kılmayı yapılandırın</string>
-    <string name="fine_tune_additional_keys_summary">Yerelleştirilmiş rakamları, sembol numarası satırlarını, anahtar tuşlarını ve açılır pencere davranışını yapılandırın</string>
-    <string name="fine_tune_clipboard_summary">Sabitlenmiş öğe sırasını, katlamayı ve pano yazı tipi boyutunu ayarlayın</string>
-    <string name="fine_tune_toolbar_summary">Otomatik genişletme, otomatik yazma gizleme, tuş hizalama ve donanım klavye modlarını yapılandırma</string>
-    <string name="fine_tune_gesture_summary">Kayan önizleme konumunu, iz kaybolma hızını ve alana duyarlı hareket yazmayı yapılandırın</string>
-    <string name="fine_tune_swipes_summary">Dikey kaydırma eylemlerini, kaydırma mesafelerini, hassasiyeti ve dokunmatik yüzey ayarlarını yapılandırın</string>
-    <string name="fine_tune_advanced_summary">Donanım klavye düzenlerini, URL algılamayı ve deneysel bayrakları yapılandırma</string>
     <string name="fine_tune_foldable_title">Katlanabilir ve geniş ekran</string>
-    <string name="fine_tune_foldable_summary">Açıldığında klavye yüksekliğini, bölünmüş düzeni ve dolguyu yapılandırın</string>
     <string name="unfolded_keyboard_height_scale">Açılmış klavye yüksekliği</string>
     <string name="unfolded_bottom_padding_scale">Açılmış alt dolgu</string>
     <string name="unfolded_split_keyboard">Açıldığında klavyeyi bölme</string>
     <string name="unfolded_split_spacer_scale">Açılmış bölünmüş aralayıcı ölçeği</string>
-    <string name="fine_tune_autocorrect_title">Otomatik düzeltme</string>
-    <string name="fine_tune_prediction_title">Tahmin ayrıntıları</string>
-    <string name="fine_tune_theme_title">Tema ve sınırlar</string>
     <string name="fine_tune_key_previews_title">Önemli açılır pencereler ve önizlemeler</string>
-    <string name="fine_tune_keyboard_layout_title">Klavye boyutlandırması ve yazı tipleri</string>
-    <string name="fine_tune_haptics_title">Dokunma ve titreşim</string>
-    <string name="fine_tune_additional_keys_title">İkincil ve düzen tuşları</string>
-    <string name="fine_tune_clipboard_title">Pano davranışı</string>
     <string name="fine_tune_toolbar_title">Araç çubuğu davranışı</string>
     <string name="fine_tune_gesture_title">Hareketle yazma</string>
     <string name="fine_tune_swipes_title"></string>
@@ -1619,10 +1572,7 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="blocked_words_import_failed">Engellenen kelimeler içe aktarılamadı:%1$s</string>
     <string name="blocked_words_export_failed">Engellenen kelimeler dışa aktarılamadı:%1$s</string>
     <string name="select_import_language">Dil etiketi olmayan içe aktarılan kelimeler için varsayılan dili seçin:</string>
-    <string name="select_file">Dosya seç</string>
     <string name="clear_learned_words_title">Öğrenilen kelimeleri temizle</string>
-    <string name="clear_learned_words_summary">Yazarak öğrenilen tüm kelimeleri ve sonraki kelime önerilerini silin</string>
-    <string name="clear_learned_words_confirmation">Öğrenilen tüm kelimeleri ve önerileri temizlemek istediğinizden emin misiniz?</string>
     <string name="clear_learned_words_success">Öğrenilen kelimeler temizlendi</string>
     <string name="space_swipe_delete_word_entry">Kelimeyi sil</string>
     <string name="personal_dict_export">Sözlüğü dışa aktar</string>
@@ -1659,7 +1609,6 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="text_expander_shortcuts_count">%d kısayol</string>
     <string name="text_expander_all_hint">Biçim: === kısayol === ardından genişletme metni</string>
     <string name="text_expander_save_file">Dosya olarak kaydet</string>
-    <string name="text_expander_load_file">Dosyadan yükle</string>
     <string name="text_expander_file_name">text_shortcuts.txt</string>
     <string name="text_expander_file_error">Dosya okunamadı veya yazılamadı</string>
     <string name="text_expander_restore_previous">Öncekini geri yükle</string>
@@ -1731,9 +1680,6 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="language_pack_missing">%s: yüklü değil, uygulama İngilizce gösterir</string>
     <string name="language_pack_dialog_title">%s için çeviri</string>
     <string name="language_pack_dialog_message">Uygulamayı küçük tutmak için çevirileri ayrıca indirilir. %s çevirisini indirin veya bir dosyadan içe aktarın.</string>
-    <string name="language_pack_download">Çeviriyi indir</string>
-    <string name="language_pack_import">Dosyadan içe aktar</string>
-    <string name="language_pack_remove">Çeviriyi kaldır</string>
     <string name="language_pack_download_failed">İndirme başarısız oldu. Bu uygulama sürümü için henüz çeviri yok.</string>
     <string name="language_pack_wrong_build">Bu çeviri dosyası farklı bir uygulama sürümü için hazırlanmış.</string>
     <string name="language_pack_invalid">Bu dosya bir çeviri dosyası değil.</string>
@@ -1742,4 +1688,35 @@ Metin düzeltme ve yeniden yazma için cihaz üzerinde GGUF / llama.cpp çıkar�
     <string name="storage_type_language_pack">uygulama çevirisi</string>
     <string name="ocr_camera_failed">Kamera başlatılamadı. Yeniden denemek için dokunun.</string>
     <string name="handwriting_not_recognized">El yazısı tanınamadı. Tekrar deneyin.</string>
+    <string name="cursor_swipe_step">İmleç kaydırma mesafesi</string>
+    <string name="cursor_swipe_step_summary">Boşluk tuşu veya silme tuşunda kaydırırken her karakter için parmak hareketi mesafesi. Değer arttıkça yavaşlar</string>
+    <string name="ai_cancelled">Yapay zeka isteği iptal edildi</string>
+    <string name="learned_words">Öğrenilen kelimeler</string>
+    <string name="learned_words_summary">Yazarken öğrenilen tek tek kelimeleri görüntüleyin ve silin</string>
+    <string name="learned_words_empty">Klavyenin geçerli dilleri için henüz öğrenilmiş kelime yok</string>
+    <string name="clear_learned_words_details">Bu işlem, tüm dillerde yazarken öğrenilen tüm kelimeleri ve sonraki kelime önerilerini siler. Kişisel sözlüğünüz ve engellenen kelimeleriniz korunur. Bu işlem geri alınamaz.</string>
+    <string name="auto_add_learned_words">Öğrenilen kelimeleri otomatik ekle</string>
+    <string name="auto_add_learned_words_summary">Klavyenin yazdığınız metinden öğrendiği kelimeleri cihazın kişisel sözlüğüne kaydet</string>
+    <string name="prefs_physical_key_long_press_popup">Fiziksel tuşları basılı tutarak açılır karakterleri göster</string>
+    <string name="prefs_physical_key_long_press_popup_summary">Fiziksel bir tuşu basılı tutmak, o tuşun açılır karakterlerini öneri çubuğunda gösterir; birini seçerek yazılan harfin yerine koyabilirsiniz</string>
+    <string name="clipboard_history_retention">Geçmişi saklama süresi</string>
+    <string name="abbreviation_unit_hours">%s sa</string>
+    <string name="abbreviation_unit_days">%s g</string>
+    <string name="abbreviation_unit_months">%s ay</string>
+    <string name="abbreviation_unit_years">%s yıl</string>
+    <string name="theme_name_dynamic_vivid">Dinamik renkler (canlı)</string>
+    <string name="theme_name_warm_night">Sıcak Gece</string>
+    <string name="theme_name_high_contrast_light">Yüksek Kontrast Açık</string>
+    <string name="theme_name_high_contrast_dark">Yüksek Kontrast Koyu</string>
+    <string name="theme_name_arctic">Arktik</string>
+    <string name="theme_name_solar_light">Güneş Açık</string>
+    <string name="theme_name_solar_dark">Güneş Koyu</string>
+    <string name="theme_name_ocean">Okyanus</string>
+    <string name="theme_name_dynamic_subtle">Dinamik renkler (soluk)</string>
+    <string name="theme_name_clean_light">Temiz Açık</string>
+    <string name="theme_name_clean_dark">Temiz Koyu</string>
+    <string name="theme_name_graphite">Grafit</string>
+    <string name="theme_name_pure_black">Saf Siyah (karartılmış)</string>
+    <string name="theme_name_deep_sea">Derin Deniz</string>
+    <string name="theme_name_pastel">Pastel</string>
 </resources>

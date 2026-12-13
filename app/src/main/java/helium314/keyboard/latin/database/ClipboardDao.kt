@@ -84,6 +84,7 @@ class ClipboardDao private constructor(private val db: Database) {
         cache.add(entry)
         cache.sort()
         listener?.onClipInserted(cache.indexOf(entry))
+        trimToMaxEntries()
     }
 
     @Synchronized
@@ -196,13 +197,27 @@ class ClipboardDao private constructor(private val db: Database) {
             return
 
         lastClearOldClips = SystemClock.elapsedRealtime()
+        trimToMaxEntries()
         val retentionTime = Settings.getValues()?.mClipboardHistoryRetentionTime ?: 121L
-        if (retentionTime > 120) return
+        if (retentionTime == 121L) return // no limit
         val minTime = System.currentTimeMillis() - retentionTime * 60 * 1000L
         if (!cache.removeAll { it.timeStamp < minTime && !it.isPinned })
             return // nothing was removed
 
         db.writableDatabase.delete(TABLE, "$COLUMN_TIMESTAMP < $minTime AND $COLUMN_PINNED = 0", null)
+    }
+
+    /** Removes the oldest unpinned clips above the entry limit. Pinned clips don't count. */
+    private fun trimToMaxEntries() {
+        if (listener != null)
+            return // never clear when clipboard is visible
+        val maxEntries = Settings.getValues()?.mClipboardHistoryMaxEntries ?: return
+        if (maxEntries > 500) return
+        val excessIds = cache.filterNot { it.isPinned }.sortedByDescending { it.timeStamp }
+            .drop(maxEntries).map { it.id }.toSet()
+        if (excessIds.isEmpty()) return
+        cache.removeAll { it.id in excessIds }
+        db.writableDatabase.delete(TABLE, "$COLUMN_ID IN (${excessIds.joinToString()})", null)
     }
 
     @Synchronized
@@ -270,8 +285,10 @@ class ClipboardDao private constructor(private val db: Database) {
         @Synchronized
         fun closeInstance() {
             instance?.let {
-                it.isClosed = true
-                it.db.close()
+                synchronized(it) { // let a running read or write finish first
+                    it.isClosed = true
+                    it.db.close()
+                }
             }
             instance = null
         }

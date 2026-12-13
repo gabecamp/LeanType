@@ -24,6 +24,8 @@ object TextExpanderUtils {
     const val PREF_SUGGESTIONS_ONLY = "pref_text_expander_suggestions_only"
     const val PREF_DATA = "pref_text_expander_data"
     const val PREF_DATA_PREVIOUS = "pref_text_expander_data_previous"
+    /** order of the shortcut list in settings only, a UserDictSortOrder name */
+    const val PREF_SORT_ORDER = "pref_text_expander_sort_order"
     const val REGEX_PREFIX = "__regex__:"
 
     // Pre-compiled regexes for performance
@@ -239,14 +241,6 @@ object TextExpanderUtils {
             cachedRawJson = jsonStr
             cachedShortcuts = map
             cachedCompiledList = compiled
-            val thumbW = 40.dpToPx(context.resources)
-            val thumbH = 26.dpToPx(context.resources)
-            for (entry in map.values) {
-                val uri = entry.imageUri
-                if (!uri.isNullOrBlank() && TextExpanderImageUtils.getCachedThumbnailDrawable(context, uri, thumbW, thumbH) == null) {
-                    TextExpanderImageUtils.preloadThumbnailAsync(context, uri, thumbW, thumbH)
-                }
-            }
             return map to compiled
         }
     }
@@ -678,10 +672,13 @@ object TextExpanderUtils {
         return null
     }
 
+    private const val MIN_SUGGESTION_MATCHES = 3
+
     fun getMatchingSuggestions(
         typedWord: String,
         textBeforeCursor: String,
-        context: Context
+        context: Context,
+        suggestionsInStrip: Int = MIN_SUGGESTION_MATCHES
     ): List<SuggestionMatch> {
         if (!isEnabled(context) || !isSuggestionsEnabled(context) || typedWord.isEmpty()) {
             return emptyList()
@@ -767,10 +764,9 @@ object TextExpanderUtils {
                         }
                         val label = if (isImage) {
                             if (entry.template.isNotBlank()) formatPreview(entry.template) else ""
-                        } else if (isExactMatch) {
-                            formatPreview(entry.template)
                         } else {
-                            "$shortcut: ${formatPreview(entry.template)}"
+                            // a blank expansion (e.g. only a line break) would give an empty chip
+                            formatPreview(entry.template).ifEmpty { shortcut }
                         }
                         matches.add(
                             RankedSuggestion(
@@ -790,7 +786,8 @@ object TextExpanderUtils {
                 .thenByDescending { it.specificity }
                 .thenBy { it.shortcutLength }
         )
-        return matches.take(3).map { it.match }
+        // with fewer slots in the strip, the remaining matches are still reachable in more suggestions
+        return matches.take(maxOf(suggestionsInStrip, MIN_SUGGESTION_MATCHES)).map { it.match }
     }
 
     private fun formatPreview(template: String): String {

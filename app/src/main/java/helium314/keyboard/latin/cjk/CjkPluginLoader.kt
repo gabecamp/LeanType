@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import dalvik.system.DexClassLoader
+import helium314.keyboard.latin.utils.replaceFile
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
@@ -34,7 +35,7 @@ object CjkPluginLoader {
     private var cachedLoaderLibDir: String? = null
 
     fun getTargetAbi(): String {
-        for (abi in Build.SUPPORTED_ABIS) {
+        for (abi in helium314.keyboard.latin.utils.processAbis()) {
             when (abi) {
                 "arm64-v8a" -> return "arm64-v8a"
                 "x86_64" -> return "x86_64"
@@ -86,7 +87,9 @@ object CjkPluginLoader {
                         status == java.net.HttpURLConnection.HTTP_SEE_OTHER) && redirectCount < 5) {
                     val newUrl = redirectConn.getHeaderField("Location")
                     redirectConn.disconnect()
-                    val nextUrl = java.net.URL(newUrl)
+                    val nextUrl = java.net.URL(redirectConn.url, newUrl)
+                    // the downloaded code runs inside the keyboard, never fetch it unencrypted
+                    if (nextUrl.protocol != "https") throw java.io.IOException("Insecure redirect")
                     redirectConn = nextUrl.openConnection() as java.net.HttpURLConnection
                     redirectConn.setRequestProperty("User-Agent", "HeliboardL")
                     redirectConn.connect()
@@ -207,7 +210,9 @@ object CjkPluginLoader {
             val userDir = File(context.filesDir, "cjk/user").apply { mkdirs() }
             val nativeLibDir = getNativeLibDir(context, apkFile)
 
-            extractPluginAssetsAndLibs(apkFile, nativeLibDir, sharedDir)
+            helium314.keyboard.latin.utils.PluginTrust.require(context, apkFile)
+            helium314.keyboard.latin.utils.extractPluginLibs(context, apkFile, nativeLibDir)
+            extractPluginAssets(apkFile, sharedDir)
 
             val libDirPath = nativeLibDir.absolutePath
             val classLoader = cachedClassLoader?.takeIf { cachedLoaderLibDir == libDirPath }
@@ -255,33 +260,13 @@ object CjkPluginLoader {
         return targetDir
     }
 
-    private fun extractPluginAssetsAndLibs(apkFile: File, destLibDir: File, destSharedDir: File) {
-        if (!destLibDir.exists()) destLibDir.mkdirs()
+    private fun extractPluginAssets(apkFile: File, destSharedDir: File) {
         if (!destSharedDir.exists()) destSharedDir.mkdirs()
         try {
             ZipFile(apkFile).use { zip ->
             val allEntries = zip.entries().asSequence().toList()
-            val targetAbi = Build.SUPPORTED_ABIS.firstOrNull { abi ->
-                allEntries.any { it.name.startsWith("lib/$abi/") && it.name.endsWith(".so") }
-            } ?: getTargetAbi()
             for (entry in allEntries) {
-                if (entry.name.startsWith("lib/$targetAbi/") && entry.name.endsWith(".so")) {
-                    val libName = entry.name.substringAfterLast("/")
-                    val outFile = File(destLibDir, libName)
-                    if (outFile.exists() && outFile.length() != entry.size) {
-                        outFile.delete()
-                    }
-                    if (!outFile.exists()) {
-                        zip.getInputStream(entry).use { input ->
-                            java.io.FileOutputStream(outFile).use { output ->
-                                input.copyTo(output)
-                            }
-                        }
-                    }
-                    outFile.setReadable(true, false)
-                    outFile.setExecutable(true, false)
-                    outFile.setReadOnly()
-                } else if (entry.name.endsWith(".dat") && entry.name.contains("dict")) {
+                if (entry.name.endsWith(".dat") && entry.name.contains("dict")) {
                     val dictName = entry.name.substringAfterLast("/")
                     val outFile = File(destSharedDir, dictName)
                     if (outFile.exists() && outFile.length() != entry.size) {
@@ -314,28 +299,30 @@ object CjkPluginLoader {
             } catch (_: Exception) {}
 
             val targetFile = File(context.filesDir, PLUGIN_FILENAME)
-            if (targetFile.exists()) targetFile.delete()
+            val success = replaceFile(targetFile, write = {
+                context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                    java.io.FileOutputStream(it).use { output ->
+                        input.copyTo(output)
+                    }
+                } ?: error("the file can't be opened")
+            }) {
+                targetFile.setReadOnly()
+                activeEngine?.cleanup()
+                activeEngine = null
 
-            context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                java.io.FileOutputStream(targetFile).use { output ->
-                    input.copyTo(output)
+                val engine = loadEngineInternal(context, targetFile)
+                val accepted = engine != null && isUsable(engine)
+                if (accepted) {
+                    activeEngine = engine
+                    lastApkModified = targetFile.lastModified()
                 }
-            } ?: return false
-
-            targetFile.setReadOnly()
-            activeEngine?.cleanup()
-            activeEngine = null
-
-            val engine = loadEngineInternal(context, targetFile)
-            val success = engine != null && isUsable(engine)
+                accepted
+            }
             if (success) {
-                activeEngine = engine
-                lastApkModified = targetFile.lastModified()
                 context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, true).apply()
                 Log.i(TAG, "CJK plugin imported and verified successfully")
             } else {
-                targetFile.delete()
-                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, false).apply()
+                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, targetFile.exists()).apply()
                 Log.w(TAG, "CJK plugin verification failed")
             }
             success
@@ -353,25 +340,27 @@ object CjkPluginLoader {
             } catch (_: Exception) {}
 
             val targetFile = File(context.filesDir, PLUGIN_FILENAME)
-            if (targetFile.exists()) targetFile.delete()
+            val success = replaceFile(targetFile, write = {
+                tempFile.copyTo(it, overwrite = true)
+                tempFile.delete()
+            }) {
+                targetFile.setReadOnly()
+                activeEngine?.cleanup()
+                activeEngine = null
 
-            tempFile.copyTo(targetFile, overwrite = true)
-            tempFile.delete()
-
-            targetFile.setReadOnly()
-            activeEngine?.cleanup()
-            activeEngine = null
-
-            val engine = loadEngineInternal(context, targetFile)
-            val success = engine != null && isUsable(engine)
+                val engine = loadEngineInternal(context, targetFile)
+                val accepted = engine != null && isUsable(engine)
+                if (accepted) {
+                    activeEngine = engine
+                    lastApkModified = targetFile.lastModified()
+                }
+                accepted
+            }
             if (success) {
-                activeEngine = engine
-                lastApkModified = targetFile.lastModified()
                 context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, true).apply()
                 Log.i(TAG, "CJK plugin imported from temp file and verified successfully")
             } else {
-                targetFile.delete()
-                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, false).apply()
+                context.prefs().edit().putBoolean(PREF_HAS_PLUGIN, targetFile.exists()).apply()
                 Log.w(TAG, "CJK plugin verification failed")
             }
             success

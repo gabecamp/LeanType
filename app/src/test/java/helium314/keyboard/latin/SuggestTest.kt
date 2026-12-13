@@ -7,6 +7,8 @@ import helium314.keyboard.ShadowInputMethodManager2
 import helium314.keyboard.ShadowLocaleManagerCompat
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
 import helium314.keyboard.latin.common.ComposedData
+import helium314.keyboard.latin.common.Constants
+import helium314.keyboard.latin.common.CoordinateUtils
 import helium314.keyboard.latin.common.StringUtils
 import helium314.keyboard.latin.dictionary.Dictionary
 import helium314.keyboard.latin.settings.Settings
@@ -50,6 +52,18 @@ class SuggestTest {
         ShadowLog.stream = System.out
         DeviceProtectedUtils.getSharedPreferences(latinIME)
             .edit { putBoolean(Settings.PREF_AUTO_CORRECTION, true) } // need to enable, off by default
+    }
+
+    @Test fun `words with digits are only autocorrected if the setting is on`() {
+        fun isCorrected() = shouldBeAutoCorrected(
+            "typ8ng", listOf(suggestion("typing", 1800000, Locale.ENGLISH)), null, null, Locale.ENGLISH,
+            thresholdVeryAggressive
+        ).last()
+        assert(!isCorrected()) // off by default
+        latinIME.prefs().edit { putBoolean(Settings.PREF_AUTO_CORRECT_WORDS_WITH_NUMBERS, true) }
+        assert(isCorrected())
+        latinIME.prefs().edit { putBoolean(Settings.PREF_AUTO_CORRECT_WORDS_WITH_NUMBERS, false) }
+        assert(!isCorrected())
     }
 
     // with only an emoji dictionary (no word list), emojis are the only candidates for any unknown word
@@ -388,6 +402,13 @@ class SuggestTest {
         assertEquals(emptyList(), candidates.map { it.mWord })
     }
 
+    @Test fun `keep the dictionary's whitelist correction 'I' for a typed or learned 'i'`() {
+        // #961: "i" can be valid or learned, but the dictionary asks to correct it to "I"
+        val candidates = mutableListOf(suggestion("I", Int.MAX_VALUE, Locale.ENGLISH), suggestion("i", 300000, Locale.ENGLISH))
+        Suggest.removeTitleCaseVariants(suggestion("i", 300000, Locale.ENGLISH), candidates, Locale.ENGLISH)
+        assertEquals(listOf("I", "i"), candidates.map { it.mWord })
+    }
+
     @Test fun `keep proper nouns and all caps words`() {
         val candidates = mutableListOf(suggestion("London", 500000, Locale.ENGLISH), suggestion("OK", 400000, Locale.ENGLISH))
         Suggest.removeTitleCaseVariants(suggestion("ok", 300000, Locale.ENGLISH), candidates, Locale.ENGLISH)
@@ -402,6 +423,42 @@ class SuggestTest {
         Suggest.removeTitleCaseVariants(typed, candidates, Locale.ENGLISH)
         // "Noe" has no lowercase counterpart, so it stays
         assertEquals(listOf("Noe"), candidates.map { it.mWord })
+    }
+
+    @Test fun `no autocorrect into three or more words with several languages`() {
+        val en = Locale.ENGLISH
+        fun corrects(word: String) = shouldBeAutoCorrected("hotovogratulujem", listOf(suggestion(word, 1500000, en)),
+            null, null, en, thresholdVeryAggressive).last()
+        val longSplit = "hot of rat you"
+        assertEquals(true, corrects(longSplit))
+        languagesAndConfidences = "en 1, sk 1"
+        try {
+            assertEquals(false, corrects(longSplit))
+            assertEquals(true, corrects("hotovo gratulujem"))
+        } finally {
+            languagesAndConfidences = null
+        }
+    }
+
+    @Test fun `likely slip is promoted only over dictionary words for an unknown typed word`() {
+        val en = Locale.ENGLISH
+        fun candidates(first: SuggestedWords.SuggestedWordInfo = suggestion("nobles", 345934, en)) =
+            mutableListOf(first, suggestion("movies", 283794, en), suggestion("novels", 279162, en))
+        fun promoted(typedInfo: SuggestedWords.SuggestedWordInfo?, list: MutableList<SuggestedWords.SuggestedWordInfo>) =
+            list.also { Suggest.promoteLikelySlip("novles", typedInfo, it) }.map { it.mWord }
+
+        assertEquals(listOf("novels", "nobles", "movies"), promoted(null, candidates()))
+        // the typed word is valid
+        assertEquals(listOf("nobles", "movies", "novels"), promoted(suggestion("novles", 100, en), candidates()))
+        // dictionary replacements and the user's own words stay first
+        assertEquals("nobles", promoted(null, candidates(suggestion("nobles", 345934, en, shortcut = true))).first())
+        assertEquals("nobles", promoted(null, candidates(exactShortcut("nobles", 345934, en))).first())
+        val personal = SuggestedWords.SuggestedWordInfo("nobles", "", 345934, SuggestedWords.SuggestedWordInfo.KIND_CORRECTION,
+            TestDict(en, Dictionary.TYPE_USER_HISTORY), 0, 0)
+        assertEquals("nobles", promoted(null, candidates(personal)).first())
+        // nothing to promote
+        assertEquals(emptyList(), promoted(null, mutableListOf()))
+        assertEquals(listOf("nobles"), promoted(null, mutableListOf(suggestion("nobles", 345934, en))))
     }
 
     @Test fun `missing apostrophe contraction is moved first, so auto-correct commits it`() {
@@ -434,6 +491,57 @@ class SuggestTest {
         assert(!result.last())
     }
 
+    @Test fun `unknown short word is only corrected if it looks like a typing slip`() {
+        val neighbors = { a: Char, b: Char -> "$a$b" in setOf("re", "oi") }
+        // the pref in shouldBeAutoCorrected below does not reach suggest, so set the (default) threshold here
+        suggest.setAutoCorrectionThreshold(0.067f)
+        // the shadow score is score / 1000000, weighted by 2/3 for one wrong letter in three
+        fun corrects(typed: String, word: String, score: Int, areNeighbors: (Char, Char) -> Boolean = neighbors) =
+            shouldBeAutoCorrected(typed, listOf(suggestion(word, score, Locale.ENGLISH)), null, null, Locale.ENGLISH,
+                0.067f, areNeighbors).last()
+        assert(corrects("hry", "hey", 300000)) // 0.2
+        assert(!corrects("omg", "img", 180000)) // 0.12: above the user threshold, but too weak for a short word
+        assert(!corrects("hry", "hey", 900000) { _, _ -> false }) // confident, but not a neighbor key
+        assert(corrects("teh", "the", 300000) { _, _ -> false }) // swapped letters don't need neighbor keys
+    }
+
+    @Test fun `word is not auto-corrected to all caps unless the dictionary asks for it`() {
+        suggest.setAutoCorrectionThreshold(0.067f)
+        fun corrects(typed: String, word: String) = shouldBeAutoCorrected(typed,
+            listOf(suggestion(word, 1500000, Locale.ENGLISH)), null, null, Locale.ENGLISH, 0.067f).last()
+        // lower case, and with only the first letter capitalized at a sentence start
+        listOf("btw" to "BTW", "Btw" to "BTW", "tv" to "TV", "usa" to "USA", "nasa" to "NASA").forEach { (typed, word) ->
+            assert(!corrects(typed, word)) { "$typed -> $word" }
+        }
+        // capitalizing the first letter still works
+        listOf("london" to "London", "uhr" to "Uhr").forEach { (typed, word) ->
+            assert(corrects(typed, word)) { "$typed -> $word" }
+        }
+        // a whitelist entry is a replacement the dictionary asks for
+        fun correctsWhitelisted(typed: String, word: String) = shouldBeAutoCorrected(typed,
+            listOf(SuggestedWordInfo(word, "", 1500000, SuggestedWordInfo.KIND_WHITELIST,
+                suggestion("a", 1, Locale.ENGLISH).mSourceDict, 0, 0)), null, null, Locale.ENGLISH, 0.067f).last()
+        assert(correctsWhitelisted("btw", "BTW"))
+        assert(correctsWhitelisted("i", "I"))
+    }
+
+    @Test fun `swiped word is not committed in all caps`() {
+        fun swiped(vararg words: String, capitalizeFirst: Boolean = false): List<String> {
+            val candidates = words.map { suggestion(it, 1000, Locale.ENGLISH) }.toMutableList()
+            Suggest.putNonAllCapsFirst(candidates, capitalizeFirst, Locale.ENGLISH)
+            return candidates.map { it.mWord }
+        }
+        assertEquals(listOf("tv", "TV", "to"), swiped("TV", "to"))
+        assertEquals(listOf("Btw", "BTW"), swiped("BTW", capitalizeFirst = true))
+        assertEquals(listOf("ok", "OK"), swiped("OK", "ok")) // no duplicate
+        listOf("I", "London", "hello", "iPhone").forEach { assertEquals(listOf(it), swiped(it)) }
+
+        val dictionary = suggestion("a", 1, Locale.ENGLISH).mSourceDict
+        val whitelisted = mutableListOf(SuggestedWordInfo("TV", "", 1000, SuggestedWordInfo.KIND_WHITELIST, dictionary, 0, 0))
+        Suggest.putNonAllCapsFirst(whitelisted, false, Locale.ENGLISH)
+        assertEquals(listOf("TV"), whitelisted.map { it.mWord })
+    }
+
     @Test fun `moving emojis out of the first two places keeps the order of words`() {
         val words = mutableListOf(suggestion("\uD83D\uDE00", 900, Locale.ENGLISH), suggestion("one", 800, Locale.ENGLISH),
             suggestion("two", 700, Locale.ENGLISH), suggestion("\uD83D\uDE01", 600, Locale.ENGLISH))
@@ -446,7 +554,8 @@ class SuggestTest {
                               firstSuggestionForEmpty: SuggestedWordInfo?, // first suggestion if typed word would be empty (null if none)
                               typedWordSuggestionForEmpty: SuggestedWordInfo?, // suggestion for actually typed word if typed word would be empty (null if none)
                               typingLocale: Locale, // used for checking whether suggestion locale is the same, relevant e.g. for English i -> I shortcut, but we want Polish i
-                              autoCorrectThreshold: Float
+                              autoCorrectThreshold: Float,
+                              areNeighborKeys: (Char, Char) -> Boolean = { _, _ -> false }
     ): List<Boolean> {
         latinIME.prefs().edit { putFloat(Settings.PREF_AUTO_CORRECT_THRESHOLD, autoCorrectThreshold) }
         // enable "more autocorrect" so we actually have autocorrect even though we don't set a compatible input type
@@ -469,15 +578,23 @@ class SuggestTest {
             suggestionsContainer.firstOrNull(), // todo: get from suggestions? mostly it's just removing the typed word, right?
             { firstSuggestionForEmpty to typedWordSuggestionForEmpty },
             true, // doesn't make sense otherwise
-            WordComposer.getComposerForTest(false),
+            // the composer only needs the actual word if it has digits
+            if (word.none { it.isDigit() }) WordComposer.getComposerForTest(false)
+            else WordComposer().apply {
+                val codePoints = StringUtils.toCodePointArray(word)
+                setComposingWord(codePoints, CoordinateUtils.newCoordinateArray(
+                    codePoints.size, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE), false)
+            },
             suggestionResults,
             firstOccurrenceOfTypedWordInSuggestions,
-            typedWordFirstOccurrenceWordInfo
+            typedWordFirstOccurrenceWordInfo,
+            areNeighborKeys
         ).toList()
     }
 }
 
 private var currentTypingLocale = Locale.ENGLISH
+private var languagesAndConfidences: String? = null // null for a single language
 
 /** A shortcut whose key was typed exactly, as flagged by the native dictionary */
 fun exactShortcut(word: String, score: Int, locale: Locale, dictType: String = Dictionary.TYPE_USER) = SuggestedWordInfo(word, "",
@@ -504,6 +621,8 @@ fun suggestion(word: String, score: Int, locale: Locale, shortcut: Boolean = fal
 class ShadowFacilitator {
     @Implementation
     fun getCurrentLocale(): Locale = currentTypingLocale
+    @Implementation
+    fun localesAndConfidences(): String? = languagesAndConfidences
     @Implementation
     fun hasAtLeastOneInitializedMainDictionary() = true // otherwise no autocorrect
 }

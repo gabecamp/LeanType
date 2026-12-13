@@ -33,6 +33,7 @@ import helium314.keyboard.latin.dictionary.WordConsumer
 import helium314.keyboard.latin.permissions.PermissionsUtil
 import helium314.keyboard.latin.personalization.GestureWordBias
 import helium314.keyboard.latin.personalization.SessionWordBoost
+import helium314.keyboard.latin.personalization.PersonalizationHelper
 import helium314.keyboard.latin.personalization.UserHistoryDictionary
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
@@ -384,10 +385,6 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         timeStampInSeconds: Long, blockPotentiallyOffensive: Boolean
     ) {
         if (isBlacklisted(suggestion)) return
-        // Update the spelling cache before learning. Words that are not yet added to user history
-        // and appear in no other language model are not considered valid.
-        putWordIntoValidSpellingWordCache("addToUserHistory", suggestion)
-
         val preferredGroup = currentlyPreferredDictionaryGroup
         val lowerCasedSuggestion = suggestion.lowercase(preferredGroup.locale)
         val isMainDictWord = preferredGroup.getDict(Dictionary.TYPE_MAIN)?.isValidWord(lowerCasedSuggestion) == true
@@ -403,8 +400,19 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         if (words.size == 1) // ignore if more than a single word, which only happens with (badly working) spaceAwareGesture
             adjustConfidences(suggestion, wasAutoCapitalized)
 
+        // A word no dictionary knows is learned the second time, so one typo is not remembered (#1061).
+        // The count above is stored, so the second time may be after a restart.
+        val isNewUnknownWord = words.size == 1 && suggestion.count { it.isLetter() } > 1 // not emoji or symbols
+            && (sessionWordBoost?.getCount(suggestion) ?: 2) < 2
+            && dictionaryGroups.none { group -> listOf(suggestion, lowerCasedSuggestion)
+                .any { isValidWord(it, DictionaryFacilitator.ALL_DICTIONARY_TYPES, group) } }
+        // Update the spelling cache before learning. Words that are not yet added to user history
+        // and appear in no other language model are not considered valid.
+        if (!isNewUnknownWord) putWordIntoValidSpellingWordCache("addToUserHistory", suggestion)
+
         var ngramContextForCurrentWord = ngramContext
         for (i in words.indices) {
+            if (isNewUnknownWord) break
             val currentWord = words[i]
             val wasCurrentWordAutoCapitalized = (i == 0) && wasAutoCapitalized
             val targetGroup = groupForLearning(currentWord)
@@ -623,14 +631,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         return result;
     }
 
-    override fun forEachMainDictionaryWord(consumer: WordConsumer) {
-        val dictGroup = dictionaryGroups.firstOrNull() ?: return
-        val mainDict = dictGroup.getDict(Dictionary.TYPE_MAIN)
-        mainDict?.forEachWord(consumer)
-        val userHistoryDict = dictGroup.getSubDict(Dictionary.TYPE_USER_HISTORY)
-        userHistoryDict?.forEachWord(consumer)
-        val userDict = dictGroup.getSubDict(Dictionary.TYPE_USER)
-        userDict?.forEachWord(consumer)
+    override fun forEachWord(dictType: String, consumer: WordConsumer) {
+        dictionaryGroups.forEach { it.getSubDict(dictType)?.forEachWord(consumer) }
     }
 
     // TODO: Revise the way to fusion suggestion results.
@@ -676,14 +678,11 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
             suggestionResults.mRawSuggestions?.addAll(it)
         }
 
-        // Apply session word boost to suggestion scores (for both typing and gesture modes)
-        val boost = sessionWordBoost
-        if (boost != null && (composedData.mTypedWord.isNotEmpty() || composedData.mIsBatchMode)) {
-            applySessionBoost(suggestionResults, boost, ngramContext.isBeginningOfSentenceContext)
+        if (composedData.mIsBatchMode) {
+            personalizeGestureResults(suggestionResults, ngramContext.isBeginningOfSentenceContext)
+        } else if (composedData.mTypedWord.isNotEmpty()) {
+            sessionWordBoost?.let { applySessionBoost(suggestionResults, it, ngramContext.isBeginningOfSentenceContext) }
         }
-
-        // Learn from corrections after swipes: close calls go to the word the user picked before, see GestureWordBias
-        if (composedData.mIsBatchMode) gestureWordBias?.takeIf { !it.isEmpty }?.let { applyGestureBias(suggestionResults, it) }
 
         includeAtLeastTwoWordSuggestions(suggestionResults, suggestionsArray, composedData.mTypedWord)
 
@@ -930,6 +929,12 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         }
     }
 
+    override fun personalizeGestureResults(results: SuggestionResults, isBeginningOfSentence: Boolean) {
+        sessionWordBoost?.let { applySessionBoost(results, it, isBeginningOfSentence) }
+        // Learn from corrections after swipes: close calls go to the word the user picked before, see GestureWordBias
+        gestureWordBias?.takeIf { !it.isEmpty }?.let { applyGestureBias(results, it) }
+    }
+
     private fun applyGestureBias(results: SuggestionResults, bias: GestureWordBias) {
         val changed = results.mapNotNull { info ->
             val adjustment = bias.getAdjustment(info.mWord)
@@ -1050,6 +1055,28 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
         }
     }
 
+    // also with personalized suggestions off, when the history is kept but not loaded for typing
+    private fun learnedHistory(group: DictionaryGroup): ExpandableBinaryDictionary? =
+        group.getSubDict(Dictionary.TYPE_USER_HISTORY)
+            ?: App.getApp()?.let { PersonalizationHelper.getUserHistoryDictionary(it, group.locale) }
+
+    override fun getLearnedWords(): List<LearnedWord> = dictionaryGroups.flatMap { group ->
+        val dict = learnedHistory(group) ?: return@flatMap emptyList()
+        dict.getWordPropertiesForSyncing(LEARNED_WORDS_TIMEOUT_MS)
+            .filter { !it.mIsNotAWord && !it.mIsBeginningOfSentence && it.mWord.isNotEmpty() }
+            .map { LearnedWord(it.mWord, group.locale, it.mProbabilityInfo.mCount, it.mProbabilityInfo.mTimestamp) }
+    }
+
+    override fun removeLearnedWord(word: String, locale: Locale) {
+        for (group in dictionaryGroups) {
+            if (group.locale != locale) continue
+            val dict = learnedHistory(group) ?: continue
+            dict.removeUnigramEntryDynamically(word)
+            dict.onFinishInput() // write it now, a history that is not used for typing is not flushed otherwise
+        }
+        sessionWordBoost?.removeWord(word)
+    }
+
     override fun clearUserHistoryDictionary(context: Context) {
         sessionWordBoost?.clear()
         gestureWordBias?.clear()
@@ -1084,6 +1111,8 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
 
         // HACK: This threshold is being used when adding a capitalized entry in the User History dictionary.
         private const val CAPITALIZED_FORM_MAX_PROBABILITY_FOR_INSERT = 140
+        // reading a large learning history word by word takes longer than the usual 100 ms
+        private const val LEARNED_WORDS_TIMEOUT_MS = 3000L
 
         // Multiplier to convert session boost values into native score-space (native scores are ~0-255)
         private const val BOOST_SCORE_MULTIPLIER = 1.0f
@@ -1305,12 +1334,12 @@ private class DictionaryGroup(
 
     // might need some more tuning
     fun getWeightForLocale(groups: List<DictionaryGroup>, step: Float): Float {
-        if (groups.size == 1) return 1f
-        if (confidence < 2) return 1f - step * (MAX_CONFIDENCE - confidence)
-        for (group in groups) {
-            if (group !== this && group.confidence >= confidence) return 1f - step / 2f
-        }
-        return 1f
+        // The most likely language (the first one when tied) must keep the full weight: below 0.99 the native
+        // decoder doesn't correct a missing space or a letter typed instead of space, and searches less.
+        // Only one: a second dictionary searched fully has so many candidates that it wins over the right ones.
+        if (groups.maxBy { it.confidence } === this) return 1f
+        if (confidence < MAX_CONFIDENCE) return 1f - step * (MAX_CONFIDENCE - confidence)
+        return 1f - step / 2f
     }
 
     // --------------- Blacklist -------------------

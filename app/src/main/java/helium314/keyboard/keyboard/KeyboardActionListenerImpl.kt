@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.text.InputType
 import android.util.SparseArray
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodSubtype
 import android.view.inputmethod.TextBoundsInfo
 import androidx.annotation.RequiresApi
@@ -25,8 +26,10 @@ import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.latin.EmojiAltPhysicalKeyDetector
 import helium314.keyboard.latin.LastComposedWord
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.PhysicalKeyChoices
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
+import helium314.keyboard.latin.cjk.CjkInputManager
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.common.InputPointers
 import helium314.keyboard.latin.common.StringUtils
@@ -85,6 +88,49 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     private val mConsumedPhysicalKeys = HashSet<Int>()
     private val mRemappedShortcutKeys = HashMap<Int, Int>()
 
+    private class HeldKey(val keyCode: Int, val deviceId: Int, val codePoint: Int, val cursor: Int, val editorInfo: EditorInfo?)
+
+    // the last physical key press that typed a letter, until it repeats or another key goes down
+    private var mLongPressCandidate: HeldKey? = null
+    // the held key whose choices are shown, its further repeats are swallowed
+    // not KEYCODE_UNKNOWN for "none": unmapped hardware buttons send that, and must keep repeating
+    private var mChoicesKeyCode: Int? = null
+
+    /** @return true if the event is a repeat that must not type anything */
+    private fun handlePhysicalLongPress(keyCode: Int, keyEvent: KeyEvent): Boolean {
+        if (keyEvent.repeatCount == 0) {
+            mLongPressCandidate = null
+            if (keyCode == mChoicesKeyCode) mChoicesKeyCode = null
+            return false
+        }
+        if (keyCode == mChoicesKeyCode) return true
+        val candidate = mLongPressCandidate ?: return false
+        mLongPressCandidate = null // only the first repeat counts as the long press
+        if (keyEvent.repeatCount != 1 || candidate.keyCode != keyCode || candidate.deviceId != keyEvent.deviceId)
+            return false
+        // the cursor or the text field changed, so the letter before the cursor may be another one
+        if (candidate.cursor != connection.expectedSelectionStart
+            || candidate.editorInfo !== latinIME.currentInputEditorInfo
+        ) return false
+        // symbols, emoji and numpad layouts don't have the letter keys, so they give no choices
+        val keyboard = keyboardSwitcher.keyboard?.takeIf { it.mId.isAlphabetKeyboard } ?: return false
+        val choices = PhysicalKeyChoices.find(keyboard.sortedKeys, candidate.codePoint, keyboard.mId.locale)
+        if (!latinIME.showPhysicalKeyChoices(candidate.codePoint, choices)) return false
+        mChoicesKeyCode = keyCode
+        return true
+    }
+
+    private fun rememberLongPressCandidate(keyEvent: KeyEvent, event: Event) {
+        if (!settings.current.mPhysicalKeyLongPressPopup || keyEvent.repeatCount != 0) return
+        if (keyEvent.isCtrlPressed || keyEvent.isAltPressed || keyEvent.isMetaPressed) return
+        // in these cases the key doesn't type straight into the text field
+        if (keyboardSwitcher.isGifPickerShowing || settings.current.mLocale.language == "ko") return
+        if (CjkInputManager.getInstance(latinIME).isCjkSubtypeActive(RichInputMethodManager.getInstance().currentSubtype)) return
+        if (event.codePoint <= ' '.code) return
+        mLongPressCandidate = HeldKey(keyEvent.keyCode, keyEvent.deviceId, event.codePoint,
+            connection.expectedSelectionStart, latinIME.currentInputEditorInfo)
+    }
+
     private fun isUnhandledNavigationKey(keyCode: Int): Boolean = when (keyCode) {
         KeyEvent.KEYCODE_PAGE_UP,
         KeyEvent.KEYCODE_PAGE_DOWN,
@@ -97,6 +143,8 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
 
     override fun onKeyUp(keyCode: Int, keyEvent: KeyEvent): Boolean {
         emojiAltPhysicalKeyDetector.onKeyUp(keyEvent)
+        if (keyCode == mChoicesKeyCode) mChoicesKeyCode = null
+        if (keyCode == mLongPressCandidate?.keyCode) mLongPressCandidate = null
         if (!ProductionFlags.IS_HARDWARE_KEYBOARD_SUPPORTED)
             return false
 
@@ -118,6 +166,8 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         if (!ProductionFlags.IS_HARDWARE_KEYBOARD_SUPPORTED)
             return false
 
+        if (handlePhysicalLongPress(keyCode, keyEvent)) return true
+
         if (keyboardSwitcher.isShowingEmojiPalettes) {
             val emojiPalettesView = keyboardSwitcher.emojiPalettesView
             if (emojiPalettesView != null && emojiPalettesView.onHardwareKeyEvent(keyCode, keyEvent)) {
@@ -131,9 +181,14 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         }
 
         val mode = settings.current.mPhysicalKeyboardSuggestionShortcuts
-        if (mode != "disabled" && keyCode >= KeyEvent.KEYCODE_1 && keyCode <= KeyEvent.KEYCODE_9) {
-            val visualPos = keyCode - KeyEvent.KEYCODE_1
-            val isMatchingTrigger = when (mode) {
+        val isShowingChoices = latinIME.isShowingPhysicalKeyChoices
+        // only for the choices of a held key, otherwise Alt must keep typing the digit
+        val altDigitPos = if (!isShowingChoices) null
+            else PhysicalKeyChoices.altDigitPosition(mode, keyEvent.isAltPressed, keyEvent.isCtrlPressed, keyEvent.unicodeChar)
+        val isNumberKey = keyCode >= KeyEvent.KEYCODE_1 && keyCode <= KeyEvent.KEYCODE_9
+        if (mode != "disabled" && (isNumberKey || altDigitPos != null)) {
+            val visualPos = altDigitPos ?: (keyCode - KeyEvent.KEYCODE_1)
+            val isMatchingTrigger = altDigitPos != null || when (mode) {
                 "alt" -> keyEvent.isAltPressed && !keyEvent.isCtrlPressed
                 "ctrl" -> keyEvent.isCtrlPressed && !keyEvent.isAltPressed
                 "number" -> inputLogic.isComposingWord || (keyboardSwitcher.suggestionStripView?.visibility == android.view.View.VISIBLE)
@@ -143,10 +198,15 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
                 val picked = keyboardSwitcher.suggestionStripView?.pickSuggestionByVisualPosition(visualPos) ?: false
                 if (picked) {
                     mConsumedPhysicalKeys.add(keyCode)
+                    // repeats of the shortcut must not type anything after the choice
+                    if (isShowingChoices) mChoicesKeyCode = keyCode
                     return true
                 }
             }
         }
+
+        // another key keeps the typed letter. Not a modifier, which may be the start of a selection shortcut
+        if (keyEvent.repeatCount == 0 && !KeyEvent.isModifierKey(keyCode)) latinIME.dismissPhysicalKeyChoices()
 
         val physicalLayoutPref = settings.current.mPhysicalKeyboardLayout
         val targetLayoutName = if (physicalLayoutPref == Defaults.PREF_PHYSICAL_KEYBOARD_LAYOUT) {
@@ -181,6 +241,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         if (event.isHandled) {
             latinIME.onEvent(event)
             mConsumedPhysicalKeys.add(keyCode)
+            rememberLongPressCandidate(keyEvent, event)
             return true
         }
         return false
@@ -428,6 +489,10 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     override fun onCustomRequest(requestCode: Int): Boolean {
         if (requestCode == Constants.CUSTOM_CODE_SHOW_INPUT_METHOD_PICKER) {
             return latinIME.showInputPickerDialog()
+        }
+        if (requestCode == Constants.CUSTOM_CODE_SWITCH_LANGUAGE) {
+            latinIME.switchToNextSubtype()
+            return true
         }
         if (requestCode == KeyboardActionListener.CODE_TOUCHPAD_ON) {
             isSpaceSwipeActive = true
@@ -962,7 +1027,10 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         resetDeleteSwipeExactLines()
         if (!connection.hasSelection()) return
         inputLogic.finishInput()
-        onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+        inputLogic.deleteSwipedSelection {
+            onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+        }
+        if (settings.current.mDeleteSwipeWordByWord) inputLogic.markSpaceKeptBySwipe()
         keyboardSwitcher.requestUpdatingShiftState(
             inputLogic.getCurrentAutoCapsState(settings.current),
             inputLogic.getCurrentRecapitalizeState()
@@ -1012,6 +1080,11 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         return true
     }
 
+    // Terminals (e.g. Termux) declare no input class and always report empty text around the cursor,
+    // so the edge of the text can't be known there (#1038).
+    private fun isTextField() =
+        Settings.getValues().mInputAttributes.mInputType and InputType.TYPE_MASK_CLASS != 0
+
     private fun onMoveCursorVertically(steps: Int): Boolean {
         if (steps == 0 || keyboardSwitcher.isGifPickerShowing) return false
         if (!isSpaceSwipeActive) {
@@ -1032,7 +1105,8 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
         }
         repeat(abs(steps)) {
             // up at the start or down at the end of the text moves the focus to another field (#891)
-            val next = if (steps < 0) connection.getTextBeforeCursorFromEditor(1) else connection.getTextAfterCursor(1, 0)
+            val next = if (!isTextField()) null
+                else if (steps < 0) connection.getTextBeforeCursorFromEditor(1) else connection.getTextAfterCursor(1, 0)
             if (next != null && next.isEmpty()) return true
             onCodeInput(code, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
         }
@@ -1063,7 +1137,12 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
 
         // An arrow key at the edge of the text moves the focus to another field (#891), so stop at the edge.
         // Steps < 0 move back in the text (also for RTL). Without an answer from the editor, move as before.
-        val available = if (steps < 0) connection.getTextBeforeCursorFromEditor(abs(steps))
+        // Not while extending a selection: the text beyond its end says nothing about its other end, and stopping
+        // there made it impossible to shrink a selection made from the end of the text (swipe back).
+        val extendingSelection = connection.hasSelection()
+            && (keyboardSwitcher.keyboard?.mId?.isAlphabetShiftedManually == true || sPersistentSelectionModeActive)
+        val available = if (!isTextField() || extendingSelection) null
+            else if (steps < 0) connection.getTextBeforeCursorFromEditor(abs(steps))
             else connection.getTextAfterCursor(abs(steps), 0)
         val moveCount = if (available == null) abs(steps)
             else minOf(abs(steps), Character.codePointCount(available, 0, available.length))
@@ -1420,44 +1499,29 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
                         break
                     }
                 }
-                if (i == 0) break
 
                 // 2. Skip attached punctuation
-                var skippedPunctuation = false
                 while (i > 0) {
                     val cp = Character.codePointBefore(text, i)
                     if (!Character.isLetterOrDigit(cp) && !Character.isWhitespace(cp)) {
                         i -= Character.charCount(cp)
-                        skippedPunctuation = true
                     } else {
                         break
                     }
                 }
 
                 // 3. Skip word characters
-                var skippedWord = false
                 while (i > 0) {
                     val cp = Character.codePointBefore(text, i)
                     if (Character.isLetterOrDigit(cp)) {
                         i -= Character.charCount(cp)
-                        skippedWord = true
                     } else {
                         break
                     }
                 }
 
-                // 4. Consume preceding whitespace if a word or punctuation was skipped
-                if (skippedWord || skippedPunctuation) {
-                    while (i > 0) {
-                        val cp = Character.codePointBefore(text, i)
-                        if (Character.isWhitespace(cp)) {
-                            i -= Character.charCount(cp)
-                        } else {
-                            break
-                        }
-                    }
-                }
-
+                // The whitespace before a word is not part of it, so it stays for retyping the word
+                // (like held backspace). Whitespace at the very start of the text is a step of its own.
                 boundaries.add((offset + i).coerceAtLeast(0))
             }
             return boundaries

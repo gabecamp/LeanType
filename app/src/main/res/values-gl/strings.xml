@@ -152,9 +152,6 @@
     <string name="language_switch_key_switch_both">Cambiar os dous</string>
     <string name="show_emoji_key">Tecla Emoji</string>
     <string name="settings_no_limit">Sen límite</string>
-    <string name="disable_personalized_dicts_message">Aviso: ao desactivar este axuste vas eliminar os datos aprendidos</string>
-    <string name="add_to_personal_dictionary">Engadir palabras ao dicionario persoal</string>
-    <string name="add_to_personal_dictionary_summary">Usar un dicionario persoal no dispositivo para gardar palabras aprendidas</string>
     <string name="prefs_always_show_suggestions">Mostrar sempre suxestións</string>
     <string name="prefs_always_show_suggestions_summary">Ignorar as solicitudes de outras apps para desactivar as suxestións (pode dar problemas)</string>
     <string name="more_autocorrect">Auto-corrección estendida</string>
@@ -162,7 +159,7 @@
     <string name="auto_correction_confidence">Confianza na auto-corrección</string>
     <string name="enable_clipboard_history">Activar historial do portapapeis</string>
     <string name="enable_clipboard_history_summary">Se o desactivas, a tecla de portapapeis pegará o contido que exista no portapapeis</string>
-    <string name="clipboard_history_retention_time">Período de retención do historial</string>
+    <string name="clipboard_history_retention">Retención do historial</string>
     <string name="delete_swipe">Borrar ao desprazar</string>
     <string name="delete_swipe_summary">Fai un xesto de desprazamento desde a tecla eliminar e elimina anacos grandes de texto dunha pasada</string>
     <string name="backup_restore_title">Copia de apoio e restablecer</string>
@@ -173,10 +170,7 @@
     <string name="button_restore">Restablecer</string>
     <string name="secondary_locale">Escritura varios idiomas</string>
     <string name="load_gesture_library">Cargar biblioteca de xestos ao escribir</string>
-    <string name="load_gesture_library_summary">Proporcionar unha biblioteca nativa para activar escritura por xestos</string>
     <string name="checksum_mismatch_message">Ficheiro de biblioteca descoñecido. Tes a certeza de que procede dunha fonte de confianza e é valida para \'%s\'?</string>
-    <string name="load_gesture_library_button_load">Cargar biblioteca</string>
-    <string name="load_gesture_library_button_delete">Eliminar biblioteca</string>
     <string name="autospace_after_punctuation">Espazo após puntuación</string>
     <string name="autospace_after_punctuation_summary">Engadir un espazo automáticamente despois de escribir un signo de puntuación</string>
     <string name="show_popup_keys_title">Mostrar máis letras co signos diacríticos nas emerxentes</string>
@@ -221,7 +215,6 @@
     <string name="subtype_generic_sebeolsik_final">%s (Sebeolsik Final)</string>
     <string name="button_title_add_custom_layout">Engadir disposición persoal</string>
     <string name="message_add_custom_layout">Elixe un ficheiro cun formato compatible. Tes información sobre os formatos en %s.</string>
-    <string name="button_load_custom">Cargar ficheiro</string>
     <string name="file_read_error">Non se puido ler o ficheiro</string>
     <string name="delete_layout">Queres eliminar a disposición persoal %s?</string>
     <string name="layout_error">Erro na disposición: %s</string>

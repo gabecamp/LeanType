@@ -23,6 +23,9 @@ import java.util.concurrent.TimeUnit
  * instantiate and select the correct dictionaries (based on language and settings), update entries
  * and fetch suggestions.
  */
+/** a word in the learning history; [count] is how often it was used (decays over time) */
+data class LearnedWord(val word: String, val locale: Locale, val count: Int, val timestamp: Int = 0)
+
 interface DictionaryFacilitator {
 
     interface DictionaryInitializationListener {
@@ -118,6 +121,9 @@ interface DictionaryFacilitator {
     /** The user kept the swiped [word]. */
     fun recordGestureAccepted(word: String) {}
 
+    /** Applies recently typed words and learned swipe corrections to swipe results. */
+    fun personalizeGestureResults(results: SuggestionResults, isBeginningOfSentence: Boolean) {}
+
     /** a string with all used locales and their current confidences, null if multilingual typing is not used */
     fun localesAndConfidences(): String?
 
@@ -144,6 +150,12 @@ interface DictionaryFacilitator {
 
     fun clearUserHistoryDictionary(context: Context)
 
+    /** words in the learning history of the current languages, for the learned words screen; may block, not on the UI thread */
+    fun getLearnedWords(): List<LearnedWord> = emptyList()
+
+    /** remove one word from the learning history of [locale] */
+    fun removeLearnedWord(word: String, locale: Locale) {}
+
     fun dump(context: Context): String
 
     fun dumpDictionaryForDebug(dictName: String)
@@ -157,7 +169,8 @@ interface DictionaryFacilitator {
      */
     fun getAllMainDictionaryWordsWithFrequency(): Map<String, Int> = emptyMap()
 
-    fun forEachMainDictionaryWord(consumer: WordConsumer) {}
+    /** Every word of the user or history dictionary (a Dictionary.TYPE_*) of all active languages, not of the main one. */
+    fun forEachWord(dictType: String, consumer: WordConsumer) {}
 
     companion object {
         val ALL_DICTIONARY_TYPES = arrayOf(
