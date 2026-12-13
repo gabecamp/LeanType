@@ -17,6 +17,7 @@ import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import android.view.inputmethod.CorrectionInfo
 import android.view.inputmethod.EditorInfo
+import helium314.keyboard.keyboard.internal.AdaptiveTouchModel
 import helium314.keyboard.compat.AppQuirksManager
 import helium314.keyboard.compat.isDeviceLocked
 import helium314.keyboard.event.Event
@@ -320,6 +321,7 @@ class InputLogic(
         if (isInlineEmojiSearchAction()) {
             deleteTextReplacedByEmoji()
         }
+        AdaptiveTouchModel.clearPending()
 
         val suggestedWords = mSuggestedWords
         val rawSuggestion = suggestionInfo.mWord
@@ -1718,6 +1720,7 @@ class InputLogic(
     }
 
     private fun handleBackspaceEvent(event: Event, inputTransaction: InputTransaction) {
+        AdaptiveTouchModel.clearPending()
         val currentKeyboardScript = inputTransaction.settingsValues.mCurrentKeyboardScript
         mSpaceState = SpaceState.NONE
         mDeleteCount++
@@ -2697,6 +2700,7 @@ class InputLogic(
         clearSuggestionStrip: Boolean
     ) {
         val shouldFinishComposition = mWordComposer.isComposingWord()
+        AdaptiveTouchModel.clearPending()
         resetComposingState(true /* alsoResetLastComposedWord */)
         if (clearSuggestionStrip) {
             mSuggestionStripViewAccessor.setNeutralSuggestionStrip()
@@ -2832,6 +2836,7 @@ class InputLogic(
         val typedWord = mWordComposer.getTypedWord()
         if (typedWord.isNotEmpty()) {
             val isBatchMode = mWordComposer.isBatchMode()
+            AdaptiveTouchModel.onWordCommitted(typedWord, typedWord, isBatchMode, settingsValues.mIncognitoModeEnabled)
             val cursorMovedBack = commitChosenWord(settingsValues, typedWord, LastComposedWord.COMMIT_TYPE_USER_TYPED_WORD, separatorString)
             StatsUtils.onWordCommitUserTyped(typedWord, isBatchMode)
             return cursorMovedBack
@@ -2853,6 +2858,7 @@ class InputLogic(
         val stringToCommit = autoCorrectionOrNull?.mWord ?: typedWord
         if (!stringToCommit.isNullOrEmpty()) {
             val isBatchMode = mWordComposer.isBatchMode()
+            AdaptiveTouchModel.onWordCommitted(typedWord, stringToCommit, isBatchMode, settingsValues.mIncognitoModeEnabled)
             val cursorMovedBack = commitChosenWord(settingsValues, stringToCommit, LastComposedWord.COMMIT_TYPE_DECIDED_WORD, separator)
             if (typedWord != stringToCommit) {
                 mConnection.commitCorrection(

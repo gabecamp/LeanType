@@ -1274,9 +1274,9 @@ graph LR
 </details>
 - **Settings → Languages & Layouts → Dictionaries → Personal dictionary**
 - **Settings → Languages & Layouts → Dictionaries → Blocked words**
-<details><summary><b>Settings → Appearance</b> (53)</summary>
+<details><summary><b>Settings → Appearance</b> (55)</summary>
 
-- Style, Colors, Key borders, Auto day/night mode, Colors (night), Set background image, Use system wallpaper, Theme and borders, Key corner radius, Functional key corner radius, Action key corner radius, Color navigation bar, Set background image (landscape), Background blur, Icon style, Customize icons, Clear clipboard icon
+- Style, Colors, Key borders, Auto day/night mode, Colors (night), Set background image, Use system wallpaper, Theme and borders, Key corner radius, Functional key corner radius, Action key corner radius, Hex key border width, Hex key border color, Color navigation bar, Set background image (landscape), Background blur, Icon style, Customize icons, Clear clipboard icon
 - **Size, layout & fonts**: Keyboard height scale, Enable split keyboard, Set custom font from file, Set custom emoji font from file, Custom text on space bar, Foldable & large display, Unfolded keyboard height, Split keyboard when unfolded, Unfolded split spacer scale, Unfolded bottom padding, Unfolded side padding, Keyboard sizing and fonts, Bottom padding scale, Side padding scale, Narrow key gaps, Narrowness level, Enable split keyboard (landscape), Split distance, Keyboard font scale, Secondary character font scale, Emoji view font scale, Use system emoji font, Show emoji description on long press, Scale emoji key size with font size
 - **Key appearance & hints**: Show key hints, Select popup key order, Popup on keypress, Key popups and previews, Key popup width, Key popup height, Key popup corner radius, Long-press popup position, Animation scale, Select hint source, Show functional hints, Show TLD popup keys
 
@@ -1306,9 +1306,10 @@ graph LR
 - **Advanced Gestures**: Horizontal spacebar swipe gesture, Delete swipe, Delete word by word, Full keyboard swipe gesture, Full-screen touchpad, Swipe gestures and touchpad, Horizontal swipe threshold, Vertical swipe threshold, Vertical up spacebar swipe gesture, Vertical down spacebar swipe gesture, Toolbar swipe up gesture, Toolbar swipe down gesture, Touchpad sensitivity
 
 </details>
-<details><summary><b>Settings → Text correction</b> (22)</summary>
+<details><summary><b>Settings → Text correction</b> (24)</summary>
 
-- **Corrections**: Block offensive words, Auto-correction, Auto-correction aggressiveness, Auto-correct on, Backspace reverts autocorrect, Auto-correct indicator underline, Holding delete removes whole words, Auto-correction confidence, More auto-correction, Auto-correct shortcuts, Auto-capitalization, Force auto-capitalization, Shift changes capitalization of typed word
+- **Corrections**: Block offensive words, Auto-correction, Auto-correction aggressiveness, Auto-correct on, Backspace reverts autocorrect, Auto-correct indicator underline, Holding delete removes whole words, Auto-correction confidence, More auto-correction, Auto-correct shortcuts
+- **Touch accuracy**: Adaptive key hitboxes, Reset learned hitboxes, Auto-capitalization, Force auto-capitalization, Shift changes capitalization of typed word
 - **Space**: Double-space period, Auto-pair symbols, Autospace after punctuation, Autospace after emoji, Autospace after picking a suggestion, Immediate auto-space, No autospace when pressing shift, Preserve space before punctuation, Switch to main keyboard after…
 
 </details>
@@ -1373,9 +1374,9 @@ graph LR
 - "here", Downloading…, Translation source language, Translation target language, Offline AI Plugin, System Instruction, Translate System Instruction, Temperature, Top-P (Nucleus Sampling), Top-K, Min-P
 
 </details>
-<details><summary><b>Settings → Advanced → App Profiles</b> (12)</summary>
+<details><summary><b>Settings → Advanced → App Profiles</b> (13)</summary>
 
-- Always show suggestions, Hide suggestion strip, Hide toolbar, Selection-based word replacement, Web Editor Compatibility, Automatic Incognito, Force Non-Incognito, Strip No-Enter Flag, Force Direct Text Commit, Allow Symbol Composing, Disable Auto-Spacing, Allow on Non-Editable Fields
+- Always show suggestions, Hide suggestion strip, Hide toolbar, Selection-based word replacement, Web Editor Compatibility, Automatic Incognito, Force Non-Incognito, Strip No-Enter Flag, Force Direct Text Commit, Allow Symbol Composing, Disable Auto-Spacing, Allow on Non-Editable Fields, Enter as key press
 
 </details>
 <details><summary><b>Settings → Advanced → Background Services</b> (3)</summary>

@@ -1,5 +1,6 @@
 package helium314.keyboard.keyboard
 
+import helium314.keyboard.keyboard.internal.AdaptiveTouchModel
 import helium314.keyboard.latin.common.Constants
 import kotlin.math.abs
 
@@ -9,6 +10,17 @@ open class HexKeyDetector(
 ) : KeyDetector(keyHysteresisDistance, keyHysteresisDistanceForSlidingModifier) {
 
     override fun detectHitKey(x: Int, y: Int): Key? {
+        val baseKey = detectBaseKey(x, y)
+        val keyboard = getKeyboard() ?: return baseKey
+        if (!AdaptiveTouchModel.isActiveFor(keyboard)) return baseKey
+        val hexagonal = keyboard.isHexagonal
+        return AdaptiveTouchModel.adjustHitKey(keyboard, baseKey, getTouchX(x), getTouchY(y)) { key, px, py ->
+            if (hexagonal && !isNonHexKey(key)) isInsideKey(px, py, key) else key.isOnKey(px, py)
+        }
+    }
+
+    /** Hit detection without learned hitbox shifts. */
+    private fun detectBaseKey(x: Int, y: Int): Key? {
         val keyboard = getKeyboard() ?: return null
         if (!keyboard.isHexagonal) {
             return super.detectHitKey(x, y)

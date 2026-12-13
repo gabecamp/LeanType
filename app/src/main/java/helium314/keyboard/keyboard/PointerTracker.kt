@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import helium314.keyboard.event.HapticEvent
+import helium314.keyboard.keyboard.internal.AdaptiveTouchModel
 import helium314.keyboard.keyboard.internal.BatchInputArbiter
 import helium314.keyboard.keyboard.internal.BatchInputArbiter.BatchInputArbiterListener
 import helium314.keyboard.keyboard.internal.BogusMoveEventDetector
@@ -192,11 +193,19 @@ class PointerTracker private constructor(
         }
         if (key.isEnabled || altersCode) {
             sTypingTimeRecorder?.onCodeInput(code, eventTime)
+            val keyboard = mKeyboard
+            if (!isKeyRepeat && keyboard != null) {
+                AdaptiveTouchModel.onKeyTyped(keyboard, key, code, mKeyDetector.getTouchX(x), mKeyDetector.getTouchY(y),
+                    unreliable = altersCode || mIsInDraggingFinger)
+            }
             if (code == KeyCode.MULTIPLE_CODE_POINTS) {
                 sListener.onTextInput(key.outputText)
             } else if (code != KeyCode.NOT_SPECIFIED) {
-                if (mKeyboard?.hasProximityCharsCorrection(code) == true) {
-                    sListener.onCodeInput(code, x, y, isKeyRepeat)
+                if (keyboard != null && keyboard.hasProximityCharsCorrection(code)) {
+                    // let suggestions see the tap relative to where this key is usually hit
+                    val shift = if (AdaptiveTouchModel.isActiveFor(keyboard)) AdaptiveTouchModel.offsetPx(keyboard, key) else null
+                    if (shift != null) sListener.onCodeInput(code, x - shift[0], y - shift[1], isKeyRepeat)
+                    else sListener.onCodeInput(code, x, y, isKeyRepeat)
                 } else {
                     sListener.onCodeInput(code, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, isKeyRepeat)
                 }

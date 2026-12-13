@@ -183,6 +183,7 @@ object SettingsWithoutKey {
     const val GITHUB_FEATURES = "github_features"
     const val SAVE_LOG = "save_log"
     const val BACKUP_RESTORE = "backup_restore"
+    const val RESET_ADAPTIVE_TOUCH = "reset_adaptive_touch"
     const val PERSIST_FLOATING_KEYBOARD = "persist_floating_keyboard"
     const val REMEMBER_FLOATING_KEYBOARD = "remember_floating_keyboard"
     const val FLOATING_KEYBOARD_LANDSCAPE = "floating_keyboard_landscape"

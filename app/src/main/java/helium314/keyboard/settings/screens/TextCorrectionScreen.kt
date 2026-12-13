@@ -20,6 +20,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.edit
+import helium314.keyboard.keyboard.internal.AdaptiveTouchModel
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
@@ -29,6 +30,8 @@ import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.fineTuneExpanded
 import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.Setting
+import helium314.keyboard.settings.SettingsWithoutKey
+import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.Theme
 import helium314.keyboard.settings.initPreview
@@ -67,6 +70,11 @@ fun TextCorrectionScreen(
             if (autocorrectEnabled && fineTuneAutocorrectExpanded) Settings.PREF_AUTO_CORRECT_THRESHOLD else null,
             if (autocorrectEnabled && fineTuneAutocorrectExpanded) Settings.PREF_MORE_AUTO_CORRECTION else null,
             if (autocorrectEnabled && fineTuneAutocorrectExpanded) Settings.PREF_AUTOCORRECT_SHORTCUTS else null,
+
+            // Touch accuracy
+            R.string.settings_category_adaptive_touch,
+            Settings.PREF_ADAPTIVE_TOUCH,
+            SettingsWithoutKey.RESET_ADAPTIVE_TOUCH,
 
             // Capitalization
             R.string.auto_cap,
@@ -210,6 +218,32 @@ fun createCorrectionSettings(context: Context) = listOf(
         R.string.backspace_repeat_deletes_words, R.string.backspace_repeat_deletes_words_summary
     ) {
         SwitchPreference(it, Defaults.PREF_BACKSPACE_REPEAT_DELETES_WORDS)
+    },
+    Setting(context, Settings.PREF_ADAPTIVE_TOUCH,
+        R.string.adaptive_touch, R.string.adaptive_touch_summary
+    ) {
+        SwitchPreference(it, Defaults.PREF_ADAPTIVE_TOUCH)
+    },
+    Setting(context, SettingsWithoutKey.RESET_ADAPTIVE_TOUCH, R.string.reset_adaptive_touch) { setting ->
+        val ctx = LocalContext.current
+        var showDialog by rememberSaveable { mutableStateOf(false) }
+        var learnedKeys by remember { mutableStateOf(AdaptiveTouchModel.learnedKeyCount(ctx)) }
+        Preference(
+            name = setting.title,
+            description = stringResource(R.string.reset_adaptive_touch_summary, learnedKeys),
+            onClick = { showDialog = true }
+        )
+        if (showDialog) {
+            ConfirmationDialog(
+                onDismissRequest = { showDialog = false },
+                onConfirmed = {
+                    showDialog = false
+                    AdaptiveTouchModel.reset(ctx)
+                    learnedKeys = 0
+                },
+                content = { Text(stringResource(R.string.reset_adaptive_touch_confirm)) }
+            )
+        }
     },
     Setting(context, Settings.PREF_AUTO_CAP,
         R.string.auto_cap, R.string.auto_cap_summary

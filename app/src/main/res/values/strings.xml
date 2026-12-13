@@ -206,6 +206,18 @@
     <string name="backspace_repeat_deletes_words">Holding delete removes whole words</string>
     <!-- Description for "backspace_repeat_deletes_words" option -->
     <string name="backspace_repeat_deletes_words_summary">After holding the delete key for a moment, delete word by word with increasing speed</string>
+    <!-- Title of the settings category for adaptive key hitboxes -->
+    <string name="settings_category_adaptive_touch">Touch accuracy</string>
+    <!-- Title of the setting that lets key hitboxes adapt to where the user taps -->
+    <string name="adaptive_touch">Adaptive key hitboxes</string>
+    <!-- Description of the setting that lets key hitboxes adapt to where the user taps -->
+    <string name="adaptive_touch_summary">Learn where you tap each letter and shift its touch area a little toward it. Only words you type without corrections are used, and the data stays on this device.</string>
+    <!-- Title of the button that deletes learned hitbox data -->
+    <string name="reset_adaptive_touch">Reset learned hitboxes</string>
+    <!-- Description of the button that deletes learned hitbox data. %d is a number of keys -->
+    <string name="reset_adaptive_touch_summary">Learned so far for %d keys</string>
+    <!-- Confirmation text before deleting learned hitbox data -->
+    <string name="reset_adaptive_touch_confirm">Delete everything learned about where you tap? Keys go back to their normal touch areas.</string>
     <!-- Option to suggest auto correction suggestions modestly. Auto-corrects only to a word which has small edit distance from typed word. -->
     <string name="auto_correction_threshold_mode_modest">Modest</string>
     <!-- Option to suggest auto correction suggestions aggressively. Auto-corrects to a word which has even large edit distance from typed word. -->

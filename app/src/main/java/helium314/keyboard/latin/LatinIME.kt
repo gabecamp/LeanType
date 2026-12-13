@@ -69,6 +69,7 @@ import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.MainKeyboardView
 import helium314.keyboard.keyboard.emoji.EmojiPalettesView
+import helium314.keyboard.keyboard.internal.AdaptiveTouchModel
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
@@ -225,6 +226,7 @@ class LatinIME : InputMethodService(),
     override fun onCreate() {
         sInstance = this
         KeyboardIconsSet.instance.loadIcons(this)
+        AdaptiveTouchModel.init(this)
         richImm = RichInputMethodManager.getInstance()
         AudioAndHapticFeedbackManager.init(this)
         AccessibilityUtils.init(this)
@@ -785,6 +787,8 @@ class LatinIME : InputMethodService(),
             RevertedCorrectionHistory.clear()
         }
         isExplicitShowRequested = false
+        AdaptiveTouchModel.clearPending()
+        AdaptiveTouchModel.saveIfDirty()
         StatsUtils.onFinishInputView()
         handler.onFinishInputView(finishingInput)
         statsUtilsManager.onFinishInputView()
