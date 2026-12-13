@@ -1268,6 +1268,11 @@ New dictionary:
     <!-- Option for choosing key corner radius -->
     <string name="key_border_radius">Key corner radius</string>
     <!-- Setting titles for the outline of hexagonal keys -->
+    <string name="adaptive_touch">Adapt key touch areas to your typing</string>
+    <string name="adaptive_touch_summary">Learns where you tend to tap each letter and moves its touch area there. Stays on this device</string>
+    <string name="adaptive_touch_reset">Reset learned touch areas</string>
+    <string name="adaptive_touch_reset_summary">Forget where you tapped and start over</string>
+    <string name="adaptive_touch_reset_done">Learned touch areas reset</string>
     <string name="hex_border_width">Hex key border width</string>
     <string name="hex_border_color">Hex key border color</string>
     <string name="hex_border_summary">Outline of keys in hexagonal (honeycomb) layouts. A custom color is also drawn when key borders are off.</string>

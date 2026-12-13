@@ -33,13 +33,16 @@ open class HexKeyDetector(
 
         for (key in nearestKeys) {
             if (key.isSpacer || isNonHexKey(key)) continue
+            // the touch area of a key is shifted to where the user tends to tap it (see TouchAdaptation)
+            val keyTouchX = touchX - TouchAdaptation.offsetX(key, isLandscape)
+            val keyTouchY = touchY - TouchAdaptation.offsetY(key, isLandscape)
             val cx = key.x + key.width / 2
             val cy = key.y + key.height / 2
-            val dx = touchX - cx
-            val dy = touchY - cy
+            val dx = keyTouchX - cx
+            val dy = keyTouchY - cy
             val dist = dx * dx + dy * dy
 
-            if (isInsideKey(touchX, touchY, key)) {
+            if (isInsideKey(keyTouchX, keyTouchY, key)) {
                 if (dist < minDistance) {
                     minDistance = dist
                     bestHexKey = key
@@ -54,8 +57,8 @@ open class HexKeyDetector(
             if (key.isSpacer || isNonHexKey(key)) continue
             val cx = key.x + key.width / 2
             val cy = key.y + key.height / 2
-            val dx = touchX - cx
-            val dy = touchY - cy
+            val dx = touchX - TouchAdaptation.offsetX(key, isLandscape) - cx
+            val dy = touchY - TouchAdaptation.offsetY(key, isLandscape) - cy
             val dist = dx * dx + dy * dy
             val maxAllowedDist = (key.width * 1.1f) * (key.width * 1.1f)
             if (dist < minDistance && dist <= maxAllowedDist) {

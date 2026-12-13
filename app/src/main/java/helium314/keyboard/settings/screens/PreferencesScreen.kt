@@ -3,6 +3,7 @@ package helium314.keyboard.settings.screens
 
 import android.content.Context
 import android.media.AudioManager
+import android.widget.Toast
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -11,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyboard.TouchAdaptation
 import helium314.keyboard.latin.AudioAndHapticFeedbackManager
 import helium314.keyboard.event.HapticEvent
 import helium314.keyboard.latin.R
@@ -69,6 +71,7 @@ fun PreferencesScreen(
     val prefChanged = (activity?.prefChanged ?: MutableStateFlow(0)).collectAsState()
 
     val hasVibrator = AudioAndHapticFeedbackManager.getInstance().hasVibrator()
+    val adaptiveTouchOn = prefs.getBoolean(Settings.PREF_ADAPTIVE_TOUCH, Defaults.PREF_ADAPTIVE_TOUCH)
     val vibrateOn = hasVibrator && prefs.getBoolean(Settings.PREF_VIBRATE_ON, Defaults.PREF_VIBRATE_ON)
     val hasAmplitude = AudioAndHapticFeedbackManager.getInstance().hasAmplitudeControl()
     val showNumberRow = prefs.getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW)
@@ -78,13 +81,15 @@ fun PreferencesScreen(
 
 
     val items = remember(
-        hasVibrator, vibrateOn, hasAmplitude, showNumberRow, showNumberRowInSymbols, showHints, clipboardHistoryEnabled,
+        hasVibrator, vibrateOn, adaptiveTouchOn, hasAmplitude, showNumberRow, showNumberRowInSymbols, showHints, clipboardHistoryEnabled,
         prefChanged.value
     ) {
         listOf(
             // Input & Haptics
             R.string.settings_category_input_sound_vibration,
             Settings.PREF_KEY_LONGPRESS_TIMEOUT,
+            Settings.PREF_ADAPTIVE_TOUCH,
+            if (adaptiveTouchOn) SettingsWithoutKey.RESET_ADAPTIVE_TOUCH else null,
             Settings.PREF_EMOJI_SKIN_TONE,
             Settings.PREF_SHOW_EMOJI_KEY,
             SettingsWithoutKey.KEYPRESS_AUDIO,
@@ -200,6 +205,20 @@ fun createPreferencesSettings(context: Context) = listOf(
             description = it.description,
             onClick = { SettingsDestination.navigateTo(SettingsDestination.Sound) }
         ) { NextScreenIcon() }
+    },
+    Setting(context, Settings.PREF_ADAPTIVE_TOUCH, R.string.adaptive_touch, R.string.adaptive_touch_summary) {
+        SwitchPreference(it, Defaults.PREF_ADAPTIVE_TOUCH) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, SettingsWithoutKey.RESET_ADAPTIVE_TOUCH, R.string.adaptive_touch_reset, R.string.adaptive_touch_reset_summary) { setting ->
+        val ctx = LocalContext.current
+        Preference(
+            name = setting.title,
+            description = setting.description,
+            onClick = {
+                TouchAdaptation.reset(ctx.prefs())
+                Toast.makeText(ctx, ctx.getString(R.string.adaptive_touch_reset_done), Toast.LENGTH_SHORT).show()
+            }
+        )
     },
     Setting(context, Settings.PREF_VIBRATE_ON, R.string.vibrate_on_keypress) {
         SwitchPreference(it, Defaults.PREF_VIBRATE_ON)

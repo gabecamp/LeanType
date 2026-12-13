@@ -1353,6 +1353,9 @@ class PointerTracker private constructor(
         }
 
         val code = targetKey.code
+        if (mKeyboard?.mId?.isAlphabetKeyboard == true && !mIsInDraggingFinger) {
+            TouchAdaptation.record(targetKey, mKeyDetector.getTouchX(x), mKeyDetector.getTouchY(y), mKeyDetector.isLandscape)
+        }
         callListenerOnCodeInput(targetKey, code, x, y, eventTime, false)
         callListenerOnRelease(targetKey, code, false)
     }

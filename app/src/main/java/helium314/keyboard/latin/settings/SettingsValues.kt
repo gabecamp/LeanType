@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
 import helium314.keyboard.compat.locale
 import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.keyboard.TouchAdaptation
 import helium314.keyboard.keyboard.internal.keyboard_parser.POPUP_KEYS_NORMAL
 import helium314.keyboard.latin.InputAttributes
 import helium314.keyboard.latin.R
@@ -139,6 +140,7 @@ open class SettingsValues(
     val mKeyBorderRadiusAction: Float
     /** outline width of hexagonal keys in dp */
     val mHexBorderWidth: Float
+    val mAdaptiveTouchAreas: Boolean
     /** custom outline color of hexagonal keys, null for the automatic one derived from the key text color */
     val mHexBorderColor: Int?
     val mShowMorePopupKeys: String
@@ -501,6 +503,8 @@ open class SettingsValues(
         mKeyBorderRadius = prefs.getFloat(Settings.PREF_KEY_BORDER_RADIUS, Defaults.PREF_KEY_BORDER_RADIUS)
         mKeyBorderRadiusFunctional = prefs.getFloat(Settings.PREF_KEY_BORDER_RADIUS_FUNCTIONAL, Defaults.PREF_KEY_BORDER_RADIUS_FUNCTIONAL)
         mKeyBorderRadiusAction = prefs.getFloat(Settings.PREF_KEY_BORDER_RADIUS_ACTION, Defaults.PREF_KEY_BORDER_RADIUS_ACTION)
+        mAdaptiveTouchAreas = prefs.getBoolean(Settings.PREF_ADAPTIVE_TOUCH, Defaults.PREF_ADAPTIVE_TOUCH)
+        TouchAdaptation.configure(prefs, mAdaptiveTouchAreas)
         mHexBorderWidth = prefs.getInt(Settings.PREF_HEX_BORDER_WIDTH, Defaults.PREF_HEX_BORDER_WIDTH).coerceIn(0, 60) / 10f
         mHexBorderColor = if (prefs.contains(Settings.PREF_HEX_BORDER_COLOR)) prefs.getInt(Settings.PREF_HEX_BORDER_COLOR, 0) else null
         mSettingsValuesForSuggestion = SettingsValuesForSuggestion(mBlockPotentiallyOffensive, prefs.getBoolean(Settings.PREF_GESTURE_SPACE_AWARE, Defaults.PREF_GESTURE_SPACE_AWARE), mGestureMethod)

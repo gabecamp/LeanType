@@ -268,6 +268,7 @@ object SettingsWithoutKey {
     const val CLOUD_AI_MAX_TOKENS = "cloud_ai_max_tokens"
     const val APP_QUIRKS = "app_quirks"
     const val KEYPRESS_AUDIO = "keypress_audio"
+    const val RESET_ADAPTIVE_TOUCH = "reset_adaptive_touch"
 
     // Screen Navigation Keys for Settings Search:
     const val SCREEN_NAV_SECONDARY_LAYOUTS = "screen_nav_secondary_layouts"
