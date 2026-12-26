@@ -314,6 +314,7 @@ class Settings private constructor() : SharedPreferences.OnSharedPreferenceChang
         const val PREF_KEY_BORDER_RADIUS_ACTION = "key_border_radius_action"
         const val PREF_HEX_BORDER_WIDTH = "hex_border_width"
         const val PREF_ADAPTIVE_TOUCH = "adaptive_touch_areas"
+        const val PREF_HEX_SPACE_GROWTH = "hex_space_growth"
         const val PREF_HEX_BORDER_COLOR = "hex_border_color"
         const val PREF_THEME_DAY_NIGHT = "theme_auto_day_night"
         const val PREF_BACKGROUND_BLUR_AMOUNT = "background_blur_amount"

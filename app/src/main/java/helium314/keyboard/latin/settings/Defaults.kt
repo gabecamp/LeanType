@@ -70,6 +70,7 @@ object Defaults {
     const val PREF_KEY_BORDER_RADIUS_ACTION = 25f
     const val PREF_HEX_BORDER_WIDTH = 12 // tenths of a dp
     const val PREF_ADAPTIVE_TOUCH = false
+    const val PREF_HEX_SPACE_GROWTH = 15 // percent
     val PREF_THEME_DAY_NIGHT = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
     const val PREF_BACKGROUND_BLUR_AMOUNT = 0
     const val PREF_USE_SYSTEM_WALLPAPER = false

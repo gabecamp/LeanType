@@ -580,6 +580,7 @@ class PointerTracker private constructor(
             mKeySwipeAllowed = true
             sInKeySwipe = true
         }
+        if (key?.code == KeyCode.DELETE) TouchAdaptation.onDelete()
         mHadOlderNonModifierOnDown = hasOlderLetterKeyDown()
         mKeyboardLayoutHasBeenChanged = false
         mOnlyShiftStateHasChanged = !mHadOlderNonModifierOnDown
@@ -1354,7 +1355,9 @@ class PointerTracker private constructor(
 
         val code = targetKey.code
         if (mKeyboard?.mId?.isAlphabetKeyboard == true && !mIsInDraggingFinger) {
-            TouchAdaptation.record(targetKey, mKeyDetector.getTouchX(x), mKeyDetector.getTouchY(y), mKeyDetector.isLandscape)
+            TouchAdaptation.record(
+                targetKey, mKeyDetector.getTouchX(x), mKeyDetector.getTouchY(y), mKeyDetector.isLandscape, mKeyDetector.keyboardWidth
+            )
         }
         callListenerOnCodeInput(targetKey, code, x, y, eventTime, false)
         callListenerOnRelease(targetKey, code, false)

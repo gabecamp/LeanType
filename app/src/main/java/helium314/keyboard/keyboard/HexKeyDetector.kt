@@ -27,6 +27,30 @@ open class HexKeyDetector(
             }
         }
 
+        // 1b. The space hexes are tapped far more than their neighbours, so their touch area is a bit larger than
+        // the drawn hexagon, and wins over the neighbouring keys where they overlap
+        val growth = TouchAdaptation.hexSpaceGrowth
+        if (growth > 0f) {
+            var spaceKey: Key? = null
+            var spaceDist = Int.MAX_VALUE
+            for (key in nearestKeys) {
+                if (key.code != Constants.CODE_SPACE || key.isSpacer || isNonHexKey(key)) continue
+                val tx = touchX - TouchAdaptation.offsetX(key, isLandscape, keyboardWidth)
+                val ty = touchY - TouchAdaptation.offsetY(key, isLandscape, keyboardWidth)
+                val cx = key.x + key.width / 2
+                val cy = key.y + key.height / 2
+                val w = (key.width * (1f + growth)).toInt()
+                val h = (key.height * (1f + growth)).toInt()
+                if (!isInsideHexagon(tx, ty, cx - w / 2, cy - h / 2, w, h)) continue
+                val dist = (tx - cx) * (tx - cx) + (ty - cy) * (ty - cy)
+                if (dist < spaceDist) {
+                    spaceDist = dist
+                    spaceKey = key
+                }
+            }
+            if (spaceKey != null) return spaceKey
+        }
+
         // 2. Exact inside-shape test for hexagonal & half-hexagonal keys
         var bestHexKey: Key? = null
         var minDistance = Int.MAX_VALUE
@@ -34,8 +58,8 @@ open class HexKeyDetector(
         for (key in nearestKeys) {
             if (key.isSpacer || isNonHexKey(key)) continue
             // the touch area of a key is shifted to where the user tends to tap it (see TouchAdaptation)
-            val keyTouchX = touchX - TouchAdaptation.offsetX(key, isLandscape)
-            val keyTouchY = touchY - TouchAdaptation.offsetY(key, isLandscape)
+            val keyTouchX = touchX - TouchAdaptation.offsetX(key, isLandscape, keyboardWidth)
+            val keyTouchY = touchY - TouchAdaptation.offsetY(key, isLandscape, keyboardWidth)
             val cx = key.x + key.width / 2
             val cy = key.y + key.height / 2
             val dx = keyTouchX - cx
@@ -57,8 +81,8 @@ open class HexKeyDetector(
             if (key.isSpacer || isNonHexKey(key)) continue
             val cx = key.x + key.width / 2
             val cy = key.y + key.height / 2
-            val dx = touchX - TouchAdaptation.offsetX(key, isLandscape) - cx
-            val dy = touchY - TouchAdaptation.offsetY(key, isLandscape) - cy
+            val dx = touchX - TouchAdaptation.offsetX(key, isLandscape, keyboardWidth) - cx
+            val dy = touchY - TouchAdaptation.offsetY(key, isLandscape, keyboardWidth) - cy
             val dist = dx * dx + dy * dy
             val maxAllowedDist = (key.width * 1.1f) * (key.width * 1.1f)
             if (dist < minDistance && dist <= maxAllowedDist) {

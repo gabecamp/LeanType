@@ -1268,6 +1268,8 @@ New dictionary:
     <!-- Option for choosing key corner radius -->
     <string name="key_border_radius">Key corner radius</string>
     <!-- Setting titles for the outline of hexagonal keys -->
+    <string name="hex_space_growth">Honeycomb space key touch area</string>
+    <string name="hex_space_growth_summary">Makes the space hexes easier to hit, so taps near their edge are not typed as a neighbouring letter</string>
     <string name="adaptive_touch">Adapt key touch areas to your typing</string>
     <string name="adaptive_touch_summary">Learns where you tend to tap each letter and moves its touch area there. Stays on this device</string>
     <string name="adaptive_touch_reset">Reset learned touch areas</string>

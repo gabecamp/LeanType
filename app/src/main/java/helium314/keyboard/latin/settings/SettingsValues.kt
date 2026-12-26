@@ -505,6 +505,7 @@ open class SettingsValues(
         mKeyBorderRadiusAction = prefs.getFloat(Settings.PREF_KEY_BORDER_RADIUS_ACTION, Defaults.PREF_KEY_BORDER_RADIUS_ACTION)
         mAdaptiveTouchAreas = prefs.getBoolean(Settings.PREF_ADAPTIVE_TOUCH, Defaults.PREF_ADAPTIVE_TOUCH)
         TouchAdaptation.configure(prefs, mAdaptiveTouchAreas)
+        TouchAdaptation.hexSpaceGrowth = prefs.getInt(Settings.PREF_HEX_SPACE_GROWTH, Defaults.PREF_HEX_SPACE_GROWTH).coerceIn(0, 40) / 100f
         mHexBorderWidth = prefs.getInt(Settings.PREF_HEX_BORDER_WIDTH, Defaults.PREF_HEX_BORDER_WIDTH).coerceIn(0, 60) / 10f
         mHexBorderColor = if (prefs.contains(Settings.PREF_HEX_BORDER_COLOR)) prefs.getInt(Settings.PREF_HEX_BORDER_COLOR, 0) else null
         mSettingsValuesForSuggestion = SettingsValuesForSuggestion(mBlockPotentiallyOffensive, prefs.getBoolean(Settings.PREF_GESTURE_SPACE_AWARE, Defaults.PREF_GESTURE_SPACE_AWARE), mGestureMethod)

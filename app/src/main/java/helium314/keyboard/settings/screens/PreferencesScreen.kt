@@ -88,6 +88,7 @@ fun PreferencesScreen(
             // Input & Haptics
             R.string.settings_category_input_sound_vibration,
             Settings.PREF_KEY_LONGPRESS_TIMEOUT,
+            Settings.PREF_HEX_SPACE_GROWTH,
             Settings.PREF_ADAPTIVE_TOUCH,
             if (adaptiveTouchOn) SettingsWithoutKey.RESET_ADAPTIVE_TOUCH else null,
             Settings.PREF_EMOJI_SKIN_TONE,
@@ -205,6 +206,18 @@ fun createPreferencesSettings(context: Context) = listOf(
             description = it.description,
             onClick = { SettingsDestination.navigateTo(SettingsDestination.Sound) }
         ) { NextScreenIcon() }
+    },
+    Setting(context, Settings.PREF_HEX_SPACE_GROWTH, R.string.hex_space_growth, R.string.hex_space_growth_summary) { setting ->
+        SliderPreference(
+            name = setting.title,
+            key = setting.key,
+            default = Defaults.PREF_HEX_SPACE_GROWTH,
+            range = 0f..40f,
+            stepSize = 1,
+            description = { percent ->
+                if (percent == Defaults.PREF_HEX_SPACE_GROWTH) "$percent% (${stringResource(R.string.button_default)})" else "$percent%"
+            }
+        ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
     Setting(context, Settings.PREF_ADAPTIVE_TOUCH, R.string.adaptive_touch, R.string.adaptive_touch_summary) {
         SwitchPreference(it, Defaults.PREF_ADAPTIVE_TOUCH) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }

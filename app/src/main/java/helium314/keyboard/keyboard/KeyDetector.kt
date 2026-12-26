@@ -18,6 +18,8 @@ open class KeyDetector {
     /** whether the keyboard is wider than high, used to keep learned touch offsets of landscape and portrait apart */
     var isLandscape = false
         private set
+    var keyboardWidth = 0
+        private set
     private var mCorrectionY = 0
 
     constructor() : this(
@@ -52,6 +54,7 @@ open class KeyDetector {
         mCorrectionY = correctionY.toInt()
         mKeyboard = keyboard
         isLandscape = keyboard.mOccupiedWidth > keyboard.mOccupiedHeight
+        keyboardWidth = keyboard.mOccupiedWidth
     }
 
     fun setCoordinatesCorrection(correctionX: Float, correctionY: Float) {
@@ -102,8 +105,8 @@ open class KeyDetector {
             // An edge key always has its enlarged hitbox to respond to an event that occurred in
             // the empty area around the key. (@see Key#markAsLeftEdge(KeyboardParams)} etc.)
             // the touch area of a key is shifted to where the user tends to tap it (see TouchAdaptation)
-            val keyTouchX = touchX - TouchAdaptation.offsetX(key, isLandscape)
-            val keyTouchY = touchY - TouchAdaptation.offsetY(key, isLandscape)
+            val keyTouchX = touchX - TouchAdaptation.offsetX(key, isLandscape, keyboardWidth)
+            val keyTouchY = touchY - TouchAdaptation.offsetY(key, isLandscape, keyboardWidth)
             if (!key.isOnKey(keyTouchX, keyTouchY)) {
                 continue
             }
